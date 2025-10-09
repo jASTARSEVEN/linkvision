@@ -38,7 +38,7 @@ class UserService:
         )
         
         db.add(user)
-        db.commit()
+        db.commit() 
         db.refresh(user)
         
         return user

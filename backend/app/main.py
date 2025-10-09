@@ -110,6 +110,7 @@ app.include_router(streams.router, prefix="/api/v1")
 app.include_router(tenants.router, prefix="/api/v1")
 
 
+# test url
 @app.get("/")
 async def root():
     """
@@ -124,8 +125,8 @@ async def root():
         "api_prefix": "/api/v1"
     }
 
-
-@app.get("/health")
+# db connect test url
+@app.get("/health") 
 async def health_check():
     """
     Health check endpoint for monitoring

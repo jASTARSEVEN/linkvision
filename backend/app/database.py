@@ -40,5 +40,6 @@ def init_db() -> None:
     """
     Initialize database (create tables)
     """
+    print("#bind#")
     Base.metadata.create_all(bind=engine)
 

@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     port: int = 8000
     
     # Database
-    database_url: str = "postgresql://user:password@localhost:5432/ligstream_db"
+    database_url: str = "postgresql://postgres:root@localhost:5432/ligstream_db"
     database_echo: bool = False
     
     # Redis

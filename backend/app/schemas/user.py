@@ -1,0 +1,71 @@
+"""
+User schemas for API validation
+"""
+from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from typing import Optional
+from datetime import datetime
+from app.models.user import UserRole
+
+
+# Base schema
+class UserBase(BaseModel):
+    """Base user schema"""
+    email: EmailStr
+    username: str = Field(..., min_length=3, max_length=50)
+    full_name: Optional[str] = None
+
+
+# Create schema
+class UserCreate(UserBase):
+    """User creation schema"""
+    password: str = Field(..., min_length=8)
+    tenant_id: Optional[int] = None
+
+
+# Update schema
+class UserUpdate(BaseModel):
+    """User update schema"""
+    email: Optional[EmailStr] = None
+    username: Optional[str] = Field(None, min_length=3, max_length=50)
+    full_name: Optional[str] = None
+    password: Optional[str] = Field(None, min_length=8)
+    is_active: Optional[bool] = None
+    role: Optional[UserRole] = None
+
+
+# Response schema
+class UserResponse(UserBase):
+    """User response schema"""
+    model_config = ConfigDict(from_attributes=True)
+    
+    id: int
+    role: UserRole
+    is_active: bool
+    is_verified: bool
+    mfa_enabled: bool
+    tenant_id: Optional[int] = None
+    created_at: datetime
+    last_login: Optional[datetime] = None
+
+
+# Login schema
+class UserLogin(BaseModel):
+    """User login schema"""
+    email: EmailStr
+    password: str
+
+
+# Token schemas
+class Token(BaseModel):
+    """Access token response"""
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+
+
+class TokenData(BaseModel):
+    """Token payload data"""
+    user_id: Optional[int] = None
+    email: Optional[str] = None
+    role: Optional[UserRole] = None
+

@@ -6,6 +6,9 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import GlobalManagerAssignment from "./GlobalManagerAssignment";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Tenant {
   id: string;
@@ -20,6 +23,14 @@ interface Tenant {
 export default function TenantManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedTenant, setExpandedTenant] = useState<string | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  
+  // Form state for new tenant
+  const [newTenant, setNewTenant] = useState({
+    name: "",
+    subdomain: "",
+    status: "active" as "active" | "suspended",
+  });
   
   // todo: remove mock functionality
   const [tenants, setTenants] = useState<Tenant[]>([
@@ -71,6 +82,43 @@ export default function TenantManagement() {
     );
   };
 
+  const handleAddTenant = () => {
+    if (!newTenant.name.trim() || !newTenant.subdomain.trim()) {
+      alert("Please fill in all required fields");
+      return;
+    }
+
+    const tenant: Tenant = {
+      id: Date.now().toString(),
+      name: newTenant.name,
+      subdomain: newTenant.subdomain,
+      status: newTenant.status,
+      userCount: 0,
+      streamCount: 0,
+      globalManagers: [],
+    };
+
+    setTenants([...tenants, tenant]);
+    
+    // Reset form and close dialog
+    setNewTenant({
+      name: "",
+      subdomain: "",
+      status: "active",
+    });
+    setIsDialogOpen(false);
+  };
+
+  const handleCancelDialog = () => {
+    // Reset form and close dialog
+    setNewTenant({
+      name: "",
+      subdomain: "",
+      status: "active",
+    });
+    setIsDialogOpen(false);
+  };
+
   const filteredTenants = tenants.filter(tenant =>
     tenant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     tenant.subdomain.toLowerCase().includes(searchQuery.toLowerCase())
@@ -83,7 +131,7 @@ export default function TenantManagement() {
           <h2 className="text-2xl font-bold">Tenant Management</h2>
           <p className="text-muted-foreground mt-1">Manage customer organizations and access</p>
         </div>
-        <Button data-testid="button-add-tenant" onClick={() => console.log("Add tenant")}>
+        <Button data-testid="button-add-tenant" onClick={() => setIsDialogOpen(true)}>
           <Plus className="w-4 h-4 mr-2" />
           Add Tenant
         </Button>
@@ -195,6 +243,86 @@ export default function TenantManagement() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Add Tenant Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Add New Tenant</DialogTitle>
+            <DialogDescription>
+              Create a new tenant organization. Fill in the details below.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="tenant-name">
+                Tenant Name <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="tenant-name"
+                placeholder="e.g., Acme Corporation"
+                value={newTenant.name}
+                onChange={(e) => setNewTenant({ ...newTenant, name: e.target.value })}
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="tenant-subdomain">
+                Subdomain <span className="text-destructive">*</span>
+              </Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="tenant-subdomain"
+                  placeholder="e.g., acme"
+                  value={newTenant.subdomain}
+                  onChange={(e) => setNewTenant({ ...newTenant, subdomain: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
+                  className="flex-1"
+                />
+                <span className="text-sm text-muted-foreground whitespace-nowrap">
+                  .ligstream.com
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Only lowercase letters, numbers, and hyphens allowed
+              </p>
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="tenant-status">Status</Label>
+              <Select
+                value={newTenant.status}
+                onValueChange={(value: "active" | "suspended") => 
+                  setNewTenant({ ...newTenant, status: value })
+                }
+              >
+                <SelectTrigger id="tenant-status">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="suspended">Suspended</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={handleCancelDialog}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleAddTenant}
+              disabled={!newTenant.name.trim() || !newTenant.subdomain.trim()}
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

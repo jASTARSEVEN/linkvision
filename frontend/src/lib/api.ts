@@ -69,9 +69,9 @@ class ApiService {
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
     
-    const headers: HeadersInit = {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...(options.headers as Record<string, string>),
     };
 
     // Automatically add Authorization header if useAuth is true
@@ -212,6 +212,35 @@ class ApiService {
   }
 
   /**
+   * Search users by query string
+   * Searches across name, email, and username
+   */
+  async searchUsers(
+    query: string, 
+    options?: { 
+      skip?: number; 
+      limit?: number; 
+      tenantId?: number 
+    }
+  ): Promise<UserResponse[]> {
+    const params = new URLSearchParams({ q: query });
+    
+    if (options?.skip !== undefined) {
+      params.append('skip', options.skip.toString());
+    }
+    if (options?.limit !== undefined) {
+      params.append('limit', options.limit.toString());
+    }
+    if (options?.tenantId !== undefined) {
+      params.append('tenant_id', options.tenantId.toString());
+    }
+
+    return this.fetch<UserResponse[]>(`/users/search?${params.toString()}`, {
+      method: 'GET',
+    }, true); // Use authentication
+  }
+
+  /**
    * Create stream
    */
   async createStream(data: any): Promise<any> {
@@ -241,12 +270,3 @@ class ApiService {
 }
 
 export const api = new ApiService(API_BASE_URL);
-
-// Explicit re-exports to ensure TypeScript resolution
-export type { 
-  LoginCredentials, 
-  RegisterData, 
-  TokenResponse, 
-  UserResponse, 
-  ApiError 
-};

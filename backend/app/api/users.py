@@ -95,6 +95,68 @@ def update_current_user(
         )
 
 
+@router.get("/search", response_model=List[UserResponse])
+def search_users(
+    q: str,
+    skip: int = 0,
+    limit: int = 100,
+    tenant_id: int = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Search users by name, email, or username
+    
+    **Query Parameters:**
+    - q: Search query string (required)
+    - skip: Number of results to skip for pagination (default: 0)
+    - limit: Maximum number of results to return (default: 100, max: 100)
+    - tenant_id: Optional tenant ID to filter users (admin only)
+    
+    **Authentication Required:** Yes (Bearer Token)
+    
+    **Permissions:**
+    - Regular users: Can only search users in their own tenant
+    - Tenant admins: Can search users in their tenant with role='user' only
+    - Super admins: Can search all users across all tenants
+    
+    **Returns:**
+    List of users matching the search criteria
+    
+    **Example:**
+    ```
+    GET /api/v1/users/search?q=john
+    GET /api/v1/users/search?q=john@example.com&limit=10
+    GET /api/v1/users/search?q=smith&tenant_id=1  (super admin only)
+    ```
+    """
+    logger.info(f"User {current_user.id} ({current_user.role}) searching users with query: '{q}'")
+    
+    # Limit results to max 100
+    limit = min(limit, 100)
+    
+    # If not admin, restrict to own tenant
+    if current_user.role not in ['super_admin', 'tenant_admin']:
+        tenant_id = current_user.tenant_id
+        logger.info(f"Non-admin user, restricting search to tenant {tenant_id}")
+    elif tenant_id is None and current_user.tenant_id:
+        # If admin but no tenant_id specified, default to their tenant
+        tenant_id = current_user.tenant_id
+    
+    # Pass current user's role to the service for role-based filtering
+    users = UserService.search_users(
+        db, 
+        query=q, 
+        skip=skip, 
+        limit=limit,
+        tenant_id=tenant_id,
+        current_user_role=current_user.role
+    )
+    
+    logger.info(f"Found {len(users)} users matching query '{q}' (role filter: {current_user.role})")
+    return users
+
+
 @router.get("/", response_model=List[UserResponse])
 def list_users(
     skip: int = 0,

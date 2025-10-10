@@ -59,6 +59,54 @@ class UserService:
         return db.query(User).offset(skip).limit(limit).all()
     
     @staticmethod
+    def search_users(
+        db: Session, 
+        query: str, 
+        skip: int = 0, 
+        limit: int = 100,
+        tenant_id: Optional[int] = None,
+        current_user_role: Optional[UserRole] = None
+    ) -> List[User]:
+        """
+        Search users by name, email, or username
+        
+        Args:
+            db: Database session
+            query: Search query string
+            skip: Number of records to skip (pagination)
+            limit: Maximum number of records to return
+            tenant_id: Optional tenant_id to filter users by tenant
+            current_user_role: Role of the user performing the search
+            
+        Returns:
+            List of users matching the search criteria
+            
+        Role-based filtering:
+            - super_admin: Can see all users
+            - tenant_admin: Can only see users with role='user'
+            - user: Can see users based on tenant filtering
+        """
+        search_filter = f"%{query.lower()}%"
+        
+        base_query = db.query(User).filter(
+            (User.email.ilike(search_filter)) |
+            (User.username.ilike(search_filter)) |
+            (User.full_name.ilike(search_filter))
+        )
+        
+        # Filter by tenant if specified
+        if tenant_id is not None:
+            base_query = base_query.filter(User.tenant_id == tenant_id)
+        
+        # Role-based filtering
+        if current_user_role == UserRole.TENANT_ADMIN:
+            # Tenant admins can only see users with role='user'
+            base_query = base_query.filter(User.role == UserRole.USER)
+        # super_admin can see all users (no additional filter needed)
+        
+        return base_query.offset(skip).limit(limit).all()
+    
+    @staticmethod
     def update_user(db: Session, user: User, user_data: UserUpdate) -> User:
         """Update a user"""
         update_data = user_data.model_dump(exclude_unset=True)

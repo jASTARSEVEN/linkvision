@@ -1,0 +1,252 @@
+/**
+ * API service for backend communication
+ */
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegisterData {
+  email: string;
+  username: string;
+  password: string;
+  full_name?: string;
+  tenant_id?: number;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+}
+
+export interface UserResponse {
+  id: number;
+  email: string;
+  username: string;
+  full_name: string | null;
+  role: string;
+  is_active: boolean;
+  is_verified: boolean;
+  mfa_enabled: boolean;
+  tenant_id: number | null;
+  created_at: string;
+  last_login: string | null;
+}
+
+export interface ApiError {
+  detail: string | Array<{
+    loc: string[];
+    msg: string;
+    type: string;
+  }>;
+}
+
+class ApiService {
+  private baseUrl: string;
+
+  constructor(baseUrl: string) {
+    this.baseUrl = baseUrl;
+  }
+
+  /**
+   * Get access token from localStorage
+   */
+  private getAccessToken(): string | null {
+    return localStorage.getItem('ligstream_access_token');
+  }
+
+  /**
+   * Generic fetch wrapper with error handling and automatic token injection
+   */
+  private async fetch<T>(
+    endpoint: string,
+    options: RequestInit = {},
+    useAuth: boolean = false
+  ): Promise<T> {
+    const url = `${this.baseUrl}${endpoint}`;
+    
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    };
+
+    // Automatically add Authorization header if useAuth is true
+    if (useAuth) {
+      const token = this.getAccessToken();
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+    }
+    
+    const config: RequestInit = {
+      ...options,
+      headers,
+    };
+
+    try {
+      console.log(`🌐 API Request: ${config.method || 'GET'} ${url}`);
+      if (useAuth) {
+        const token = this.getAccessToken();
+        console.log(`🔑 Using auth token: ${token ? token.substring(0, 20) + '...' : 'NONE'}`);
+        if (!token) {
+          console.error('❌ No access token found in localStorage!');
+        }
+      }
+      
+      // Log request details for debugging
+      console.log('📤 Request config:', {
+        url,
+        method: config.method || 'GET',
+        hasAuth: useAuth,
+        headers: Object.keys(headers),
+        hasBody: !!config.body
+      });
+      
+      const response = await fetch(url, config);
+      console.log(`📥 Response status: ${response.status} ${response.statusText}`);
+      
+      if (!response.ok) {
+        let errorMessage = 'An error occurred';
+        let errorDetails: any = null;
+        
+        try {
+          const error: ApiError = await response.json();
+          errorDetails = error;
+          errorMessage = typeof error.detail === 'string' 
+            ? error.detail 
+            : error.detail[0]?.msg || 'An error occurred';
+        } catch (e) {
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        }
+        
+        console.error(`❌ API Error (${response.status}):`, errorMessage);
+        if (errorDetails) {
+          console.error('Error details:', errorDetails);
+        }
+        
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      console.log(`✅ API Success:`, data);
+      return data;
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error(`❌ Fetch error:`, error.message);
+        throw error;
+      }
+      console.error(`❌ Network error:`, error);
+      throw new Error('Network error occurred');
+    }
+  }
+
+  /**
+   * Login user
+   */
+  async login(credentials: LoginCredentials): Promise<TokenResponse> {
+    return this.fetch<TokenResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    }, false); // No auth needed for login
+  }
+
+  /**
+   * Register new user
+   */
+  async register(data: RegisterData): Promise<UserResponse> {
+    return this.fetch<UserResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, false); // No auth needed for registration
+  }
+
+  /**
+   * Get current user info (uses stored access token automatically)
+   */
+  async getCurrentUser(): Promise<UserResponse> {
+    return this.fetch<UserResponse>('/users/me', {
+      method: 'GET',
+    }, true); // Use authentication
+  }
+
+  /**
+   * Update current user
+   */
+  async updateCurrentUser(data: Partial<UserResponse>): Promise<UserResponse> {
+    return this.fetch<UserResponse>('/users/me', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }, true); // Use authentication
+  }
+
+  /**
+   * Refresh access token
+   */
+  async refreshToken(refreshToken: string): Promise<TokenResponse> {
+    return this.fetch<TokenResponse>('/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ token: refreshToken }),
+    }, false);
+  }
+
+  /**
+   * Get all users (admin only)
+   */
+  async getUsers(skip: number = 0, limit: number = 100): Promise<UserResponse[]> {
+    return this.fetch<UserResponse[]>(`/users?skip=${skip}&limit=${limit}`, {
+      method: 'GET',
+    }, true); // Use authentication
+  }
+
+  /**
+   * Get user by ID (admin only)
+   */
+  async getUserById(userId: number): Promise<UserResponse> {
+    return this.fetch<UserResponse>(`/users/${userId}`, {
+      method: 'GET',
+    }, true); // Use authentication
+  }
+
+  /**
+   * Create stream
+   */
+  async createStream(data: any): Promise<any> {
+    return this.fetch('/streams', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, true); // Use authentication
+  }
+
+  /**
+   * Get user's streams
+   */
+  async getMyStreams(): Promise<any[]> {
+    return this.fetch('/streams/my', {
+      method: 'GET',
+    }, true); // Use authentication
+  }
+
+  /**
+   * Get all live streams
+   */
+  async getLiveStreams(skip: number = 0, limit: number = 50): Promise<any[]> {
+    return this.fetch(`/streams?skip=${skip}&limit=${limit}`, {
+      method: 'GET',
+    }, false); // Public endpoint
+  }
+}
+
+export const api = new ApiService(API_BASE_URL);
+
+// Explicit re-exports to ensure TypeScript resolution
+export type { 
+  LoginCredentials, 
+  RegisterData, 
+  TokenResponse, 
+  UserResponse, 
+  ApiError 
+};

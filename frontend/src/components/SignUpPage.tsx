@@ -7,13 +7,15 @@ import { useState } from "react";
 import { Link } from "wouter";
 
 interface SignUpPageProps {
-  onSignUp?: (username: string, email: string, password: string) => void;
+  onSignUp?: (username: string, email: string, password: string, fullName?: string) => void;
   tenantName?: string;
+  isLoading?: boolean;
 }
 
-export default function SignUpPage({ onSignUp, tenantName }: SignUpPageProps) {
+export default function SignUpPage({ onSignUp, tenantName, isLoading }: SignUpPageProps) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -25,8 +27,7 @@ export default function SignUpPage({ onSignUp, tenantName }: SignUpPageProps) {
       return;
     }
     
-    onSignUp?.(username, email, password);
-    console.log("Sign up attempted", { username, email });
+    onSignUp?.(username, email, password, fullName || undefined);
   };
 
   return (
@@ -50,19 +51,6 @@ export default function SignUpPage({ onSignUp, tenantName }: SignUpPageProps) {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
-                <Input
-                  id="username"
-                  type="text"
-                  placeholder="Choose a username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  data-testid="input-signup-username"
-                />
-              </div>
-
-              <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
@@ -71,7 +59,37 @@ export default function SignUpPage({ onSignUp, tenantName }: SignUpPageProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  disabled={isLoading}
                   data-testid="input-signup-email"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="username">Username</Label>
+                <Input
+                  id="username"
+                  type="text"
+                  placeholder="Choose a username (3-50 characters)"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  minLength={3}
+                  maxLength={50}
+                  disabled={isLoading}
+                  data-testid="input-signup-username"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Full Name (Optional)</Label>
+                <Input
+                  id="fullName"
+                  type="text"
+                  placeholder="Enter your full name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  disabled={isLoading}
+                  data-testid="input-signup-fullname"
                 />
               </div>
 
@@ -80,10 +98,12 @@ export default function SignUpPage({ onSignUp, tenantName }: SignUpPageProps) {
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Create a password"
+                  placeholder="Create a password (min. 8 characters)"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  minLength={8}
+                  disabled={isLoading}
                   data-testid="input-signup-password"
                 />
               </div>
@@ -97,12 +117,14 @@ export default function SignUpPage({ onSignUp, tenantName }: SignUpPageProps) {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
+                  minLength={8}
+                  disabled={isLoading}
                   data-testid="input-signup-confirm-password"
                 />
               </div>
 
-              <Button type="submit" className="w-full" data-testid="button-signup">
-                Sign Up
+              <Button type="submit" className="w-full" disabled={isLoading} data-testid="button-signup">
+                {isLoading ? "Creating account..." : "Sign Up"}
               </Button>
             </form>
           </CardContent>

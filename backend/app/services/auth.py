@@ -16,7 +16,7 @@ class AuthService:
     """Authentication and authorization service"""
     
     pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-    
+
     @staticmethod
     def verify_password(plain_password: str, hashed_password: str) -> bool:
         """Verify a password against its hash"""
@@ -32,6 +32,14 @@ class AuthService:
         """Create JWT access token"""
         to_encode = data.copy()
         
+        # Convert 'sub' (user_id) to string - JWT requires string
+        if 'sub' in to_encode:
+            to_encode['sub'] = str(to_encode['sub'])
+        
+        # Convert role enum to string if present
+        if 'role' in to_encode and hasattr(to_encode['role'], 'value'):
+            to_encode['role'] = to_encode['role'].value
+        
         if expires_delta:
             expire = datetime.utcnow() + expires_delta
         else:
@@ -40,45 +48,92 @@ class AuthService:
             )
         
         to_encode.update({"exp": expire, "type": "access"})
-        encoded_jwt = jwt.encode(
-            to_encode,
-            settings.secret_key,
-            algorithm=settings.algorithm
-        )
-        return encoded_jwt
+        
+        print(f"🔐 Creating access token with data: {to_encode}")
+        
+        try:
+            encoded_jwt = jwt.encode(
+                to_encode,
+                settings.secret_key,
+                algorithm=settings.algorithm
+            )
+            print(f"✅ Token created successfully: {encoded_jwt[:50]}...")
+            return encoded_jwt
+        except Exception as e:
+            print(f"❌ Error creating token: {type(e).__name__}: {str(e)}")
+            raise
     
     @staticmethod
     def create_refresh_token(data: dict) -> str:
         """Create JWT refresh token"""
         to_encode = data.copy()
+        
+        # Convert 'sub' (user_id) to string - JWT requires string
+        if 'sub' in to_encode:
+            to_encode['sub'] = str(to_encode['sub'])
+        
         expire = datetime.utcnow() + timedelta(days=settings.refresh_token_expire_days)
         to_encode.update({"exp": expire, "type": "refresh"})
         
-        encoded_jwt = jwt.encode(
-            to_encode,
-            settings.secret_key,
-            algorithm=settings.algorithm
-        )
-        return encoded_jwt
+        print(f"🔐 Creating refresh token with data: {to_encode}")
+        
+        try:
+            encoded_jwt = jwt.encode(
+                to_encode,
+                settings.secret_key,
+                algorithm=settings.algorithm
+            )
+            print(f"✅ Refresh token created successfully")
+            return encoded_jwt
+        except Exception as e:
+            print(f"❌ Error creating refresh token: {type(e).__name__}: {str(e)}")
+            raise
     
     @staticmethod
     def verify_token(token: str) -> Optional[TokenData]:
         """Verify and decode JWT token"""
         try:
+            print(f"🔍 Attempting to decode token: {token[:30]}...")
+            print(f"🔑 Using SECRET_KEY: {settings.secret_key[:10]}...")
+            print(f"🔧 Using algorithm: {settings.algorithm}")
+            
             payload = jwt.decode(
                 token,
                 settings.secret_key,
                 algorithms=[settings.algorithm]
             )
-            user_id: int = payload.get("sub")
+            
+            print(f"✅ Token decoded successfully!")
+            print(f"📦 Payload: {payload}")
+            
+            # Extract data from payload
+            user_id_str = payload.get("sub")
             email: str = payload.get("email")
             role: str = payload.get("role")
             
-            if user_id is None:
+            print(f"👤 Extracted data (raw) - user_id: {user_id_str}, email: {email}, role: {role}")
+            
+            if user_id_str is None:
+                print("❌ user_id (sub) is None in token payload")
                 return None
             
-            return TokenData(user_id=user_id, email=email, role=role)
-        except JWTError:
+            # Convert user_id back to integer
+            try:
+                user_id = int(user_id_str)
+                print(f"✅ Converted user_id to int: {user_id}")
+            except (ValueError, TypeError) as e:
+                print(f"❌ Failed to convert user_id to int: {e}")
+                return None
+            
+            token_data = TokenData(user_id=user_id, email=email, role=role)
+            print(f"✅ TokenData created: {token_data}")
+            return token_data
+            
+        except JWTError as e:
+            print(f"❌ JWTError occurred: {type(e).__name__}: {str(e)}")
+            return None
+        except Exception as e:
+            print(f"❌ Unexpected error in verify_token: {type(e).__name__}: {str(e)}")
             return None
     
     @staticmethod

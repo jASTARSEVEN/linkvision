@@ -7,18 +7,18 @@ import { useState } from "react";
 import { Link } from "wouter";
 
 interface LoginPageProps {
-  onLogin?: (username: string, password: string) => void;
+  onLogin?: (email: string, password: string) => void;
   tenantName?: string;
+  isLoading?: boolean;
 }
 
-export default function LoginPage({ onLogin, tenantName }: LoginPageProps) {
-  const [username, setUsername] = useState("");
+export default function LoginPage({ onLogin, tenantName, isLoading }: LoginPageProps) {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onLogin?.(username, password);
-    console.log("Login attempted", { username });
+    onLogin?.(email, password);
   };
 
   return (
@@ -42,15 +42,16 @@ export default function LoginPage({ onLogin, tenantName }: LoginPageProps) {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="email">Email</Label>
                 <Input
-                  id="username"
-                  type="text"
-                  placeholder="Enter your username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
-                  data-testid="input-username"
+                  disabled={isLoading}
+                  data-testid="input-email"
                 />
               </div>
 
@@ -63,12 +64,13 @@ export default function LoginPage({ onLogin, tenantName }: LoginPageProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  disabled={isLoading}
                   data-testid="input-password"
                 />
               </div>
 
-              <Button type="submit" className="w-full" data-testid="button-login">
-                Sign In
+              <Button type="submit" className="w-full" disabled={isLoading} data-testid="button-login">
+                {isLoading ? "Signing in..." : "Sign In"}
               </Button>
             </form>
           </CardContent>

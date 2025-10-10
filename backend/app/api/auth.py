@@ -33,22 +33,31 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
     """
     Login and get access token
     """
+    print(f"🔐 Login attempt for: {credentials.email}")
+    
     user = AuthService.authenticate_user(db, credentials.email, credentials.password)
     
     if not user:
+        print(f"❌ Login failed for: {credentials.email}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    # Create tokens
+    print(f"✅ User authenticated: {user.id} ({user.email}), role: {user.role}")
+    
+    # Create tokens - ensure role is converted to string
+    role_value = user.role.value if hasattr(user.role, 'value') else str(user.role)
+    
     access_token = AuthService.create_access_token(
-        data={"sub": user.id, "email": user.email, "role": user.role}
+        data={"sub": user.id, "email": user.email, "role": role_value}
     )
     refresh_token = AuthService.create_refresh_token(
         data={"sub": user.id}
     )
+    
+    print(f"✅ Tokens created for user {user.id}")
     
     return Token(access_token=access_token, refresh_token=refresh_token)
 

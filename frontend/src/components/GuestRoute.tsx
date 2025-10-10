@@ -19,11 +19,14 @@ export default function GuestRoute({ children }: GuestRouteProps) {
     if (AuthManager.isAuthenticated()) {
       const user = AuthManager.getUser();
       
-      if (user?.role === 'super_admin' || user?.role === 'tenant_admin') {
-        console.log('✅ Already authenticated as admin, redirecting to admin panel');
+      if (user?.role === 'super_admin') {
+        console.log('✅ Already authenticated as super_admin, redirecting to admin panel');
         setLocation('/admin/tenants');
+      } else if (user?.role === 'tenant_admin') {
+        console.log('✅ Already authenticated as tenant_admin (global manager), redirecting to manager panel');
+        setLocation('/manager/users');
       } else {
-        console.log('✅ Already authenticated, redirecting to dashboard');
+        console.log('✅ Already authenticated as user, redirecting to dashboard');
         setLocation('/dashboard');
       }
     }

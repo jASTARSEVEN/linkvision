@@ -35,8 +35,10 @@ export default function SignUp() {
       });
       
       // Redirect based on user role
-      if (user.role === 'super_admin' || user.role === 'tenant_admin') {
+      if (user.role === 'super_admin') {
         setLocation("/admin/tenants");
+      } else if (user.role === 'tenant_admin') {
+        setLocation("/manager/users");
       } else {
         setLocation("/dashboard");
       }

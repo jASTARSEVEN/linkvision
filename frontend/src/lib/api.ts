@@ -267,6 +267,81 @@ class ApiService {
       method: 'GET',
     }, false); // Public endpoint
   }
+
+  /**
+   * Get all tenants (super admin or tenant admin only)
+   */
+  async getTenants(skip: number = 0, limit: number = 100): Promise<any[]> {
+    return this.fetch(`/tenants?skip=${skip}&limit=${limit}`, {
+      method: 'GET',
+    }, true); // Use authentication
+  }
+
+  /**
+   * Get tenant by ID
+   */
+  async getTenantById(tenantId: number): Promise<any> {
+    return this.fetch(`/tenants/${tenantId}`, {
+      method: 'GET',
+    }, true); // Use authentication
+  }
+
+  /**
+   * Upload a video file
+   * @param file - The video file to upload
+   * @param onProgress - Optional callback for upload progress
+   */
+  async uploadVideo(file: File, onProgress?: (progress: number) => void): Promise<any> {
+    const url = `${this.baseUrl}/uploads/video`;
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const token = this.getAccessToken();
+    
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+
+      // Track upload progress
+      if (onProgress) {
+        xhr.upload.addEventListener('progress', (e) => {
+          if (e.lengthComputable) {
+            const progress = (e.loaded / e.total) * 100;
+            onProgress(progress);
+          }
+        });
+      }
+
+      xhr.addEventListener('load', () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const response = JSON.parse(xhr.responseText);
+            resolve(response);
+          } catch (e) {
+            resolve(xhr.responseText);
+          }
+        } else {
+          try {
+            const error = JSON.parse(xhr.responseText);
+            reject(new Error(error.detail || `Upload failed with status ${xhr.status}`));
+          } catch (e) {
+            reject(new Error(`Upload failed with status ${xhr.status}`));
+          }
+        }
+      });
+
+      xhr.addEventListener('error', () => {
+        reject(new Error('Upload failed due to network error'));
+      });
+
+      xhr.open('POST', url);
+      
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
+
+      xhr.send(formData);
+    });
+  }
 }
 
 export const api = new ApiService(API_BASE_URL);

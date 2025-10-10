@@ -21,6 +21,7 @@ export default function GlobalManagerLayout({ children }: GlobalManagerLayoutPro
   }, [isDark]);
 
   const navItems = [
+    { title: "Streams", path: "/manager/streams", icon: Building2 },
     { title: "Users", path: "/manager/users", icon: Users },
     { title: "Invite Users", path: "/manager/invite", icon: UserPlus },
   ];

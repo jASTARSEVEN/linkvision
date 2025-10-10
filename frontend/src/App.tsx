@@ -14,6 +14,7 @@ import MFAVerify from "@/pages/mfa-verify";
 import UserSettings from "@/pages/user-settings";
 import GlobalManagerUsers from "@/pages/manager-users";
 import GlobalManagerInvite from "@/pages/manager-invite";
+import GlobalManagerStreams from "@/pages/manager-streams";
 import AdminLayout from "@/layouts/AdminLayout";
 import UserLayout from "@/layouts/UserLayout";
 import GlobalManagerLayout from "@/layouts/GlobalManagerLayout";
@@ -60,6 +61,13 @@ function Router() {
       </Route>
       
       {/* Global Manager Routes - Protected */}
+      <Route path="/manager/streams">
+        <ProtectedRoute>
+          <GlobalManagerLayout>
+            <GlobalManagerStreams />
+          </GlobalManagerLayout>
+        </ProtectedRoute>
+      </Route>
       <Route path="/manager/users">
         <ProtectedRoute>
           <GlobalManagerLayout>

@@ -3,8 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Search, UserCheck, Loader2 } from "lucide-react";
-import { useState, useEffect } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useState, useEffect } from "react"; 
 import { api } from "@/lib/api";
 import type { UserResponse } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -62,14 +61,14 @@ export default function GlobalManagerUsers() {
     setFilteredUsers(filtered);
   }, [searchQuery, allUsers]);
 
-  const handleImpersonate = (user: UserResponse) => {
-    setImpersonating(user);
-    console.log("Impersonating:", user);
-    toast({
-      title: "Impersonation started",
-      description: `Now viewing as ${user.username}`,
-    });
-  };
+  // const handleImpersonate = (user: UserResponse) => {
+  //   setImpersonating(user);
+  //   console.log("Impersonating:", user);
+  //   toast({
+  //     title: "Impersonation started",
+  //     description: `Now viewing as ${user.username}`,
+  //   });
+  // };
 
   return (
     <div className="p-8 space-y-6">

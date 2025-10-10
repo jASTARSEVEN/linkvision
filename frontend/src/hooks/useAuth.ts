@@ -5,7 +5,8 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { AuthManager } from '@/lib/auth';
-import { api, UserResponse } from '@/lib/api';
+import { api } from '@/lib/api';
+import type { UserResponse } from '@/lib/api';
 
 export function useAuth() {
   const [user, setUser] = useState<UserResponse | null>(AuthManager.getUser());

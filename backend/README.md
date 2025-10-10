@@ -102,16 +102,24 @@ backend/
 4. **Initialize database**
    ```bash
    # Make sure PostgreSQL is running
-   # Database tables will be created automatically on first run
+   
+   # Initialize database and create tables
+   python manage_db.py init
+   
+   # Seed with demo data (development)
+   python manage_db.py seed
+   
+   # OR seed with admin only (production)
+   python manage_db.py seed --admin-only --password "YourSecurePassword123!"
    ```
 
 5. **Run the application**
    ```bash
-   # Development mode
-   python -m app.main
-   
-   # Or with uvicorn directly
+   # Development mode with auto-reload
    uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+   
+   # Production mode
+   uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
    ```
 
 ## API Documentation
@@ -164,20 +172,68 @@ Key variables:
 - `ALLOWED_ORIGINS` - CORS allowed origins
 - `RTMP_SERVER_URL` - RTMP server URL for streaming
 
-## Database Migrations
+## Database Management
 
-For production, use Alembic for database migrations:
+### Quick Start
 
 ```bash
-# Initialize Alembic (first time only)
-alembic init alembic
+# Initialize fresh database (drop, migrate, seed)
+python manage_db.py init
+python manage_db.py seed
 
-# Create a migration
-alembic revision --autogenerate -m "description"
-
-# Apply migrations
-alembic upgrade head
+# Or for production (migrate only, no demo data)
+python manage_db.py migrate
+python manage_db.py seed --admin-only --password "SecurePass123!"
 ```
+
+### Database Migrations
+
+Alembic is configured and runs automatically on application startup. Use `manage_db.py` for database operations:
+
+```bash
+# Check migration status
+python manage_db.py status
+
+# Run pending migrations
+python manage_db.py migrate
+
+# Create a new migration
+python manage_db.py makemigration "description of changes"
+
+# View migration history
+python manage_db.py history
+
+# Downgrade (careful!)
+python manage_db.py downgrade --revision -1
+```
+
+See **`MIGRATIONS_GUIDE.md`** for detailed documentation.
+
+### Database Seeding
+
+Create initial admin user and demo data:
+
+```bash
+# Create super admin only (recommended for production)
+python manage_db.py seed --admin-only
+# Credentials: admin@ligstream.com / admin / admin123
+
+# Create admin with custom credentials
+python manage_db.py seed --admin-only \
+  --email "admin@company.com" \
+  --password "SecurePassword123!"
+
+# Create admin + demo data (for development)
+python manage_db.py seed
+```
+
+**Default Super Admin:**
+- Email: `admin@ligstream.com`
+- Username: `admin`
+- Password: `admin123` (⚠️ change in production!)
+- Role: `super_admin`
+
+See **`SEEDING_GUIDE.md`** for detailed documentation.
 
 ## Development
 

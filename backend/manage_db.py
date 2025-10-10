@@ -18,6 +18,7 @@ from app.migrations import (
     downgrade_migration,
     show_migration_history
 )
+from app.seed import seed_database, seed_admin_only, seed_all
 
 logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
 logger = logging.getLogger(__name__)
@@ -171,6 +172,13 @@ def main():
     stamp_parser = subparsers.add_parser('stamp', help='Stamp database without running migrations')
     stamp_parser.add_argument('--revision', default='head', help='Revision to stamp (default: head)')
     
+    # Seed commands
+    seed_parser = subparsers.add_parser('seed', help='Seed database with initial data')
+    seed_parser.add_argument('--admin-only', action='store_true', help='Create only super admin (no demo data)')
+    seed_parser.add_argument('--email', default='admin@ligstream.com', help='Admin email (default: admin@ligstream.com)')
+    seed_parser.add_argument('--username', default='admin', help='Admin username (default: admin)')
+    seed_parser.add_argument('--password', default='admin123', help='Admin password (default: admin123)')
+    
     args = parser.parse_args()
     
     if not args.command:
@@ -204,6 +212,22 @@ def main():
     
     elif args.command == 'stamp':
         stamp_database(args.revision)
+    
+    elif args.command == 'seed':
+        if args.admin_only:
+            logger.info("🌱 Seeding super admin only...")
+            seed_admin_only(
+                email=args.email,
+                username=args.username,
+                password=args.password
+            )
+        else:
+            logger.info("🌱 Seeding database with all demo data...")
+            seed_all(
+                admin_email=args.email,
+                admin_username=args.username,
+                admin_password=args.password
+            )
 
 
 if __name__ == '__main__':

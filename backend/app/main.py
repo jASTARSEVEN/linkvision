@@ -11,6 +11,7 @@ import sys
  
 from app.config import settings
 from app.database import init_db
+from app.migrations import run_migrations
 from app.api import auth, users, streams, tenants
  
 
@@ -36,11 +37,13 @@ async def lifespan(app: FastAPI):
     logger.info(f"Debug mode: {settings.debug}")
     
     try:
-        init_db()
-        logger.info("✅ Database initialized successfully")
+        # Run database migrations
+        run_migrations()
+        logger.info("✅ Database migrations completed successfully")
     except Exception as e:
-        logger.error(f"❌ Database initialization failed: {str(e)}")
-        logger.warning("⚠️  API will start but database operations will fail")
+        logger.error(f"❌ Database migration failed: {str(e)}")
+        logger.warning("⚠️  API will start but database operations may fail")
+        logger.warning("⚠️  You may need to run migrations manually: alembic upgrade head")
     
     logger.info(f"🌐 API running at http://{settings.host}:{settings.port}")
     logger.info(f"📚 API Docs: http://{settings.host}:{settings.port}/docs")

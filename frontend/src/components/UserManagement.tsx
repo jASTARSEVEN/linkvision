@@ -394,22 +394,7 @@ export default function UserManagement() {
                 Enter tenant names separated by commas
               </p>
             </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="user-mfa"
-                checked={newUser.mfaEnabled}
-                onCheckedChange={(checked) => 
-                  setNewUser({ ...newUser, mfaEnabled: checked as boolean })
-                }
-              />
-              <Label 
-                htmlFor="user-mfa" 
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-              >
-                Enable MFA (Multi-Factor Authentication)
-              </Label>
-            </div>
+ 
           </div>
           
           <DialogFooter>
@@ -497,23 +482,7 @@ export default function UserManagement() {
               <p className="text-xs text-muted-foreground">
                 Enter tenant names separated by commas
               </p>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="edit-user-mfa"
-                checked={editUser.mfaEnabled}
-                onCheckedChange={(checked) => 
-                  setEditUser({ ...editUser, mfaEnabled: checked as boolean })
-                }
-              />
-              <Label 
-                htmlFor="edit-user-mfa" 
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-              >
-                Enable MFA (Multi-Factor Authentication)
-              </Label>
-            </div>
+            </div> 
           </div>
           
           <DialogFooter>

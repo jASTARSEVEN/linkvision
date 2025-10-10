@@ -76,12 +76,12 @@ export default function LoginPage({ onLogin, tenantName, isLoading }: LoginPageP
           </CardContent>
         </Card>
 
-        <p className="text-center text-sm text-muted-foreground mt-4">
+        {/* <p className="text-center text-sm text-muted-foreground mt-4">
           Don't have an account?{" "}
           <Link href="/signup" className="text-primary hover:underline" data-testid="link-signup">
             Sign up
           </Link>
-        </p>
+        </p> */}
       </div>
     </div>
   );

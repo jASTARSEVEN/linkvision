@@ -30,11 +30,11 @@ function Router() {
           <Login />
         </GuestRoute>
       </Route>
-      <Route path="/signup">
+      {/* <Route path="/signup">
         <GuestRoute>
           <SignUp />
         </GuestRoute>
-      </Route>
+      </Route> */}
       <Route path="/mfa-verify" component={MFAVerify} />
       
       {/* Admin Routes - Protected */}

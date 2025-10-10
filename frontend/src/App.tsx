@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Login from "@/pages/login";
-import SignUp from "@/pages/signup";
+// import SignUp from "@/pages/signup";
 import Dashboard from "@/pages/dashboard"; 
 import AdminTenants from "@/pages/admin-tenants";
 import AdminUsers from "@/pages/admin-users";
@@ -15,9 +15,9 @@ import UserSettings from "@/pages/user-settings";
 import GlobalManagerUsers from "@/pages/manager-users";
 import GlobalManagerInvite from "@/pages/manager-invite";
 import GlobalManagerStreams from "@/pages/manager-streams";
-import AdminLayout from "@/layouts/AdminLayout";
-import UserLayout from "@/layouts/UserLayout";
-import GlobalManagerLayout from "@/layouts/GlobalManagerLayout";
+
+import PageLayout from "@/layouts/PageLayout"; 
+import UserLayout from "@/layouts/UserLayout"; 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import GuestRoute from "@/components/GuestRoute";
 
@@ -40,46 +40,46 @@ function Router() {
       {/* Admin Routes - Protected */}
       <Route path="/admin/tenants">
         <ProtectedRoute requireAdmin>
-          <AdminLayout>
+          <PageLayout>
             <AdminTenants />
-          </AdminLayout>
+          </PageLayout>
         </ProtectedRoute>
       </Route>
       <Route path="/admin/users">
         <ProtectedRoute requireAdmin>
-          <AdminLayout>
+          <PageLayout>
             <AdminUsers />
-          </AdminLayout>
+          </PageLayout>
         </ProtectedRoute>
       </Route>
       <Route path="/admin/streams">
         <ProtectedRoute requireAdmin>
-          <AdminLayout>
+          <PageLayout>
             <StreamConfig />
-          </AdminLayout>
+          </PageLayout>
         </ProtectedRoute>
       </Route>
       
       {/* Global Manager Routes - Protected */}
       <Route path="/manager/streams">
         <ProtectedRoute>
-          <GlobalManagerLayout>
+          <PageLayout>
             <GlobalManagerStreams />
-          </GlobalManagerLayout>
+          </PageLayout>
         </ProtectedRoute>
       </Route>
       <Route path="/manager/users">
         <ProtectedRoute>
-          <GlobalManagerLayout>
+          <PageLayout>
             <GlobalManagerUsers />
-          </GlobalManagerLayout>
+          </PageLayout>
         </ProtectedRoute>
       </Route>
       <Route path="/manager/invite">
         <ProtectedRoute>
-          <GlobalManagerLayout>
+          <PageLayout>
             <GlobalManagerInvite />
-          </GlobalManagerLayout>
+          </PageLayout>
         </ProtectedRoute>
       </Route>
 

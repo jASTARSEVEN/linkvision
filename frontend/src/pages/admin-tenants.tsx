@@ -1,5 +1,9 @@
 import TenantManagement from "@/components/TenantManagement";
 
 export default function AdminTenants() {
-  return <TenantManagement />;
+  return (
+    <div className="p-8">
+      <TenantManagement />
+    </div>
+  ); 
 }

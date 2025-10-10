@@ -10,7 +10,7 @@ interface GlobalManagerLayoutProps {
 
 export default function GlobalManagerLayout({ children }: GlobalManagerLayoutProps) {
   const [location, setLocation] = useLocation();
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
     if (isDark) {

@@ -2,6 +2,7 @@ import { useLocation } from "wouter";
 import { Video, LogOut, Moon, Sun, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
+import { AuthManager } from "@/lib/auth";
 
 interface UserLayoutProps {
   children: React.ReactNode;
@@ -56,7 +57,9 @@ export default function UserLayout({ children }: UserLayoutProps) {
               variant="outline"
               size="sm"
               onClick={() => {
-                console.log("Logout");
+                console.log("🚪 Logging out...");
+                AuthManager.clearAuth();
+                console.log("✅ Auth cleared, redirecting to login");
                 setLocation("/");
               }}
               data-testid="button-logout"

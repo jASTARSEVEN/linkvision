@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
+import { AuthManager } from "@/lib/auth";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -33,7 +34,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           currentPath={location}
           onNavigate={(path) => setLocation(path)}
           onLogout={() => {
-            console.log("Logout");
+            console.log("🚪 Logging out...");
+            AuthManager.clearAuth();
+            console.log("✅ Auth cleared, redirecting to login");
             setLocation("/");
           }}
         />

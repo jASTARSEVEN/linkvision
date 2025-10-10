@@ -17,63 +17,92 @@ import GlobalManagerInvite from "@/pages/manager-invite";
 import AdminLayout from "@/layouts/AdminLayout";
 import UserLayout from "@/layouts/UserLayout";
 import GlobalManagerLayout from "@/layouts/GlobalManagerLayout";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import GuestRoute from "@/components/GuestRoute";
 
 function Router() { 
   return (
     <Switch>
-      <Route path="/" component={Login} />
-      <Route path="/signup" component={SignUp} />
+      {/* Guest Routes - Redirect to dashboard if already logged in */}
+      <Route path="/">
+        <GuestRoute>
+          <Login />
+        </GuestRoute>
+      </Route>
+      <Route path="/signup">
+        <GuestRoute>
+          <SignUp />
+        </GuestRoute>
+      </Route>
       <Route path="/mfa-verify" component={MFAVerify} />
       
-      {/* Admin Routes */}
+      {/* Admin Routes - Protected */}
       <Route path="/admin/tenants">
-        <AdminLayout>
-          <AdminTenants />
-        </AdminLayout>
+        <ProtectedRoute requireAdmin>
+          <AdminLayout>
+            <AdminTenants />
+          </AdminLayout>
+        </ProtectedRoute>
       </Route>
       <Route path="/admin/users">
-        <AdminLayout>
-          <AdminUsers />
-        </AdminLayout>
+        <ProtectedRoute requireAdmin>
+          <AdminLayout>
+            <AdminUsers />
+          </AdminLayout>
+        </ProtectedRoute>
       </Route>
       <Route path="/admin/streams">
-        <AdminLayout>
-          <StreamConfig />
-        </AdminLayout>
+        <ProtectedRoute requireAdmin>
+          <AdminLayout>
+            <StreamConfig />
+          </AdminLayout>
+        </ProtectedRoute>
       </Route>
       
-      {/* Global Manager Routes */}
+      {/* Global Manager Routes - Protected */}
       <Route path="/manager/users">
-        <GlobalManagerLayout>
-          <GlobalManagerUsers />
-        </GlobalManagerLayout>
+        <ProtectedRoute>
+          <GlobalManagerLayout>
+            <GlobalManagerUsers />
+          </GlobalManagerLayout>
+        </ProtectedRoute>
       </Route>
       <Route path="/manager/invite">
-        <GlobalManagerLayout>
-          <GlobalManagerInvite />
-        </GlobalManagerLayout>
+        <ProtectedRoute>
+          <GlobalManagerLayout>
+            <GlobalManagerInvite />
+          </GlobalManagerLayout>
+        </ProtectedRoute>
       </Route>
 
-      {/* User Routes */}
+      {/* User Routes - Protected */}
       <Route path="/dashboard">
-        <UserLayout>
-          <Dashboard />
-        </UserLayout>
+        <ProtectedRoute>
+          <UserLayout>
+            <Dashboard />
+          </UserLayout>
+        </ProtectedRoute>
       </Route>
       <Route path="/viewer">
-        <UserLayout>
-          <Viewer />
-        </UserLayout>
+        <ProtectedRoute>
+          <UserLayout>
+            <Viewer />
+          </UserLayout>
+        </ProtectedRoute>
       </Route>
       <Route path="/settings">
-        <UserLayout>
-          <UserSettings />
-        </UserLayout>
+        <ProtectedRoute>
+          <UserLayout>
+            <UserSettings />
+          </UserLayout>
+        </ProtectedRoute>
       </Route>
       <Route path="/mfa-setup">
-        <UserLayout>
-          <MFASetupPage />
-        </UserLayout>
+        <ProtectedRoute>
+          <UserLayout>
+            <MFASetupPage />
+          </UserLayout>
+        </ProtectedRoute>
       </Route>
       
       {/* Fallback to 404 */}

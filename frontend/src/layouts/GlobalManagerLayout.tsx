@@ -2,6 +2,7 @@ import { useLocation } from "wouter";
 import { Building2, LogOut, Moon, Sun, Users, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
+import { AuthManager } from "@/lib/auth";
 
 interface GlobalManagerLayoutProps {
   children: React.ReactNode;
@@ -75,7 +76,9 @@ export default function GlobalManagerLayout({ children }: GlobalManagerLayoutPro
             variant="ghost"
             size="sm"
             onClick={() => {
-              console.log("Logout");
+              console.log("🚪 Logging out...");
+              AuthManager.clearAuth();
+              console.log("✅ Auth cleared, redirecting to login");
               setLocation("/");
             }}
             className="w-full justify-start"

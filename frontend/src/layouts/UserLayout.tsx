@@ -46,7 +46,7 @@ export default function UserLayout({ children }: UserLayoutProps) {
             <Button
               size="icon"
               variant="ghost"
-              onClick={() => setLocation("/mfa-setup")}
+              onClick={() => setLocation("/settings")}
               data-testid="button-settings"
             >
               <Settings className="w-4 h-4" />

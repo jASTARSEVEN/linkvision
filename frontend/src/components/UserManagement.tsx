@@ -2,9 +2,10 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Plus, Search, Edit, Trash2, Shield } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Shield, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import ImpersonationBanner from "./ImpersonationBanner";
 import {
   Select,
   SelectContent,
@@ -25,6 +26,7 @@ interface User {
 export default function UserManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [impersonating, setImpersonating] = useState<User | null>(null);
 
   // todo: remove mock functionality
   const mockUsers: User[] = [
@@ -49,6 +51,11 @@ export default function UserManagement() {
     return colors[role as keyof typeof colors] || "";
   };
 
+  const handleImpersonate = (user: User) => {
+    setImpersonating(user);
+    console.log("Impersonating user:", user);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -61,6 +68,13 @@ export default function UserManagement() {
           Add User
         </Button>
       </div>
+
+      {impersonating && (
+        <ImpersonationBanner
+          impersonatedUser={impersonating}
+          onStopImpersonation={() => setImpersonating(null)}
+        />
+      )}
 
       <Card>
         <CardHeader>
@@ -123,6 +137,16 @@ export default function UserManagement() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  {user.role !== "super_admin" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleImpersonate(user)}
+                    >
+                      <UserCheck className="w-3 h-3 mr-2" />
+                      Impersonate
+                    </Button>
+                  )}
                   <Button
                     size="icon"
                     variant="ghost"

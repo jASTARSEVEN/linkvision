@@ -10,14 +10,20 @@ import AdminUsers from "@/pages/admin-users";
 import StreamConfig from "@/pages/stream-config";
 import Viewer from "@/pages/viewer";
 import MFASetupPage from "@/pages/mfa-setup";
+import MFAVerify from "@/pages/mfa-verify";
+import UserSettings from "@/pages/user-settings";
+import GlobalManagerUsers from "@/pages/manager-users";
+import GlobalManagerInvite from "@/pages/manager-invite";
 import AdminLayout from "@/layouts/AdminLayout";
 import UserLayout from "@/layouts/UserLayout";
+import GlobalManagerLayout from "@/layouts/GlobalManagerLayout";
 
 function Router() { 
   return (
     <Switch>
       <Route path="/" component={Login} />
       <Route path="/signup" component={SignUp} />
+      <Route path="/mfa-verify" component={MFAVerify} />
       
       {/* Admin Routes */}
       <Route path="/admin/tenants">
@@ -36,6 +42,18 @@ function Router() {
         </AdminLayout>
       </Route>
       
+      {/* Global Manager Routes */}
+      <Route path="/manager/users">
+        <GlobalManagerLayout>
+          <GlobalManagerUsers />
+        </GlobalManagerLayout>
+      </Route>
+      <Route path="/manager/invite">
+        <GlobalManagerLayout>
+          <GlobalManagerInvite />
+        </GlobalManagerLayout>
+      </Route>
+
       {/* User Routes */}
       <Route path="/dashboard">
         <UserLayout>
@@ -45,6 +63,11 @@ function Router() {
       <Route path="/viewer">
         <UserLayout>
           <Viewer />
+        </UserLayout>
+      </Route>
+      <Route path="/settings">
+        <UserLayout>
+          <UserSettings />
         </UserLayout>
       </Route>
       <Route path="/mfa-setup">

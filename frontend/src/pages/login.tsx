@@ -40,9 +40,11 @@ export default function Login() {
       });
       
       // Step 6: Redirect based on user role
-      if (user.role === 'super_admin' || user.role === 'tenant_admin') {
+      if (user.role === 'super_admin') {
         console.log('🔀 Redirecting to admin panel...');
         setLocation("/admin/tenants");
+      } else if (user.role === 'tenant_admin') {
+      setLocation("/manager/users");      
       } else {
         console.log('🔀 Redirecting to dashboard...');
         setLocation("/dashboard");

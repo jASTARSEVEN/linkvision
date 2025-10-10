@@ -1,1 +1,0 @@
-Web and Mobile App Development for Live Streaming Video

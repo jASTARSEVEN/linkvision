@@ -418,7 +418,7 @@ def unassign_user_from_tenant(
 ):
     """
     Unassign a user from their tenant (admin only)
-    
+
     Sets the user's tenant_id to NULL, removing their manager assignment.
     """
     user = UserService.get_user_by_id(db, user_id)
@@ -427,12 +427,78 @@ def unassign_user_from_tenant(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
-    
+
     # Unassign user from tenant
     user.tenant_id = None
     db.commit()
     db.refresh(user)
-    
+
     logger.info(f"User {user_id} unassigned from tenant")
     return user
+
+
+@router.get("/globalManager/my-managed-users", response_model=List[UserResponse])
+def get_my_managed_users(
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Get all users from tenants managed by the current user (global managers only)
+
+    **Authentication Required:** Yes (Bearer Token)
+
+    **Permissions:**
+    - Global managers (users with tenant_admin or super_admin role) can view users from all tenants they manage
+    - Regular users can only access users from their own tenant
+
+    **Query Parameters:**
+    - skip: Number of records to skip for pagination (default: 0)
+    - limit: Maximum number of records to return (default: 100)
+
+    **Returns:**
+    List of users from all tenants managed by the current user
+    """
+    from app.models.user import UserRole
+    from app.models.assign_manager import AssignManager
+
+    # Check if user is a manager (has tenant_admin or super_admin role)
+    if current_user.role not in [UserRole.TENANT_ADMIN, UserRole.SUPER_ADMIN]:
+        logger.warning(f"User {current_user.id} attempted to access managed users without manager permissions")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You need manager permissions to view users from managed tenants"
+        )
+
+    # Get all tenant IDs that this manager has access to
+    if current_user.role == UserRole.SUPER_ADMIN:
+        # Super admins can access all tenants
+        managed_tenant_ids = db.query(AssignManager.tenant_id).all()
+        managed_tenant_ids = [tenant_id for (tenant_id,) in managed_tenant_ids]
+    else:
+        # Tenant admins can only access tenants they're assigned to
+        assignments = db.query(AssignManager).filter(
+            AssignManager.global_manager_id == current_user.id
+        ).all()
+
+        if not assignments:
+            logger.info(f"Manager {current_user.id} has no tenant assignments")
+            return []
+
+        managed_tenant_ids = [assignment.tenant_id for assignment in assignments]
+
+    if not managed_tenant_ids:
+        logger.info(f"Manager {current_user.id} has no managed tenants")
+        return []
+
+    logger.info(f"Manager {current_user.id} fetching users from {len(managed_tenant_ids)} managed tenants: {managed_tenant_ids}")
+
+    # Get all users from managed tenants
+    users = UserService.get_users_from_multiple_tenants(
+        db, tenant_ids=managed_tenant_ids, skip=skip, limit=limit
+    )
+
+    logger.info(f"Found {len(users)} users across {len(managed_tenant_ids)} managed tenants")
+    return users
 

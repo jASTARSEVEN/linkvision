@@ -160,3 +160,33 @@ class UserService:
         db.delete(user)
         db.commit()
 
+    @staticmethod
+    def get_users_from_multiple_tenants(
+        db: Session,
+        tenant_ids: List[int],
+        skip: int = 0,
+        limit: int = 100
+    ) -> List[User]:
+        """
+        Get users from multiple tenants
+
+        Args:
+            db: Database session
+            tenant_ids: List of tenant IDs to get users from
+            skip: Number of records to skip (pagination)
+            limit: Maximum number of records to return
+
+        Returns:
+            List of users from the specified tenants
+        """
+        if not tenant_ids:
+            return []
+
+        # Get users from all specified tenants
+        query = db.query(User).filter(
+            User.tenant_id.in_(tenant_ids),
+            User.role == UserRole.USER  # Only regular users, not managers
+        )
+
+        return query.offset(skip).limit(limit).all()
+

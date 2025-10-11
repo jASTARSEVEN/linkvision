@@ -516,6 +516,22 @@ class ApiService {
       method: 'GET',
     }, true);
   }
+
+  /**
+   * Get all users from tenants managed by the current user (global managers only)
+   * @param skip - Number of records to skip
+   * @param limit - Maximum number of records to return
+   */
+  async getMyManagedUsers(skip: number = 0, limit: number = 100): Promise<UserResponse[]> {
+    const params = new URLSearchParams({
+      skip: skip.toString(),
+      limit: limit.toString(),
+    });
+
+    return this.fetch(`/users/globalManager/my-managed-users?${params.toString()}`, {
+      method: 'GET',
+    }, true);
+  }
  
   // ============================================================================
   // INPUT STREAMS

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Search, UserCheck, Loader2, Edit, Trash2, Plus } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { api } from "@/lib/api";
 import type { UserResponse } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -39,9 +39,8 @@ export default function GlobalManagerUsers() {
   const [searchQuery, setSearchQuery] = useState("");
   const [allUsers, setAllUsers] = useState<UserResponse[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<UserResponse[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [impersonating, setImpersonating] = useState<UserResponse | null>(null);
-  const [availableTenants, setAvailableTenants] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true); 
+  const [availableTenants, setAvailableTenants] = useState<{id: number; name: string; subdomain: string}[]>([]);
   const [isLoadingTenants, setIsLoadingTenants] = useState(false);
   const { toast } = useToast();
 
@@ -74,20 +73,13 @@ export default function GlobalManagerUsers() {
   const [isCreating, setIsCreating] = useState(false);
 
   // Function to load available tenants for the global manager
-  const loadAvailableTenants = async () => {
+  const loadAvailableTenants = useCallback(async () => {
     setIsLoadingTenants(true);
     try {
       console.log("📥 Loading available tenants for global manager...");
-      api.getMyTenants().then((tenants) => {
-        console.log("tenants#######################################");
-        // alert(1)
-        console.log(`✅ Loaded ${tenants.length} tenants for manager`);
-        setAvailableTenants(tenants);
-      });
-      // const tenants: any[] = await api.getMyTenants();
-      // alert(1)
-      // console.log(`✅ Loaded ${tenants.length} tenants for manager`);
-      // setAvailableTenants(tenants);
+      const tenants = await api.getMyTenants();
+      console.log(`✅ Loaded ${tenants.length} tenants for manager`);
+      setAvailableTenants(tenants);
     } catch (error) {
       console.error("❌ Failed to load available tenants:", error);
       toast({
@@ -99,32 +91,33 @@ export default function GlobalManagerUsers() {
     } finally {
       setIsLoadingTenants(false);
     }
-  };
+  }, [toast]);
 
-  // Function to load tenant users
-  const loadTenantUsers = async () => {
+  // Function to load users from all managed tenants
+  const loadManagedUsers = useCallback(async () => {
     setIsLoading(true);
     try {
-      console.log("📥 Loading all tenant users...");
+      console.log("📥 Loading users from all managed tenants...");
       const currentUser = await api.getCurrentUser();
-      console.log("🔍 Current User Tenant ID:", currentUser?.tenant_id);
+      console.log("🔍 Current User Role:", currentUser?.role);
 
-      if (!currentUser?.tenant_id) {
-        console.warn("⚠️ User has no tenant_id assigned");
+      // Check if user is a manager (tenant_admin or super_admin)
+      if (!currentUser || (currentUser.role !== 'tenant_admin' && currentUser.role !== 'super_admin')) {
+        console.warn("⚠️ User is not a manager and cannot view managed users");
         setAllUsers([]);
         setFilteredUsers([]);
         return;
       }
 
-      const results = await api.getUsersByTenantId(currentUser.tenant_id, 0, 100);
-      console.log(`✅ Loaded ${results.length} tenant users`);
+      const results = await api.getMyManagedUsers(0, 1000); // Get more users since we're showing from all tenants
+      console.log(`✅ Loaded ${results.length} users from all managed tenants`);
       setAllUsers(results);
       setFilteredUsers(results);
     } catch (error) {
       console.error("❌ Failed to load users:", error);
       toast({
         title: "Failed to load users",
-        description: error instanceof Error ? error.message : "Could not load tenant users",
+        description: error instanceof Error ? error.message : "Could not load users from managed tenants",
         variant: "destructive",
       });
       setAllUsers([]);
@@ -132,13 +125,13 @@ export default function GlobalManagerUsers() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  // Load all tenant users and available tenants on component mount
-  useEffect(() => {
-    loadTenantUsers();
-    loadAvailableTenants();
   }, [toast]);
+
+  // Load all managed users and available tenants on component mount
+  useEffect(() => {
+    loadManagedUsers();
+    loadAvailableTenants();
+  }, [loadManagedUsers, loadAvailableTenants]);
 
   // Filter users based on search query
   useEffect(() => {
@@ -157,16 +150,7 @@ export default function GlobalManagerUsers() {
     
     setFilteredUsers(filtered);
   }, [searchQuery, allUsers]);
-
-  const handleImpersonate = (user: UserResponse) => {
-    setImpersonating(user);
-    console.log("Impersonating:", user);
-    toast({
-      title: "Impersonation started",
-      description: `Now viewing as ${user.username}`,
-    });
-  };
-
+  
   const handleEditClick = (user: UserResponse) => {
     setEditingUser(user);
     setEditForm({
@@ -191,7 +175,7 @@ export default function GlobalManagerUsers() {
       setEditDialogOpen(false);
       setEditingUser(null);
       // Reload users
-      await loadTenantUsers();
+      await loadManagedUsers();
     } catch (error) {
       console.error("Failed to update user:", error);
       toast({
@@ -222,7 +206,7 @@ export default function GlobalManagerUsers() {
       setDeleteDialogOpen(false);
       setDeletingUser(null);
       // Reload users
-      await loadTenantUsers();
+      await loadManagedUsers();
     } catch (error) {
       console.error("Failed to delete user:", error);
       toast({
@@ -275,7 +259,7 @@ export default function GlobalManagerUsers() {
 
       setCreateDialogOpen(false);
       // Reload users and tenants
-      await loadTenantUsers();
+      await loadManagedUsers();
       await loadAvailableTenants();
     } catch (error) {
       console.error("Failed to create user:", error);
@@ -293,9 +277,9 @@ export default function GlobalManagerUsers() {
     <div className="p-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Tenant Users</h2>
+          <h2 className="text-2xl font-bold">All Managed Users</h2>
           <p className="text-muted-foreground mt-1">
-            Manage users in your tenant and view as them
+            Manage users across all your managed tenants and view as them
           </p>
         </div>
         <Button onClick={handleCreateClick} className="flex items-center gap-2">
@@ -304,44 +288,11 @@ export default function GlobalManagerUsers() {
         </Button>
       </div>
 
-      {impersonating && (
-        <Card className="border-amber-500/20 bg-amber-500/10">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <UserCheck className="w-5 h-5 text-amber-600" />
-                <div>
-                  <p className="font-medium text-amber-900 dark:text-amber-100">
-                    Currently viewing as: {impersonating.username}
-                  </p>
-                  <p className="text-sm text-amber-800 dark:text-amber-200">
-                    {impersonating.email}
-                  </p>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setImpersonating(null);
-                  toast({
-                    title: "Impersonation stopped",
-                    description: "Returned to your account",
-                  });
-                }}
-              >
-                Stop Impersonation
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-lg font-semibold">All Tenant Users</h3>
+              <h3 className="text-lg font-semibold">All Managed Users</h3>
               <p className="text-sm text-muted-foreground">
                 {isLoading ? "Loading..." : `${filteredUsers.length} user${filteredUsers.length !== 1 ? "s" : ""} ${searchQuery ? "found" : "total"}`}
               </p>
@@ -362,7 +313,7 @@ export default function GlobalManagerUsers() {
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              <span className="ml-3 text-muted-foreground">Loading tenant users...</span>
+              <span className="ml-3 text-muted-foreground">Loading managed users...</span>
             </div>
           ) : filteredUsers.length === 0 && searchQuery ? (
             <div className="text-center py-12 text-muted-foreground">
@@ -372,8 +323,8 @@ export default function GlobalManagerUsers() {
             </div>
           ) : filteredUsers.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              <p className="font-medium">No tenant users found</p>
-              <p className="text-sm mt-2">Users will appear here once they are added to your tenant</p>
+              <p className="font-medium">No managed users found</p>
+              <p className="text-sm mt-2">Users will appear here once they are added to your managed tenants</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -419,17 +370,7 @@ export default function GlobalManagerUsers() {
                     >
                       <Trash2 className="w-3 h-3 mr-2" />
                       Delete
-                    </Button>
-                    {user.is_active && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleImpersonate(user)}
-                      >
-                        <UserCheck className="w-3 h-3 mr-2" />
-                        Impersonate
-                      </Button>
-                    )}
+                    </Button> 
                   </div>
                    
                 </div>

@@ -12,7 +12,7 @@ import sys
 from app.config import settings
 from app.database import init_db
 from app.migrations import run_migrations
-from app.api import auth, users, streams, tenants
+from app.api import auth, users, streams, tenants, input_streams, output_streams
  
 
 # Configure logging
@@ -111,6 +111,8 @@ app.include_router(auth.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")
 app.include_router(streams.router, prefix="/api/v1")
 app.include_router(tenants.router, prefix="/api/v1")
+app.include_router(input_streams.router, prefix="/api/v1")
+app.include_router(output_streams.router, prefix="/api/v1")
 
 
 # test url
@@ -166,7 +168,9 @@ async def api_info():
             "auth": "/api/v1/auth",
             "users": "/api/v1/users",
             "streams": "/api/v1/streams",
-            "tenants": "/api/v1/tenants"
+            "tenants": "/api/v1/tenants",
+            "input_streams": "/api/v1/input-streams",
+            "output_streams": "/api/v1/output-streams"
         },
         "documentation": "/docs" if settings.debug else None
     }

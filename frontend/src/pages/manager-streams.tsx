@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,67 +21,48 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { api } from "@/lib/api";
 
 // Input Stream Interface
 interface InputStream {
-  id: string;
+  id: number;
   name: string;
   protocol: "SRT" | "RTMP";
   url: string;
   port: string;
-  streamKey?: string;
+  stream_key?: string;
   status: "online" | "offline" | "error";
-  createdBy: string;
-  linkedOutputs: number;
+  owner_id: number;
+  tenant_id?: number;
+  linked_outputs?: number;
   latency?: number;
   encryption?: boolean;
-  audioEnabled: boolean;
+  audio_enabled: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // Output Stream Interface
 interface OutputStream {
-  id: string;
+  id: number;
   name: string;
   protocol: "HLS" | "DASH" | "WebRTC" | "RTMP" | "SRT";
-  linkedInputId: string;
-  targetUrl: string;
+  linked_input_id: number;
+  target_url: string;
   status: "active" | "inactive" | "error";
-  audioEnabled: boolean;
+  audio_enabled: boolean;
+  owner_id: number;
+  tenant_id?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export default function GlobalManagerStreams() {
   const { toast } = useToast();
 
   // Input Management State
-  const [inputs, setInputs] = useState<InputStream[]>([
-    {
-      id: "1",
-      name: "Main Camera Feed",
-      protocol: "RTMP",
-      url: "rtmp://source.example.com",
-      port: "1935",
-      streamKey: "live_stream_key_123",
-      status: "online",
-      createdBy: "Admin",
-      linkedOutputs: 2,
-      latency: 2000,
-      encryption: true,
-      audioEnabled: true,
-    },
-    {
-      id: "2",
-      name: "Secondary Camera",
-      protocol: "SRT",
-      url: "srt://source2.example.com",
-      port: "9000",
-      status: "offline",
-      createdBy: "Manager",
-      linkedOutputs: 0,
-      latency: 1000,
-      encryption: false,
-      audioEnabled: true,
-    },
-  ]);
+  const [inputs, setInputs] = useState<InputStream[]>([]);
+  const [isLoadingInputs, setIsLoadingInputs] = useState(true);
 
   const [isInputDialogOpen, setIsInputDialogOpen] = useState(false);
   const [editingInput, setEditingInput] = useState<InputStream | null>(null);
@@ -90,43 +71,64 @@ export default function GlobalManagerStreams() {
     protocol: "RTMP",
     url: "",
     port: "",
-    streamKey: "",
+    stream_key: "",
     latency: 2000,
     encryption: false,
-    audioEnabled: true,
+    audio_enabled: true,
   });
 
   // Output Management State
-  const [outputs, setOutputs] = useState<OutputStream[]>([
-    {
-      id: "1",
-      name: "HLS Distribution",
-      protocol: "HLS",
-      linkedInputId: "1",
-      targetUrl: "https://cdn.example.com/hls/stream.m3u8",
-      status: "active",
-      audioEnabled: true,
-    },
-    {
-      id: "2",
-      name: "WebRTC Preview",
-      protocol: "WebRTC",
-      linkedInputId: "1",
-      targetUrl: "wss://webrtc.example.com/preview",
-      status: "active",
-      audioEnabled: true,
-    },
-  ]);
+  const [outputs, setOutputs] = useState<OutputStream[]>([]);
+  const [isLoadingOutputs, setIsLoadingOutputs] = useState(true);
 
   const [isOutputDialogOpen, setIsOutputDialogOpen] = useState(false);
   const [editingOutput, setEditingOutput] = useState<OutputStream | null>(null);
   const [outputForm, setOutputForm] = useState<Partial<OutputStream>>({
     name: "",
     protocol: "HLS",
-    linkedInputId: "",
-    targetUrl: "",
-    audioEnabled: true,
+    linked_input_id: undefined,
+    target_url: "",
+    audio_enabled: true,
   });
+
+  // Load data on mount
+  useEffect(() => {
+    loadInputStreams();
+    loadOutputStreams();
+  }, []);
+
+  // Data Loading Functions
+  const loadInputStreams = async () => {
+    try {
+      setIsLoadingInputs(true);
+      const data = await api.getInputStreams();
+      setInputs(data);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load input streams",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingInputs(false);
+    }
+  };
+
+  const loadOutputStreams = async () => {
+    try {
+      setIsLoadingOutputs(true);
+      const data = await api.getOutputStreams();
+      setOutputs(data);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load output streams",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingOutputs(false);
+    }
+  };
 
   // Input Management Functions
   const handleOpenInputDialog = (input?: InputStream) => {
@@ -140,16 +142,16 @@ export default function GlobalManagerStreams() {
         protocol: "RTMP",
         url: "",
         port: "",
-        streamKey: "",
+        stream_key: "",
         latency: 2000,
         encryption: false,
-        audioEnabled: true,
+        audio_enabled: true,
       });
     }
     setIsInputDialogOpen(true);
   };
 
-  const handleSaveInput = () => {
+  const handleSaveInput = async () => {
     if (!inputForm.name || !inputForm.url || !inputForm.port) {
       toast({
         title: "Validation Error",
@@ -159,45 +161,71 @@ export default function GlobalManagerStreams() {
       return;
     }
 
-    if (editingInput) {
-      // Update existing input
-      setInputs(inputs.map(inp => 
-        inp.id === editingInput.id 
-          ? { ...inp, ...inputForm } as InputStream
-          : inp
-      ));
+    try {
+      if (editingInput) {
+        // Update existing input
+        await api.updateInputStream(editingInput.id, {
+          name: inputForm.name,
+          protocol: inputForm.protocol,
+          url: inputForm.url,
+          port: inputForm.port,
+          stream_key: inputForm.stream_key,
+          latency: inputForm.latency,
+          encryption: inputForm.encryption,
+          audio_enabled: inputForm.audio_enabled,
+        });
+        toast({
+          title: "Input Updated",
+          description: `${inputForm.name} has been updated successfully`,
+        });
+      } else {
+        // Create new input
+        await api.createInputStream({
+          name: inputForm.name!,
+          protocol: inputForm.protocol!,
+          url: inputForm.url!,
+          port: inputForm.port!,
+          stream_key: inputForm.stream_key,
+          latency: inputForm.latency,
+          encryption: inputForm.encryption,
+          audio_enabled: inputForm.audio_enabled,
+        });
+        toast({
+          title: "Input Created",
+          description: `${inputForm.name} has been created successfully`,
+        });
+      }
+      setIsInputDialogOpen(false);
+      loadInputStreams();
+    } catch (error: any) {
       toast({
-        title: "Input Updated",
-        description: `${inputForm.name} has been updated successfully`,
-      });
-    } else {
-      // Create new input
-      const newInput: InputStream = {
-        id: Date.now().toString(),
-        ...inputForm,
-        status: "offline",
-        createdBy: "Current User",
-        linkedOutputs: 0,
-      } as InputStream;
-      setInputs([...inputs, newInput]);
-      toast({
-        title: "Input Created",
-        description: `${inputForm.name} has been created successfully`,
+        title: "Error",
+        description: error.message || "Failed to save input stream",
+        variant: "destructive",
       });
     }
-    setIsInputDialogOpen(false);
   };
 
-  const handleDeleteInput = (inputId: string) => {
+  const handleDeleteInput = async (inputId: number) => {
     const input = inputs.find(i => i.id === inputId);
-    setInputs(inputs.filter(i => i.id !== inputId));
-    toast({
-      title: "Input Deleted",
-      description: `${input?.name} has been removed`,
-    });
+    try {
+      await api.deleteInputStream(inputId);
+      toast({
+        title: "Input Deleted",
+        description: `${input?.name} has been removed`,
+      });
+      loadInputStreams();
+      loadOutputStreams(); // Reload outputs as they might be affected
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete input stream",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleTestConnection = (inputId: string) => {
+  const handleTestConnection = (inputId: number) => {
     const input = inputs.find(i => i.id === inputId);
     toast({
       title: "Testing Connection",
@@ -222,16 +250,16 @@ export default function GlobalManagerStreams() {
       setOutputForm({
         name: "",
         protocol: "HLS",
-        linkedInputId: "",
-        targetUrl: "",
-        audioEnabled: true,
+        linked_input_id: undefined,
+        target_url: "",
+        audio_enabled: true,
       });
     }
     setIsOutputDialogOpen(true);
   };
 
-  const handleSaveOutput = () => {
-    if (!outputForm.name || !outputForm.linkedInputId || !outputForm.targetUrl) {
+  const handleSaveOutput = async () => {
+    if (!outputForm.name || !outputForm.linked_input_id || !outputForm.target_url) {
       toast({
         title: "Validation Error",
         description: "Please fill in all required fields",
@@ -240,43 +268,66 @@ export default function GlobalManagerStreams() {
       return;
     }
 
-    if (editingOutput) {
-      // Update existing output
-      setOutputs(outputs.map(out => 
-        out.id === editingOutput.id 
-          ? { ...out, ...outputForm } as OutputStream
-          : out
-      ));
+    try {
+      if (editingOutput) {
+        // Update existing output
+        await api.updateOutputStream(editingOutput.id, {
+          name: outputForm.name,
+          protocol: outputForm.protocol,
+          linked_input_id: outputForm.linked_input_id,
+          target_url: outputForm.target_url,
+          audio_enabled: outputForm.audio_enabled,
+        });
+        toast({
+          title: "Output Updated",
+          description: `${outputForm.name} has been updated successfully`,
+        });
+      } else {
+        // Create new output
+        await api.createOutputStream({
+          name: outputForm.name!,
+          protocol: outputForm.protocol!,
+          linked_input_id: outputForm.linked_input_id!,
+          target_url: outputForm.target_url!,
+          audio_enabled: outputForm.audio_enabled,
+        });
+        toast({
+          title: "Output Created",
+          description: `${outputForm.name} has been created successfully`,
+        });
+      }
+      setIsOutputDialogOpen(false);
+      loadOutputStreams();
+      loadInputStreams(); // Reload inputs to update linked count
+    } catch (error: any) {
       toast({
-        title: "Output Updated",
-        description: `${outputForm.name} has been updated successfully`,
-      });
-    } else {
-      // Create new output
-      const newOutput: OutputStream = {
-        id: Date.now().toString(),
-        ...outputForm,
-        status: "inactive",
-      } as OutputStream;
-      setOutputs([...outputs, newOutput]);
-      toast({
-        title: "Output Created",
-        description: `${outputForm.name} has been created successfully`,
+        title: "Error",
+        description: error.message || "Failed to save output stream",
+        variant: "destructive",
       });
     }
-    setIsOutputDialogOpen(false);
   };
 
-  const handleDeleteOutput = (outputId: string) => {
+  const handleDeleteOutput = async (outputId: number) => {
     const output = outputs.find(o => o.id === outputId);
-    setOutputs(outputs.filter(o => o.id !== outputId));
-    toast({
-      title: "Output Deleted",
-      description: `${output?.name} has been removed`,
-    });
+    try {
+      await api.deleteOutputStream(outputId);
+      toast({
+        title: "Output Deleted",
+        description: `${output?.name} has been removed`,
+      });
+      loadOutputStreams();
+      loadInputStreams(); // Reload inputs to update linked count
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete output stream",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handlePreviewOutput = (outputId: string) => {
+  const handlePreviewOutput = (outputId: number) => {
     const output = outputs.find(o => o.id === outputId);
     toast({
       title: "Preview Output",
@@ -285,7 +336,7 @@ export default function GlobalManagerStreams() {
   };
 
   // Get input name by ID
-  const getInputName = (inputId: string) => {
+  const getInputName = (inputId: number) => {
     return inputs.find(i => i.id === inputId)?.name || "Unknown";
   };
 
@@ -343,7 +394,12 @@ export default function GlobalManagerStreams() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {inputs.length === 0 ? (
+              {isLoadingInputs ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
+                  <p>Loading input streams...</p>
+                </div>
+              ) : inputs.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   <Radio className="w-12 h-12 mx-auto mb-4 opacity-20" />
                   <p>No input sources configured</p>
@@ -374,15 +430,15 @@ export default function GlobalManagerStreams() {
                       <Badge variant="secondary">{input.protocol}</Badge>
                       <StatusBadge status={input.status} />
                       {input.encryption && <Badge variant="outline">🔒 Encrypted</Badge>}
-                      {input.audioEnabled && <Badge variant="outline">🔊 Audio</Badge>}
+                      {input.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
                     </div>
 
                     <div className="flex items-center justify-between text-sm text-muted-foreground">
                       <div className="flex items-center gap-4">
-                        <span>Created by: {input.createdBy}</span>
+                        <span>Owner ID: {input.owner_id}</span>
                         <span className="flex items-center gap-1">
                           <LinkIcon className="w-3 h-3" />
-                          {input.linkedOutputs} output{input.linkedOutputs !== 1 ? "s" : ""}
+                          {input.linked_outputs || 0} output{input.linked_outputs !== 1 ? "s" : ""}
                         </span>
                       </div>
                       <div className="flex gap-2">
@@ -423,7 +479,12 @@ export default function GlobalManagerStreams() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {outputs.length === 0 ? (
+              {isLoadingOutputs ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Share2 className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
+                  <p>Loading output streams...</p>
+                </div>
+              ) : outputs.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   <Share2 className="w-12 h-12 mx-auto mb-4 opacity-20" />
                   <p>No output destinations configured</p>
@@ -438,7 +499,7 @@ export default function GlobalManagerStreams() {
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <h4 className="font-semibold">{output.name}</h4>
-                        <p className="text-sm text-muted-foreground">{output.targetUrl}</p>
+                        <p className="text-sm text-muted-foreground">{output.target_url}</p>
                       </div>
                       <div className="flex gap-1">
                         <Button size="icon" variant="ghost" onClick={() => handleOpenOutputDialog(output)}>
@@ -453,14 +514,14 @@ export default function GlobalManagerStreams() {
                     <div className="flex flex-wrap gap-2">
                       <Badge variant="secondary">{output.protocol}</Badge>
                       <StatusBadge status={output.status} />
-                      {output.audioEnabled && <Badge variant="outline">🔊 Audio</Badge>}
+                      {output.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
                     </div>
 
                     <div className="flex items-center justify-between text-sm">
                       <div className="text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <LinkIcon className="w-3 h-3" />
-                          Linked to: {getInputName(output.linkedInputId)}
+                          Linked to: {getInputName(output.linked_input_id)}
                         </span>
                       </div>
                       <div className="flex gap-2">
@@ -552,8 +613,8 @@ export default function GlobalManagerStreams() {
               <Input
                 id="input-streamkey"
                 placeholder="e.g., live_stream_key_123"
-                value={inputForm.streamKey || ""}
-                onChange={(e) => setInputForm({ ...inputForm, streamKey: e.target.value })}
+                value={inputForm.stream_key || ""}
+                onChange={(e) => setInputForm({ ...inputForm, stream_key: e.target.value })}
               />
             </div>
 
@@ -570,8 +631,8 @@ export default function GlobalManagerStreams() {
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="input-audio"
-                  checked={inputForm.audioEnabled}
-                  onCheckedChange={(checked) => setInputForm({ ...inputForm, audioEnabled: checked as boolean })}
+                  checked={inputForm.audio_enabled}
+                  onCheckedChange={(checked) => setInputForm({ ...inputForm, audio_enabled: checked as boolean })}
                 />
                 <Label htmlFor="input-audio">Enable Audio</Label>
               </div>
@@ -636,15 +697,15 @@ export default function GlobalManagerStreams() {
                 Associated Input Stream <span className="text-destructive">*</span>
               </Label>
               <Select
-                value={outputForm.linkedInputId}
-                onValueChange={(value) => setOutputForm({ ...outputForm, linkedInputId: value })}
+                value={outputForm.linked_input_id?.toString()}
+                onValueChange={(value) => setOutputForm({ ...outputForm, linked_input_id: parseInt(value) })}
               >
                 <SelectTrigger id="output-input">
                   <SelectValue placeholder="Select input source" />
                 </SelectTrigger>
                 <SelectContent>
                   {inputs.map((input) => (
-                    <SelectItem key={input.id} value={input.id}>
+                    <SelectItem key={input.id} value={input.id.toString()}>
                       {input.name} ({input.protocol})
                     </SelectItem>
                   ))}
@@ -659,16 +720,16 @@ export default function GlobalManagerStreams() {
               <Input
                 id="output-url"
                 placeholder="e.g., https://cdn.example.com/hls/stream.m3u8"
-                value={outputForm.targetUrl}
-                onChange={(e) => setOutputForm({ ...outputForm, targetUrl: e.target.value })}
+                value={outputForm.target_url}
+                onChange={(e) => setOutputForm({ ...outputForm, target_url: e.target.value })}
               />
             </div>
 
             <div className="flex items-center space-x-2">
               <Checkbox
                 id="output-audio"
-                checked={outputForm.audioEnabled}
-                onCheckedChange={(checked) => setOutputForm({ ...outputForm, audioEnabled: checked as boolean })}
+                checked={outputForm.audio_enabled}
+                onCheckedChange={(checked) => setOutputForm({ ...outputForm, audio_enabled: checked as boolean })}
               />
               <Label htmlFor="output-audio">Enable Audio</Label>
             </div>

@@ -131,6 +131,12 @@ class ApiService {
         throw new Error(errorMessage);
       }
 
+      // For 204 No Content, don't try to parse JSON
+      if (response.status === 204) {
+        console.log(`✅ API Success: No content (204)`);
+        return undefined as T;
+      }
+
       const data = await response.json();
       console.log(`✅ API Success:`, data);
       return data;
@@ -225,6 +231,23 @@ class ApiService {
   async deleteUser(userId: number): Promise<void> {
     return this.fetch<void>(`/users/${userId}`, {
       method: 'DELETE',
+    }, true); // Use authentication
+  }
+
+  /**
+   * Create a new user (admin only)
+   */
+  async createUser(data: {
+    username: string;
+    email: string;
+    password: string;
+    full_name?: string;
+    role?: string;
+    tenant_id?: number;
+  }): Promise<UserResponse> {
+    return this.fetch<UserResponse>('/users', {
+      method: 'POST',
+      body: JSON.stringify(data),
     }, true); // Use authentication
   }
 
@@ -427,6 +450,138 @@ class ApiService {
     }, true);
   }
  
+  // ============================================================================
+  // INPUT STREAMS
+  // ============================================================================
+
+  /**
+   * Get all input streams for current user/tenant
+   */
+  async getInputStreams(): Promise<any[]> {
+    return this.fetch('/input-streams', {
+      method: 'GET',
+    }, true);
+  }
+
+  /**
+   * Get input stream by ID
+   */
+  async getInputStreamById(inputId: number): Promise<any> {
+    return this.fetch(`/input-streams/${inputId}`, {
+      method: 'GET',
+    }, true);
+  }
+
+  /**
+   * Create a new input stream
+   */
+  async createInputStream(data: {
+    name: string;
+    protocol: string;
+    url: string;
+    port: string;
+    stream_key?: string;
+    latency?: number;
+    encryption?: boolean;
+    audio_enabled?: boolean;
+  }): Promise<any> {
+    return this.fetch('/input-streams', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, true);
+  }
+
+  /**
+   * Update an input stream
+   */
+  async updateInputStream(inputId: number, data: {
+    name?: string;
+    protocol?: string;
+    url?: string;
+    port?: string;
+    stream_key?: string;
+    latency?: number;
+    encryption?: boolean;
+    audio_enabled?: boolean;
+  }): Promise<any> {
+    return this.fetch(`/input-streams/${inputId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }, true);
+  }
+
+  /**
+   * Delete an input stream
+   */
+  async deleteInputStream(inputId: number): Promise<void> {
+    return this.fetch(`/input-streams/${inputId}`, {
+      method: 'DELETE',
+    }, true);
+  }
+
+  // ============================================================================
+  // OUTPUT STREAMS
+  // ============================================================================
+
+  /**
+   * Get all output streams for current user/tenant
+   */
+  async getOutputStreams(): Promise<any[]> {
+    return this.fetch('/output-streams', {
+      method: 'GET',
+    }, true);
+  }
+
+  /**
+   * Get output stream by ID
+   */
+  async getOutputStreamById(outputId: number): Promise<any> {
+    return this.fetch(`/output-streams/${outputId}`, {
+      method: 'GET',
+    }, true);
+  }
+
+  /**
+   * Create a new output stream
+   */
+  async createOutputStream(data: {
+    name: string;
+    protocol: string;
+    linked_input_id: number;
+    target_url: string;
+    audio_enabled?: boolean;
+  }): Promise<any> {
+    return this.fetch('/output-streams', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, true);
+  }
+
+  /**
+   * Update an output stream
+   */
+  async updateOutputStream(outputId: number, data: {
+    name?: string;
+    protocol?: string;
+    linked_input_id?: number;
+    target_url?: string;
+    audio_enabled?: boolean;
+  }): Promise<any> {
+    return this.fetch(`/output-streams/${outputId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }, true);
+  }
+
+  /**
+   * Delete an output stream
+   */
+  async deleteOutputStream(outputId: number): Promise<void> {
+    return this.fetch(`/output-streams/${outputId}`, {
+      method: 'DELETE',
+    }, true);
+  }
+
   /**
    * Upload a video file
    * @param file - The video file to upload

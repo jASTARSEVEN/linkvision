@@ -47,6 +47,8 @@ class User(Base):
     # Relationships
     tenant = relationship("Tenant", back_populates="users")
     streams = relationship("Stream", back_populates="owner", cascade="all, delete-orphan")
+    input_streams = relationship("InputStream", back_populates="owner", cascade="all, delete-orphan")
+    output_streams = relationship("OutputStream", back_populates="owner", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<User(id={self.id}, email={self.email}, role={self.role})>"

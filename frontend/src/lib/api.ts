@@ -507,6 +507,15 @@ class ApiService {
       method: 'GET',
     }, true);
   }
+
+  /**
+   * Get all tenants for the current global manager
+   */
+  async getMyTenants(): Promise<any[]> {
+    return this.fetch('/tenants/my-tenants/ids', {
+      method: 'GET',
+    }, true);
+  }
  
   // ============================================================================
   // INPUT STREAMS

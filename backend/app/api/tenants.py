@@ -10,8 +10,9 @@ from app.schemas.tenant import TenantCreate, TenantUpdate, TenantResponse
 from app.schemas.user import UserResponse
 from app.schemas.assign_manager import AssignManagerCreate, AssignManagerResponse
 from app.services.tenant import TenantService
-from app.services.assign_manager import AssignManagerService
-from app.dependencies import require_super_admin
+from app.services.assign_manager import AssignManagerService 
+
+from app.dependencies import get_current_user, require_super_admin
 from app.models.user import User
 
 
@@ -191,7 +192,7 @@ def remove_manager_from_tenant(
 ):
     """
     Remove a manager from a tenant (super admin only)
-    
+
     Deletes the AssignManager record that links the manager to the tenant.
     """
     # Check if tenant exists
@@ -201,7 +202,7 @@ def remove_manager_from_tenant(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Tenant not found"
         )
-    
+
     # Check if manager exists
     manager = db.query(User).filter(User.id == manager_id).first()
     if not manager:
@@ -209,15 +210,32 @@ def remove_manager_from_tenant(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Manager not found"
         )
-    
+
     # Delete assignment
     success = AssignManagerService.delete_assignment_by_ids(db, tenant_id, manager_id)
-    
+
     if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Manager assignment not found"
         )
-    
+
     return None
+
+
+@router.get("/my-tenants/ids", response_model=List[TenantResponse])
+def get_my_tenants(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_super_admin)
+): 
+    print("##################Current_user_tenants", current_user.id);
+    tenants = AssignManagerService.get_tenants_for_manager(db, current_user.id)
+
+    return [
+        TenantResponse.from_tenant(
+            tenant,
+            *TenantService.get_tenant_counts(db, tenant)
+        )
+        for tenant in tenants
+    ]
 

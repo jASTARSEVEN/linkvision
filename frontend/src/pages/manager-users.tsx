@@ -2,8 +2,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Search, UserCheck, Loader2, Edit, Trash2 } from "lucide-react";
-import { useState, useEffect } from "react"; 
+import { Search, UserCheck, Loader2, Edit, Trash2, Plus } from "lucide-react";
+import { useState, useEffect } from "react";
 import { api } from "@/lib/api";
 import type { UserResponse } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +26,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
 export default function GlobalManagerUsers() {
@@ -34,6 +41,8 @@ export default function GlobalManagerUsers() {
   const [filteredUsers, setFilteredUsers] = useState<UserResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [impersonating, setImpersonating] = useState<UserResponse | null>(null);
+  const [availableTenants, setAvailableTenants] = useState<any[]>([]);
+  const [isLoadingTenants, setIsLoadingTenants] = useState(false);
   const { toast } = useToast();
 
   // Edit dialog state
@@ -52,6 +61,46 @@ export default function GlobalManagerUsers() {
   const [deletingUser, setDeletingUser] = useState<UserResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Create user dialog state
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    username: "",
+    email: "",
+    password: "",
+    full_name: "",
+    role: "user",
+    tenant_id: "0",
+  });
+  const [isCreating, setIsCreating] = useState(false);
+
+  // Function to load available tenants for the global manager
+  const loadAvailableTenants = async () => {
+    setIsLoadingTenants(true);
+    try {
+      console.log("📥 Loading available tenants for global manager...");
+      api.getMyTenants().then((tenants) => {
+        console.log("tenants#######################################");
+        // alert(1)
+        console.log(`✅ Loaded ${tenants.length} tenants for manager`);
+        setAvailableTenants(tenants);
+      });
+      // const tenants: any[] = await api.getMyTenants();
+      // alert(1)
+      // console.log(`✅ Loaded ${tenants.length} tenants for manager`);
+      // setAvailableTenants(tenants);
+    } catch (error) {
+      console.error("❌ Failed to load available tenants:", error);
+      toast({
+        title: "Failed to load tenants",
+        description: error instanceof Error ? error.message : "Could not load available tenants",
+        variant: "destructive",
+      });
+      setAvailableTenants([]);
+    } finally {
+      setIsLoadingTenants(false);
+    }
+  };
+
   // Function to load tenant users
   const loadTenantUsers = async () => {
     setIsLoading(true);
@@ -59,14 +108,14 @@ export default function GlobalManagerUsers() {
       console.log("📥 Loading all tenant users...");
       const currentUser = await api.getCurrentUser();
       console.log("🔍 Current User Tenant ID:", currentUser?.tenant_id);
-      
+
       if (!currentUser?.tenant_id) {
         console.warn("⚠️ User has no tenant_id assigned");
         setAllUsers([]);
         setFilteredUsers([]);
         return;
       }
-      
+
       const results = await api.getUsersByTenantId(currentUser.tenant_id, 0, 100);
       console.log(`✅ Loaded ${results.length} tenant users`);
       setAllUsers(results);
@@ -85,9 +134,10 @@ export default function GlobalManagerUsers() {
     }
   };
 
-  // Load all tenant users on component mount
+  // Load all tenant users and available tenants on component mount
   useEffect(() => {
     loadTenantUsers();
+    loadAvailableTenants();
   }, [toast]);
 
   // Filter users based on search query
@@ -185,13 +235,73 @@ export default function GlobalManagerUsers() {
     }
   };
 
+  const handleCreateClick = () => {
+    setCreateForm({
+      username: "",
+      email: "",
+      password: "",
+      full_name: "",
+      role: "user",
+      tenant_id: "",
+    });
+    setCreateDialogOpen(true);
+  };
+
+  const handleCreateSubmit = async () => {
+    if (!createForm.tenant_id) {
+      toast({
+        title: "Tenant selection required",
+        description: "Please select a tenant for the new user",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      await api.createUserByManager({
+        username: createForm.username,
+        email: createForm.email,
+        password: createForm.password,
+        full_name: createForm.full_name,
+        role: createForm.role,
+        tenant_id: parseInt(createForm.tenant_id),
+      });
+
+      toast({
+        title: "User created",
+        description: `${createForm.username} has been created successfully in the selected tenant`,
+      });
+
+      setCreateDialogOpen(false);
+      // Reload users and tenants
+      await loadTenantUsers();
+      await loadAvailableTenants();
+    } catch (error) {
+      console.error("Failed to create user:", error);
+      toast({
+        title: "Failed to create user",
+        description: error instanceof Error ? error.message : "Could not create user",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
   return (
     <div className="p-8 space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold">Tenant Users</h2>
-        <p className="text-muted-foreground mt-1">
-          Manage users in your tenant and view as them
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Tenant Users</h2>
+          <p className="text-muted-foreground mt-1">
+            Manage users in your tenant and view as them
+          </p>
+        </div>
+        <Button onClick={handleCreateClick} className="flex items-center gap-2">
+          <Plus className="w-4 h-4" />
+          Create User
+        </Button>
       </div>
 
       {impersonating && (
@@ -430,6 +540,103 @@ export default function GlobalManagerUsers() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Create User Dialog */}
+      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create New User</DialogTitle>
+            <DialogDescription>
+              Create a new user and assign them to one of your managed tenants.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="create-username">Username</Label>
+              <Input
+                id="create-username"
+                value={createForm.username}
+                onChange={(e) => setCreateForm({ ...createForm, username: e.target.value })}
+                placeholder="Enter username"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="create-email">Email</Label>
+              <Input
+                id="create-email"
+                type="email"
+                value={createForm.email}
+                onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                placeholder="Enter email"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="create-password">Password</Label>
+              <Input
+                id="create-password"
+                type="password"
+                value={createForm.password}
+                onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                placeholder="Enter password"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="create-fullname">Full Name (Optional)</Label>
+              <Input
+                id="create-fullname"
+                value={createForm.full_name}
+                onChange={(e) => setCreateForm({ ...createForm, full_name: e.target.value })}
+                placeholder="Enter full name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="create-role">Role</Label>
+              <Select value={createForm.role} onValueChange={(value) => setCreateForm({ ...createForm, role: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="user">User</SelectItem> 
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="create-tenant">Tenant</Label>
+              <Select value={createForm.tenant_id} onValueChange={(value) => setCreateForm({ ...createForm, tenant_id: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder={isLoadingTenants ? "Loading tenants..." : "Select tenant"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableTenants.map((tenant) => (
+                    <SelectItem key={tenant.id} value={tenant.id.toString()}>
+                      {tenant.name} ({tenant.subdomain})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setCreateDialogOpen(false)}
+              disabled={isCreating}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleCreateSubmit} disabled={isCreating || !createForm.tenant_id}>
+              {isCreating ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create User"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

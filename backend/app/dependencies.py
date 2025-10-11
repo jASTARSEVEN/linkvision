@@ -94,7 +94,7 @@ def require_role(required_role: UserRole):
         role_hierarchy = {
             UserRole.USER: 1,
             UserRole.TENANT_ADMIN: 2,
-            UserRole.SUPER_ADMIN: 3
+            UserRole.SUPER_ADMIN: 2
         }
         
         user_level = role_hierarchy.get(current_user.role, 0)

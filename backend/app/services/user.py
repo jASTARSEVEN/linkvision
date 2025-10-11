@@ -48,8 +48,14 @@ class UserService:
     @staticmethod
     def get_user_by_id(db: Session, user_id: int) -> Optional[User]:
         """Get user by ID"""
-        return db.query(User).filter(User.id == user_id).first()
-    
+        return db.query(User).filter(User.id == user_id).first() 
+
+    @staticmethod
+    def get_users_by_tenant_id(db: Session, tenant_id: int, skip: int = 0, limit: int = 100) -> List[User]:
+        """Get all users by tenant ID with pagination"""
+        query = db.query(User).filter(User.tenant_id == tenant_id, User.role == UserRole.USER)
+        return query.offset(skip).limit(limit).all()
+
     @staticmethod
     def get_user_by_email(db: Session, email: str) -> Optional[User]:
         """Get user by email"""

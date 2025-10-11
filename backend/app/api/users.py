@@ -196,12 +196,11 @@ def list_users(
     - limit: Maximum number of records to return
     - role: Optional role filter (super_admin, tenant_admin, user)
     """
-    from app.models.user import UserRole
-    
+    from app.models.user import UserRole 
     role_filter = None
     if role:
         try:
-            role_filter = UserRole(role)
+            role_filter = [role] 
         except ValueError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -228,6 +227,48 @@ def list_available_managers(
     These users are available to be assigned as managers for tenants.
     """
     users = UserService.get_available_managers(db, skip=skip, limit=limit)
+    return users
+
+
+@router.get("/by-tenant/{tenant_id}", response_model=List[UserResponse])
+def get_users_by_tenant(
+    tenant_id: int,
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Get all users belonging to a specific tenant
+    
+    **Authentication Required:** Yes (Bearer Token)
+    
+    **Permissions:**
+    - Tenant admins and users can only access users from their own tenant
+    - Super admins can access users from any tenant
+    
+    **Query Parameters:**
+    - tenant_id: The tenant ID to filter users (path parameter)
+    - skip: Number of records to skip for pagination (default: 0)
+    - limit: Maximum number of records to return (default: 100)
+    
+    **Returns:**
+    List of users belonging to the specified tenant
+    """
+    from app.models.user import UserRole
+    
+    # Check permissions: non-super-admins can only view users from their own tenant
+    if current_user.role != UserRole.SUPER_ADMIN and current_user.tenant_id != tenant_id:
+        logger.warning(f"User {current_user.id} attempted to access users from tenant {tenant_id} without permission")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only view users from your own tenant"
+        )
+    
+    logger.info(f"User {current_user.id} ({current_user.role}) fetching users for tenant {tenant_id}")
+    users = UserService.get_users_by_tenant_id(db, tenant_id=tenant_id, skip=skip, limit=limit)
+    logger.info(f"Found {len(users)} users for tenant {tenant_id}")
+    
     return users
 
 

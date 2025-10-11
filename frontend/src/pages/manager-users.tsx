@@ -2,11 +2,31 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Search, UserCheck, Loader2 } from "lucide-react";
+import { Search, UserCheck, Loader2, Edit, Trash2 } from "lucide-react";
 import { useState, useEffect } from "react"; 
 import { api } from "@/lib/api";
 import type { UserResponse } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Label } from "@/components/ui/label";
 
 export default function GlobalManagerUsers() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -16,30 +36,57 @@ export default function GlobalManagerUsers() {
   const [impersonating, setImpersonating] = useState<UserResponse | null>(null);
   const { toast } = useToast();
 
-  // Load all tenant users on component mount
-  useEffect(() => {
-    const loadTenantUsers = async () => {
-      setIsLoading(true);
-      try {
-        console.log("📥 Loading all tenant users...");
-        const results = await api.getUsers(0, 100);
-        console.log(`✅ Loaded ${results.length} tenant users`);
-        setAllUsers(results);
-        setFilteredUsers(results);
-      } catch (error) {
-        console.error("❌ Failed to load users:", error);
-        toast({
-          title: "Failed to load users",
-          description: error instanceof Error ? error.message : "Could not load tenant users",
-          variant: "destructive",
-        });
+  // Edit dialog state
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<UserResponse | null>(null);
+  const [editForm, setEditForm] = useState({
+    username: "",
+    email: "",
+    full_name: "",
+    is_active: true,
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Delete dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingUser, setDeletingUser] = useState<UserResponse | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Function to load tenant users
+  const loadTenantUsers = async () => {
+    setIsLoading(true);
+    try {
+      console.log("📥 Loading all tenant users...");
+      const currentUser = await api.getCurrentUser();
+      console.log("🔍 Current User Tenant ID:", currentUser?.tenant_id);
+      
+      if (!currentUser?.tenant_id) {
+        console.warn("⚠️ User has no tenant_id assigned");
         setAllUsers([]);
         setFilteredUsers([]);
-      } finally {
-        setIsLoading(false);
+        return;
       }
-    };
+      
+      const results = await api.getUsersByTenantId(currentUser.tenant_id, 0, 100);
+      console.log(`✅ Loaded ${results.length} tenant users`);
+      setAllUsers(results);
+      setFilteredUsers(results);
+    } catch (error) {
+      console.error("❌ Failed to load users:", error);
+      toast({
+        title: "Failed to load users",
+        description: error instanceof Error ? error.message : "Could not load tenant users",
+        variant: "destructive",
+      });
+      setAllUsers([]);
+      setFilteredUsers([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
+  // Load all tenant users on component mount
+  useEffect(() => {
     loadTenantUsers();
   }, [toast]);
 
@@ -61,14 +108,82 @@ export default function GlobalManagerUsers() {
     setFilteredUsers(filtered);
   }, [searchQuery, allUsers]);
 
-  // const handleImpersonate = (user: UserResponse) => {
-  //   setImpersonating(user);
-  //   console.log("Impersonating:", user);
-  //   toast({
-  //     title: "Impersonation started",
-  //     description: `Now viewing as ${user.username}`,
-  //   });
-  // };
+  const handleImpersonate = (user: UserResponse) => {
+    setImpersonating(user);
+    console.log("Impersonating:", user);
+    toast({
+      title: "Impersonation started",
+      description: `Now viewing as ${user.username}`,
+    });
+  };
+
+  const handleEditClick = (user: UserResponse) => {
+    setEditingUser(user);
+    setEditForm({
+      username: user.username,
+      email: user.email,
+      full_name: user.full_name || "",
+      is_active: user.is_active,
+    });
+    setEditDialogOpen(true);
+  };
+
+  const handleEditSubmit = async () => {
+    if (!editingUser) return;
+
+    setIsSubmitting(true);
+    try {
+      await api.updateUser(editingUser.id, editForm);
+      toast({
+        title: "User updated",
+        description: `${editForm.username} has been updated successfully`,
+      });
+      setEditDialogOpen(false);
+      setEditingUser(null);
+      // Reload users
+      await loadTenantUsers();
+    } catch (error) {
+      console.error("Failed to update user:", error);
+      toast({
+        title: "Failed to update user",
+        description: error instanceof Error ? error.message : "Could not update user",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteClick = (user: UserResponse) => {
+    setDeletingUser(user);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deletingUser) return;
+
+    setIsDeleting(true);
+    try {
+      await api.deleteUser(deletingUser.id);
+      toast({
+        title: "User deleted",
+        description: `${deletingUser.username} has been deleted successfully`,
+      });
+      setDeleteDialogOpen(false);
+      setDeletingUser(null);
+      // Reload users
+      await loadTenantUsers();
+    } catch (error) {
+      console.error("Failed to delete user:", error);
+      toast({
+        title: "Failed to delete user",
+        description: error instanceof Error ? error.message : "Could not delete user",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div className="p-8 space-y-6">
@@ -171,7 +286,41 @@ export default function GlobalManagerUsers() {
                       <p className="text-sm text-muted-foreground">{user.email}</p>
                     </div>
                   </div>
-
+                  
+                  <div className="flex items-center gap-3">
+                    <Badge variant="outline">{user.role}</Badge>
+                    <Badge
+                      variant={user.is_active ? "default" : "secondary"}
+                    >
+                      {user.is_active ? "active" : "inactive"}
+                    </Badge>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleEditClick(user)}
+                    >
+                      <Edit className="w-3 h-3 mr-2" />
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDeleteClick(user)}
+                    >
+                      <Trash2 className="w-3 h-3 mr-2" />
+                      Delete
+                    </Button>
+                    {user.is_active && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleImpersonate(user)}
+                      >
+                        <UserCheck className="w-3 h-3 mr-2" />
+                        Impersonate
+                      </Button>
+                    )}
+                  </div>
                    
                 </div>
               ))}
@@ -179,6 +328,108 @@ export default function GlobalManagerUsers() {
           )}
         </CardContent>
       </Card>
+
+      {/* Edit User Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+            <DialogDescription>
+              Update user information. Changes will be saved immediately.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-username">Username</Label>
+              <Input
+                id="edit-username"
+                value={editForm.username}
+                onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
+                placeholder="Enter username"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-email">Email</Label>
+              <Input
+                id="edit-email"
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                placeholder="Enter email"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-fullname">Full Name</Label>
+              <Input
+                id="edit-fullname"
+                value={editForm.full_name}
+                onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
+                placeholder="Enter full name"
+              />
+            </div>
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="edit-active"
+                checked={editForm.is_active}
+                onChange={(e) => setEditForm({ ...editForm, is_active: e.target.checked })}
+                className="w-4 h-4"
+              />
+              <Label htmlFor="edit-active">Active Account</Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditDialogOpen(false)}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleEditSubmit} disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Changes"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete User Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the user{" "}
+              <span className="font-semibold">{deletingUser?.username}</span> (
+              {deletingUser?.email}). This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete User"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

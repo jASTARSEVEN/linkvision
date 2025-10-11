@@ -203,6 +203,32 @@ class ApiService {
   }
 
   /**
+   * Update user by ID (admin only)
+   */
+  async updateUser(userId: number, data: {
+    email?: string;
+    username?: string;
+    full_name?: string;
+    role?: string;
+    is_active?: boolean;
+    password?: string;
+  }): Promise<UserResponse> {
+    return this.fetch<UserResponse>(`/users/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }, true); // Use authentication
+  }
+
+  /**
+   * Delete user by ID (admin only)
+   */
+  async deleteUser(userId: number): Promise<void> {
+    return this.fetch<void>(`/users/${userId}`, {
+      method: 'DELETE',
+    }, true); // Use authentication
+  }
+
+  /**
    * Search users by query string
    * Searches across name, email, and username
    */
@@ -323,53 +349,6 @@ class ApiService {
   }
 
   /**
-   * Create a new user (admin only)
-   * @param userData - User data
-   */
-  async createUser(userData: {
-    email: string;
-    username: string;
-    full_name?: string;
-    password: string;
-    role?: string;
-    tenant_id?: number;
-  }): Promise<UserResponse> {
-    return this.fetch('/users', {
-      method: 'POST',
-      body: JSON.stringify(userData),
-    }, true);
-  }
-
-  /**
-   * Update a user (admin only)
-   * @param userId - User ID
-   * @param userData - Updated user data
-   */
-  async updateUser(userId: number, userData: {
-    email?: string;
-    username?: string;
-    full_name?: string;
-    password?: string;
-    role?: string;
-    is_active?: boolean;
-  }): Promise<UserResponse> {
-    return this.fetch(`/users/${userId}`, {
-      method: 'PUT',
-      body: JSON.stringify(userData),
-    }, true);
-  }
-
-  /**
-   * Delete a user (admin only)
-   * @param userId - User ID
-   */
-  async deleteUser(userId: number): Promise<void> {
-    return this.fetch(`/users/${userId}`, {
-      method: 'DELETE',
-    }, true);
-  }
-
-  /**
    * Get all users (admin only)
    * @param skip - Number of records to skip
    * @param limit - Maximum number of records to return
@@ -386,6 +365,23 @@ class ApiService {
     }
     
     return this.fetch(`/users?${params.toString()}`, {
+      method: 'GET',
+    }, true);
+  }
+
+  /**
+   * Get all users by tenant ID
+   * @param tenantId - The tenant ID to filter users
+   * @param skip - Number of records to skip
+   * @param limit - Maximum number of records to return
+   */
+  async getUsersByTenantId(tenantId: number, skip: number = 0, limit: number = 100): Promise<UserResponse[]> {
+    const params = new URLSearchParams({
+      skip: skip.toString(),
+      limit: limit.toString(),
+    });
+    
+    return this.fetch(`/users/by-tenant/${tenantId}?${params.toString()}`, {
       method: 'GET',
     }, true);
   }

@@ -39,6 +39,22 @@ def create_user(
             detail=str(e)
         )
 
+@router.post("/managerCreateUser", response_model=UserResponse)
+def create_user(
+    user_data: UserCreate,
+    db: Session = Depends(get_db) 
+): 
+    try:
+        user = UserService.create_user(db, user_data)
+        logger.info(f"User created by admin: {user.id} ({user.email})")
+        return user
+    except ValueError as e:
+        logger.error(f"Failed to create user: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
 
 @router.get("/me", response_model=UserResponse)
 def get_current_user_info(current_user: User = Depends(get_current_user)):
@@ -68,6 +84,11 @@ def get_current_user_info(current_user: User = Depends(get_current_user)):
     - 401: Invalid or expired token
     - 403: User account is inactive
     """
+    logger.info(f"GET /users/me PPP- User {current_user.id} ({current_user.email}) accessing their profile")
+    return current_user
+
+@router.get("/tenantId")
+def get_current_user_tenant_id(current_user: User = Depends(get_current_user)): 
     logger.info(f"GET /users/me PPP- User {current_user.id} ({current_user.email}) accessing their profile")
     return current_user
 

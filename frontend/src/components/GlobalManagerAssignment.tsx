@@ -70,7 +70,7 @@ export default function GlobalManagerAssignment({
   const handleAssign = async (userId: number) => {
     try {
       setIsAssigning(true);
-      await api.assignUserToTenant(userId, tenantId);
+      await api.assignManagerToTenant(tenantId, userId);
       
       toast({
         title: "Success",
@@ -94,7 +94,7 @@ export default function GlobalManagerAssignment({
 
   const handleRemove = async (userId: number) => {
     try {
-      await api.unassignUserFromTenant(userId);
+      await api.removeManagerFromTenant(tenantId, userId);
       
       toast({
         title: "Success",

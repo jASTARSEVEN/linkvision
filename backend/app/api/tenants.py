@@ -8,7 +8,9 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas.tenant import TenantCreate, TenantUpdate, TenantResponse
 from app.schemas.user import UserResponse
+from app.schemas.assign_manager import AssignManagerCreate, AssignManagerResponse
 from app.services.tenant import TenantService
+from app.services.assign_manager import AssignManagerService
 from app.dependencies import require_super_admin
 from app.models.user import User
 
@@ -136,10 +138,8 @@ def get_tenant_managers(
     """
     Get all managers assigned to a tenant (super admin only)
     
-    Returns all users with super_admin or tenant_admin roles who are assigned to this tenant.
+    Returns all managers assigned to this tenant via the AssignManager table.
     """
-    from app.models.user import UserRole
-    
     # Check if tenant exists
     tenant = TenantService.get_tenant_by_id(db, tenant_id)
     if not tenant:
@@ -148,11 +148,76 @@ def get_tenant_managers(
             detail="Tenant not found"
         )
     
-    # Get users assigned to this tenant with manager roles
-    managers = db.query(User).filter(
-        User.tenant_id == tenant_id,
-        User.role.in_([UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN])
-    ).all()
+    # Get managers assigned to this tenant
+    managers = AssignManagerService.get_managers_for_tenant(db, tenant_id)
     
     return managers
+
+
+@router.post("/{tenant_id}/managers", response_model=AssignManagerResponse, status_code=status.HTTP_201_CREATED)
+def assign_manager_to_tenant(
+    tenant_id: int,
+    manager_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_super_admin)
+):
+    """
+    Assign a manager to a tenant (super admin only)
+    
+    Creates a new AssignManager record to link a manager to a tenant.
+    The manager must have super_admin or tenant_admin role.
+    """
+    assignment_data = AssignManagerCreate(
+        tenant_id=tenant_id,
+        global_manager_id=manager_id
+    )
+    
+    try:
+        assignment = AssignManagerService.create_assignment(db, assignment_data)
+        return assignment
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
+
+@router.delete("/{tenant_id}/managers/{manager_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_manager_from_tenant(
+    tenant_id: int,
+    manager_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_super_admin)
+):
+    """
+    Remove a manager from a tenant (super admin only)
+    
+    Deletes the AssignManager record that links the manager to the tenant.
+    """
+    # Check if tenant exists
+    tenant = TenantService.get_tenant_by_id(db, tenant_id)
+    if not tenant:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tenant not found"
+        )
+    
+    # Check if manager exists
+    manager = db.query(User).filter(User.id == manager_id).first()
+    if not manager:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Manager not found"
+        )
+    
+    # Delete assignment
+    success = AssignManagerService.delete_assignment_by_ids(db, tenant_id, manager_id)
+    
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Manager assignment not found"
+        )
+    
+    return None
 

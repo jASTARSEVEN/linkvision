@@ -179,6 +179,7 @@ class ApiService {
     }, true); // Use authentication
   }
 
+
   /**
    * Update current user
    */
@@ -246,6 +247,23 @@ class ApiService {
     tenant_id?: number;
   }): Promise<UserResponse> {
     return this.fetch<UserResponse>('/users', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, true); // Use authentication
+  }
+
+  /**
+   * Create a new user (Manager)
+   */
+  async createUserByManager(data: {
+    username: string;
+    email: string;
+    password: string;
+    full_name?: string;
+    role?: string;
+    tenant_id?: number;
+  }): Promise<UserResponse> {
+    return this.fetch<UserResponse>('/users/managerCreateUser', {
       method: 'POST',
       body: JSON.stringify(data),
     }, true); // Use authentication
@@ -446,6 +464,46 @@ class ApiService {
    */
   async getTenantManagers(tenantId: number): Promise<UserResponse[]> {
     return this.fetch(`/tenants/${tenantId}/managers`, {
+      method: 'GET',
+    }, true);
+  }
+
+  /**
+   * Assign a manager to a tenant (admin only)
+   * @param tenantId - Tenant ID
+   * @param managerId - Manager ID to assign
+   */
+  async assignManagerToTenant(tenantId: number, managerId: number): Promise<any> {
+    return this.fetch(`/tenants/${tenantId}/managers?manager_id=${managerId}`, {
+      method: 'POST',
+    }, true);
+  }
+
+  /**
+   * Remove a manager from a tenant (admin only)
+   * @param tenantId - Tenant ID
+   * @param managerId - Manager ID to remove
+   */
+  async removeManagerFromTenant(tenantId: number, managerId: number): Promise<void> {
+    return this.fetch(`/tenants/${tenantId}/managers/${managerId}`, {
+      method: 'DELETE',
+    }, true);
+  }
+
+  /**
+   * Get all tenant IDs for the current user (manager)
+   */
+  async getMyTenantIds(): Promise<number[]> {
+    return this.fetch('/tenants/my-tenant-ids', {
+      method: 'GET',
+    }, true);
+  }
+
+  /**
+   * Get the first tenant ID for the current user (manager)
+   */
+  async getMyFirstTenantId(): Promise<number> {
+    return this.fetch('/tenants/my-first-tenant-id', {
       method: 'GET',
     }, true);
   }

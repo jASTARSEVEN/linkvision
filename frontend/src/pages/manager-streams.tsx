@@ -1,17 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { 
-  Plus, 
-  Edit, 
-  Trash2, 
-  Radio, 
-  Eye, 
-  Share2, 
-  CheckCircle2, 
-  XCircle, 
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Radio,
+  Eye,
+  Share2,
+  CheckCircle2,
+  XCircle,
   AlertCircle,
   Users,
   Link as LinkIcon
@@ -21,7 +21,9 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { api } from "@/lib/api";
+import type { UserResponse } from "@/lib/api";
 
 // Input Stream Interface
 interface InputStream {
@@ -55,6 +57,13 @@ interface OutputStream {
   tenant_id?: number;
   created_at?: string;
   updated_at?: string;
+}
+
+// Stream User Assignment Interface
+interface StreamUserAssignment {
+  input_stream_id: number;
+  user_id: number;
+  assigned_at?: string;
 }
 
 export default function GlobalManagerStreams() {
@@ -91,14 +100,16 @@ export default function GlobalManagerStreams() {
     audio_enabled: true,
   });
 
-  // Load data on mount
-  useEffect(() => {
-    loadInputStreams();
-    loadOutputStreams();
-  }, []);
+  // User Assignment State
+  const [managedUsers, setManagedUsers] = useState<UserResponse[]>([]);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+  const [isAssignmentDialogOpen, setIsAssignmentDialogOpen] = useState(false);
+  const [selectedInputStream, setSelectedInputStream] = useState<InputStream | null>(null);
+  const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
+  const [streamAssignments, setStreamAssignments] = useState<StreamUserAssignment[]>([]);
 
   // Data Loading Functions
-  const loadInputStreams = async () => {
+  const loadInputStreams = useCallback(async () => {
     try {
       setIsLoadingInputs(true);
       const data = await api.getInputStreams();
@@ -112,9 +123,9 @@ export default function GlobalManagerStreams() {
     } finally {
       setIsLoadingInputs(false);
     }
-  };
+  }, [toast]);
 
-  const loadOutputStreams = async () => {
+  const loadOutputStreams = useCallback(async () => {
     try {
       setIsLoadingOutputs(true);
       const data = await api.getOutputStreams();
@@ -128,7 +139,13 @@ export default function GlobalManagerStreams() {
     } finally {
       setIsLoadingOutputs(false);
     }
-  };
+  }, [toast]);
+
+  // Load data on mount
+  useEffect(() => {
+    loadInputStreams();
+    loadOutputStreams();
+  }, [loadInputStreams, loadOutputStreams]);
 
   // Input Management Functions
   const handleOpenInputDialog = (input?: InputStream) => {
@@ -340,6 +357,90 @@ export default function GlobalManagerStreams() {
     return inputs.find(i => i.id === inputId)?.name || "Unknown";
   };
 
+  // Load managed users for assignment
+  const loadManagedUsers = async () => {
+    try {
+      setIsLoadingUsers(true);
+      const users = await api.getMyManagedUsers(0, 1000);
+      setManagedUsers(users);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load managed users",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingUsers(false);
+    }
+  };
+
+  // Handle opening assignment dialog
+  const handleOpenAssignmentDialog = async (inputStream: InputStream) => {
+    setSelectedInputStream(inputStream);
+    await loadManagedUsers();
+
+    // Load existing assignments for this stream
+    const existingAssignments = streamAssignments.filter(
+      assignment => assignment.input_stream_id === inputStream.id
+    );
+    setSelectedUsers(existingAssignments.map(a => a.user_id));
+
+    setIsAssignmentDialogOpen(true);
+  };
+
+  // Handle user selection toggle
+  const handleUserToggle = (userId: number) => {
+    setSelectedUsers(prev =>
+      prev.includes(userId)
+        ? prev.filter(id => id !== userId)
+        : [...prev, userId]
+    );
+  };
+
+  // Handle saving user assignments
+  const handleSaveAssignments = async () => {
+    if (!selectedInputStream) return;
+
+    try {
+      // Remove existing assignments for this stream
+      const filteredAssignments = streamAssignments.filter(
+        assignment => assignment.input_stream_id !== selectedInputStream.id
+      );
+
+      // Add new assignments
+      const newAssignments: StreamUserAssignment[] = selectedUsers.map(userId => ({
+        input_stream_id: selectedInputStream.id,
+        user_id: userId,
+      }));
+
+      setStreamAssignments([...filteredAssignments, ...newAssignments]);
+
+      toast({
+        title: "Assignments Updated",
+        description: `Updated user assignments for ${selectedInputStream.name}`,
+      });
+
+      setIsAssignmentDialogOpen(false);
+      setSelectedInputStream(null);
+      setSelectedUsers([]);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update assignments",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Get assigned users for a stream
+  const getAssignedUsersForStream = (inputStreamId: number) => {
+    const assignmentIds = streamAssignments
+      .filter(assignment => assignment.input_stream_id === inputStreamId)
+      .map(assignment => assignment.user_id);
+
+    return managedUsers.filter(user => assignmentIds.includes(user.id));
+  };
+
   // Status badge component
   const StatusBadge = ({ status }: { status: string }) => {
     const statusConfig = {
@@ -433,6 +534,30 @@ export default function GlobalManagerStreams() {
                       {input.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
                     </div>
 
+                    {/* Display assigned users */}
+                    {getAssignedUsersForStream(input.id).length > 0 && (
+                      <div className="mt-3 p-2 bg-muted/50 rounded-md">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Users className="w-3 h-3 text-muted-foreground" />
+                          <span className="text-xs font-medium text-muted-foreground">
+                            Assigned Users ({getAssignedUsersForStream(input.id).length})
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {getAssignedUsersForStream(input.id).slice(0, 3).map((user) => (
+                            <Badge key={user.id} variant="outline" className="text-xs">
+                              {user.username}
+                            </Badge>
+                          ))}
+                          {getAssignedUsersForStream(input.id).length > 3 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{getAssignedUsersForStream(input.id).length - 3} more
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="flex items-center justify-between text-sm text-muted-foreground">
                       <div className="flex items-center gap-4">
                         <span>Owner ID: {input.owner_id}</span>
@@ -445,7 +570,7 @@ export default function GlobalManagerStreams() {
                         <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
                           Test
                         </Button>
-                        <Button size="sm" variant="outline">
+                        <Button size="sm" variant="outline" onClick={() => handleOpenAssignmentDialog(input)}>
                           <Users className="w-3 h-3 mr-1" />
                           Assign
                         </Button>
@@ -542,6 +667,100 @@ export default function GlobalManagerStreams() {
           </CardContent>
         </Card>
       </div>
+
+      {/* User Assignment Dialog */}
+      <Dialog open={isAssignmentDialogOpen} onOpenChange={setIsAssignmentDialogOpen}>
+        <DialogContent className="sm:max-w-[800px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5" />
+              Assign Users to {selectedInputStream?.name}
+            </DialogTitle>
+            <DialogDescription>
+              Select users who should have access to this input stream
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-4">
+            {isLoadingUsers ? (
+              <div className="text-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+                <p className="text-sm text-muted-foreground mt-2">Loading users...</p>
+              </div>
+            ) : managedUsers.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Users className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                <p>No managed users available</p>
+              </div>
+            ) : (
+              <div className="grid gap-3 max-h-96 overflow-y-auto">
+                {managedUsers.map((user) => {
+                  const isSelected = selectedUsers.includes(user.id);
+                  const assignedUsers = getAssignedUsersForStream(selectedInputStream?.id || 0);
+                  const isCurrentlyAssigned = assignedUsers.some(assignedUser => assignedUser.id === user.id);
+
+                  return (
+                    <div
+                      key={user.id}
+                      className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-primary/10 border-primary'
+                          : 'hover:bg-accent'
+                      }`}
+                      onClick={() => handleUserToggle(user.id)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Checkbox
+                          checked={isSelected}
+                          onChange={() => handleUserToggle(user.id)}
+                        />
+                        <Avatar className="w-8 h-8">
+                          <AvatarFallback className="text-xs">
+                            {user.username.substring(0, 2).toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-medium text-sm">{user.username}</p>
+                          <p className="text-xs text-muted-foreground">{user.email}</p>
+                          {user.full_name && (
+                            <p className="text-xs text-muted-foreground">{user.full_name}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-xs">
+                          {user.role}
+                        </Badge>
+                        <Badge
+                          variant={user.is_active ? "default" : "secondary"}
+                          className="text-xs"
+                        >
+                          {user.is_active ? "active" : "inactive"}
+                        </Badge>
+                        {isCurrentlyAssigned && (
+                          <Badge variant="outline" className="text-xs bg-green-50 text-green-700">
+                            Currently Assigned
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsAssignmentDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveAssignments}>
+              Save Assignments ({selectedUsers.length} selected)
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Input Form Dialog */}
       <Dialog open={isInputDialogOpen} onOpenChange={setIsInputDialogOpen}>

@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Search, UserCheck, Loader2, Edit, Trash2, Plus } from "lucide-react";
+import { Search, Loader2, Edit, Trash2, Plus } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/lib/api";
 import type { UserResponse } from "@/lib/api";

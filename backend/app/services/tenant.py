@@ -19,15 +19,16 @@ class TenantService:
         if existing_name:
             raise ValueError("Tenant name already exists")
         
-        existing_slug = db.query(Tenant).filter(Tenant.slug == tenant_data.slug).first()
+        existing_slug = db.query(Tenant).filter(Tenant.slug == tenant_data.subdomain).first()
         if existing_slug:
-            raise ValueError("Tenant slug already exists")
+            raise ValueError("Tenant subdomain already exists")
         
         # Create tenant
         tenant = Tenant(
             name=tenant_data.name,
-            slug=tenant_data.slug,
+            slug=tenant_data.subdomain,
             description=tenant_data.description,
+            is_active=(tenant_data.status == "active"),
             max_users=tenant_data.max_users,
             max_streams=tenant_data.max_streams,
             max_concurrent_streams=tenant_data.max_concurrent_streams,
@@ -60,6 +61,21 @@ class TenantService:
         """Update a tenant"""
         update_data = tenant_data.model_dump(exclude_unset=True)
         
+        # Map subdomain to slug
+        if 'subdomain' in update_data:
+            update_data['slug'] = update_data.pop('subdomain')
+            # Check if slug already exists (excluding current tenant)
+            existing_slug = db.query(Tenant).filter(
+                Tenant.slug == update_data['slug'],
+                Tenant.id != tenant.id
+            ).first()
+            if existing_slug:
+                raise ValueError("Tenant subdomain already exists")
+        
+        # Map status to is_active
+        if 'status' in update_data:
+            update_data['is_active'] = (update_data.pop('status') == 'active')
+        
         for field, value in update_data.items():
             setattr(tenant, field, value)
         
@@ -73,4 +89,15 @@ class TenantService:
         """Delete a tenant"""
         db.delete(tenant)
         db.commit()
+    
+    @staticmethod
+    def get_tenant_counts(db: Session, tenant: Tenant) -> tuple[int, int]:
+        """Get user and stream counts for a tenant"""
+        from app.models.user import User
+        from app.models.stream import Stream
+        
+        user_count = db.query(User).filter(User.tenant_id == tenant.id).count()
+        stream_count = db.query(Stream).filter(Stream.tenant_id == tenant.id).count()
+        
+        return user_count, stream_count
 

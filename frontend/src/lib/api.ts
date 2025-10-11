@@ -2,7 +2,7 @@
  * API service for backend communication
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || `http://${window.location.host}:8000/api/v1`;
+const API_BASE_URL = import.meta.env.VITE_API_URL || `http://localhost:8000/api/v1`;
 
 export interface LoginCredentials {
   email: string;
@@ -192,16 +192,7 @@ class ApiService {
       body: JSON.stringify({ token: refreshToken }),
     }, false);
   }
-
-  /**
-   * Get all users (admin only)
-   */
-  async getUsers(skip: number = 0, limit: number = 100): Promise<UserResponse[]> {
-    return this.fetch<UserResponse[]>(`/users?skip=${skip}&limit=${limit}`, {
-      method: 'GET',
-    }, true); // Use authentication
-  }
-
+ 
   /**
    * Get user by ID (admin only)
    */
@@ -285,6 +276,83 @@ class ApiService {
       method: 'GET',
     }, true); // Use authentication
   }
+
+  /**
+   * Create a new tenant (super admin only)
+   */
+  async createTenant(tenantData: {
+    name: string;
+    subdomain: string;
+    description?: string;
+    status?: string;
+    max_users?: number;
+    max_streams?: number;
+    max_concurrent_streams?: number;
+  }): Promise<any> {
+    return this.fetch('/tenants', {
+      method: 'POST',
+      body: JSON.stringify(tenantData),
+    }, true);
+  }
+
+  /**
+   * Update a tenant (super admin only)
+   */
+  async updateTenant(tenantId: number, tenantData: {
+    name?: string;
+    subdomain?: string;
+    description?: string;
+    status?: string;
+    max_users?: number;
+    max_streams?: number;
+    max_concurrent_streams?: number;
+  }): Promise<any> {
+    return this.fetch(`/tenants/${tenantId}`, {
+      method: 'PUT',
+      body: JSON.stringify(tenantData),
+    }, true);
+  }
+
+  /**
+   * Delete a tenant (super admin only)
+   */
+  async deleteTenant(tenantId: number): Promise<void> {
+    return this.fetch(`/tenants/${tenantId}`, {
+      method: 'DELETE',
+    }, true);
+  }
+
+  /**
+   * Get all users (admin only)
+   * @param skip - Number of records to skip
+   * @param limit - Maximum number of records to return
+   * @param role - Optional role filter (super_admin, tenant_admin, user)
+   */
+  async getUsers(skip: number = 0, limit: number = 100, role?: string): Promise<UserResponse[]> {
+    const params = new URLSearchParams({
+      skip: skip.toString(),
+      limit: limit.toString(),
+    });
+    
+    if (role) {
+      params.append('role', role);
+    }
+    
+    return this.fetch(`/users?${params.toString()}`, {
+      method: 'GET',
+    }, true);
+  }
+ 
+  /**
+   * Get users who can be assigned as managers (admin only)
+   * Returns users with super_admin or tenant_admin roles who don't have a tenant assigned
+   */
+  async getAvailableManagers(skip: number = 0, limit: number = 100): Promise<UserResponse[]> {
+    return this.fetch(`/users/available-managers?&skip=${skip}&limit=${limit}`, {
+      method: 'GET',
+    }, true);
+  }
+
 
   /**
    * Upload a video file

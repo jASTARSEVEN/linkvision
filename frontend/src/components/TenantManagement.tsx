@@ -1,32 +1,38 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Building2, Plus, Search, Edit, Trash2, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
-import { useState } from "react";
+import { Building2, Plus, Search, Edit, Trash2, ExternalLink, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import GlobalManagerAssignment from "./GlobalManagerAssignment";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { api } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 interface Tenant {
-  id: string;
+  id: number;
   name: string;
   subdomain: string;
   status: "active" | "suspended";
-  userCount: number;
-  streamCount: number;
+  user_count: number;
+  stream_count: number;
   globalManagers?: Array<{ id: string; name: string; email: string }>;
 }
 
 export default function TenantManagement() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [expandedTenant, setExpandedTenant] = useState<string | null>(null);
+  const [expandedTenant, setExpandedTenant] = useState<number | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null);
+  const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
   
   // Form state for new tenant
   const [newTenant, setNewTenant] = useState({
@@ -42,35 +48,34 @@ export default function TenantManagement() {
     status: "active" as "active" | "suspended",
   });
   
-  // todo: remove mock functionality
-  const [tenants, setTenants] = useState<Tenant[]>([
-    { 
-      id: "1", 
-      name: "Acme Corporation", 
-      subdomain: "acme", 
-      status: "active", 
-      userCount: 24, 
-      streamCount: 12,
-      globalManagers: [
-        { id: "gm1", name: "Sarah Manager", email: "sarah@acme.com" }
-      ]
-    },
-    { id: "2", name: "TechStart Inc", subdomain: "techstart", status: "active", userCount: 8, streamCount: 5, globalManagers: [] },
-    { id: "3", name: "Global Media", subdomain: "globalmedia", status: "suspended", userCount: 45, streamCount: 28, globalManagers: [] },
-  ]);
+  // Load tenants on mount
+  useEffect(() => {
+    loadTenants();
+  }, []);
 
-  const handleAssignManager = (tenantId: string, userId: string) => {
+  const loadTenants = async () => {
+    try {
+      setIsLoading(true);
+      const data = await api.getTenants();
+      setTenants(data);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load tenants",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAssignManager = (tenantId: number) => {
     setTenants(prevTenants =>
       prevTenants.map(tenant => {
         if (tenant.id === tenantId) {
-          const mockUser = {
-            id: userId,
-            name: userId === "user1" ? "Alice Johnson" : userId === "user2" ? "Bob Smith" : "Carol Williams",
-            email: userId === "user1" ? "alice@example.com" : userId === "user2" ? "bob@example.com" : "carol@example.com"
-          };
           return {
             ...tenant,
-            globalManagers: [...(tenant.globalManagers || []), mockUser]
+            globalManagers: [...(tenant.globalManagers || [])]
           };
         }
         return tenant;
@@ -78,7 +83,7 @@ export default function TenantManagement() {
     );
   };
 
-  const handleRemoveManager = (tenantId: string, userId: string) => {
+  const handleRemoveManager = (tenantId: number, userId: string) => {
     setTenants(prevTenants =>
       prevTenants.map(tenant => {
         if (tenant.id === tenantId) {
@@ -92,31 +97,47 @@ export default function TenantManagement() {
     );
   };
 
-  const handleAddTenant = () => {
+  const handleAddTenant = async () => {
     if (!newTenant.name.trim() || !newTenant.subdomain.trim()) {
-      alert("Please fill in all required fields");
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
       return;
     }
 
-    const tenant: Tenant = {
-      id: Date.now().toString(),
-      name: newTenant.name,
-      subdomain: newTenant.subdomain,
-      status: newTenant.status,
-      userCount: 0,
-      streamCount: 0,
-      globalManagers: [],
-    };
-
-    setTenants([...tenants, tenant]);
-    
-    // Reset form and close dialog
-    setNewTenant({
-      name: "",
-      subdomain: "",
-      status: "active",
-    });
-    setIsAddDialogOpen(false);
+    try {
+      setIsSaving(true);
+      const createdTenant = await api.createTenant({
+        name: newTenant.name,
+        subdomain: newTenant.subdomain,
+        status: newTenant.status,
+      });
+      
+      setTenants([...tenants, createdTenant]);
+      
+      toast({
+        title: "Success",
+        description: "Tenant created successfully",
+      });
+      
+      // Reset form and close dialog
+      setNewTenant({
+        name: "",
+        subdomain: "",
+        status: "active",
+      });
+      setIsAddDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create tenant",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancelAddDialog = () => {
@@ -139,36 +160,57 @@ export default function TenantManagement() {
     setIsEditDialogOpen(true);
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = async () => {
     if (!editTenant.name.trim() || !editTenant.subdomain.trim()) {
-      alert("Please fill in all required fields");
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
       return;
     }
 
     if (!selectedTenant) return;
 
-    setTenants(prevTenants =>
-      prevTenants.map(tenant => {
-        if (tenant.id === selectedTenant.id) {
-          return {
-            ...tenant,
-            name: editTenant.name,
-            subdomain: editTenant.subdomain,
-            status: editTenant.status,
-          };
-        }
-        return tenant;
-      })
-    );
+    try {
+      setIsSaving(true);
+      const updatedTenant = await api.updateTenant(selectedTenant.id, {
+        name: editTenant.name,
+        subdomain: editTenant.subdomain,
+        status: editTenant.status,
+      });
 
-    // Reset and close
-    setEditTenant({
-      name: "",
-      subdomain: "",
-      status: "active",
-    });
-    setSelectedTenant(null);
-    setIsEditDialogOpen(false);
+      setTenants(prevTenants =>
+        prevTenants.map(tenant => {
+          if (tenant.id === selectedTenant.id) {
+            return updatedTenant;
+          }
+          return tenant;
+        })
+      );
+
+      toast({
+        title: "Success",
+        description: "Tenant updated successfully",
+      });
+
+      // Reset and close
+      setEditTenant({
+        name: "",
+        subdomain: "",
+        status: "active",
+      });
+      setSelectedTenant(null);
+      setIsEditDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update tenant",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancelEdit = () => {
@@ -186,15 +228,33 @@ export default function TenantManagement() {
     setIsDeleteDialogOpen(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!selectedTenant) return;
 
-    setTenants(prevTenants =>
-      prevTenants.filter(tenant => tenant.id !== selectedTenant.id)
-    );
+    try {
+      setIsSaving(true);
+      await api.deleteTenant(selectedTenant.id);
 
-    setSelectedTenant(null);
-    setIsDeleteDialogOpen(false);
+      setTenants(prevTenants =>
+        prevTenants.filter(tenant => tenant.id !== selectedTenant.id)
+      );
+
+      toast({
+        title: "Success",
+        description: "Tenant deleted successfully",
+      });
+
+      setSelectedTenant(null);
+      setIsDeleteDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete tenant",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancelDelete = () => {
@@ -236,6 +296,19 @@ export default function TenantManagement() {
           </div>
         </CardHeader>
         <CardContent>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : filteredTenants.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <Building2 className="w-12 h-12 mx-auto mb-4 opacity-20" />
+              <p className="text-lg font-medium">No tenants found</p>
+              <p className="text-sm mt-1">
+                {searchQuery ? "Try adjusting your search" : "Click 'Add Tenant' to create one"}
+              </p>
+            </div>
+          ) : (
           <div className="space-y-3">
             {filteredTenants.map((tenant) => (
               <Collapsible
@@ -267,11 +340,11 @@ export default function TenantManagement() {
                         </p>
                         <span className="text-muted-foreground">•</span>
                         <p className="text-sm text-muted-foreground">
-                          {tenant.userCount} users
+                          {tenant.user_count} users
                         </p>
                         <span className="text-muted-foreground">•</span>
                         <p className="text-sm text-muted-foreground">
-                          {tenant.streamCount} streams
+                          {tenant.stream_count} streams
                         </p>
                       </div>
                     </div>
@@ -321,7 +394,7 @@ export default function TenantManagement() {
                       <GlobalManagerAssignment
                         tenantName={tenant.name}
                         assignedManagers={tenant.globalManagers}
-                        onAssign={(userId) => handleAssignManager(tenant.id, userId)}
+                        onAssign={() => handleAssignManager(tenant.id)}
                         onRemove={(userId) => handleRemoveManager(tenant.id, userId)}
                       />
                     </div>
@@ -330,6 +403,7 @@ export default function TenantManagement() {
               </Collapsible>
             ))}
           </div>
+          )}
         </CardContent>
       </Card>
 
@@ -400,13 +474,15 @@ export default function TenantManagement() {
             <Button 
               variant="outline" 
               onClick={handleCancelAddDialog}
+              disabled={isSaving}
             >
               Cancel
             </Button>
             <Button 
               onClick={handleAddTenant}
-              disabled={!newTenant.name.trim() || !newTenant.subdomain.trim()}
+              disabled={!newTenant.name.trim() || !newTenant.subdomain.trim() || isSaving}
             >
+              {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Save
             </Button>
           </DialogFooter>
@@ -480,13 +556,15 @@ export default function TenantManagement() {
             <Button 
               variant="outline" 
               onClick={handleCancelEdit}
+              disabled={isSaving}
             >
               Cancel
             </Button>
             <Button 
               onClick={handleSaveEdit}
-              disabled={!editTenant.name.trim() || !editTenant.subdomain.trim()}
+              disabled={!editTenant.name.trim() || !editTenant.subdomain.trim() || isSaving}
             >
+              {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Save Changes
             </Button>
           </DialogFooter>
@@ -519,7 +597,7 @@ export default function TenantManagement() {
                 </div>
                 <div className="mt-3 pt-3 border-t">
                   <p className="text-sm text-muted-foreground">
-                    This will delete {selectedTenant.userCount} users and {selectedTenant.streamCount} streams.
+                    This will delete {selectedTenant.user_count} users and {selectedTenant.stream_count} streams.
                   </p>
                 </div>
               </div>
@@ -530,13 +608,16 @@ export default function TenantManagement() {
             <Button 
               variant="outline" 
               onClick={handleCancelDelete}
+              disabled={isSaving}
             >
               Cancel
             </Button>
             <Button 
               variant="destructive"
               onClick={handleConfirmDelete}
+              disabled={isSaving}
             >
+              {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Delete Tenant
             </Button>
           </DialogFooter>

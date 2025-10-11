@@ -161,13 +161,48 @@ def search_users(
 def list_users(
     skip: int = 0,
     limit: int = 100,
+    role: str = None,
     db: Session = Depends(get_db),
     _: User = Depends(require_admin)
 ):
     """
     List all users (admin only)
+    
+    Query Parameters:
+    - skip: Number of records to skip (pagination)
+    - limit: Maximum number of records to return
+    - role: Optional role filter (super_admin, tenant_admin, user)
     """
-    users = UserService.get_users(db, skip=skip, limit=limit)
+    from app.models.user import UserRole
+    
+    role_filter = None
+    if role:
+        try:
+            role_filter = UserRole(role)
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid role: {role}. Must be one of: super_admin, tenant_admin, user"
+            )
+    
+    users = UserService.get_users(db, skip=skip, limit=limit, role=role_filter)
+    return users
+
+
+@router.get("/available-managers", response_model=List[UserResponse])
+def list_available_managers(
+    skip: int = 0,
+    limit: int = 100, 
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin)
+):
+    """
+    Get users who can be assigned as managers (admin only)
+    
+    Returns users with super_admin or tenant_admin roles who don't have a tenant assigned yet.
+    These users are available to be assigned as managers for tenants.
+    """
+    users = UserService.get_available_managers(db, skip=skip, limit=limit)
     return users
 
 

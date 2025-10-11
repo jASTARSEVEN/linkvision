@@ -26,7 +26,8 @@ def create_tenant(
     """
     try:
         tenant = TenantService.create_tenant(db, tenant_data)
-        return tenant
+        user_count, stream_count = TenantService.get_tenant_counts(db, tenant)
+        return TenantResponse.from_tenant(tenant, user_count, stream_count)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -45,7 +46,13 @@ def list_tenants(
     List all tenants (super admin only)
     """
     tenants = TenantService.get_tenants(db, skip=skip, limit=limit)
-    return tenants
+    return [
+        TenantResponse.from_tenant(
+            tenant, 
+            *TenantService.get_tenant_counts(db, tenant)
+        ) 
+        for tenant in tenants
+    ]
 
 
 @router.get("/{tenant_id}", response_model=TenantResponse)
@@ -65,7 +72,8 @@ def get_tenant(
             detail="Tenant not found"
         )
     
-    return tenant
+    user_count, stream_count = TenantService.get_tenant_counts(db, tenant)
+    return TenantResponse.from_tenant(tenant, user_count, stream_count)
 
 
 @router.put("/{tenant_id}", response_model=TenantResponse)
@@ -88,7 +96,8 @@ def update_tenant(
     
     try:
         updated_tenant = TenantService.update_tenant(db, tenant, tenant_data)
-        return updated_tenant
+        user_count, stream_count = TenantService.get_tenant_counts(db, updated_tenant)
+        return TenantResponse.from_tenant(updated_tenant, user_count, stream_count)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -1,6 +1,7 @@
 """
 User service
 """
+import string
 from typing import List, Optional
 from sqlalchemy.orm import Session
 
@@ -54,9 +55,30 @@ class UserService:
         return db.query(User).filter(User.email == email).first()
     
     @staticmethod
-    def get_users(db: Session, skip: int = 0, limit: int = 100) -> List[User]:
-        """Get all users with pagination"""
-        return db.query(User).offset(skip).limit(limit).all()
+    def get_users(db: Session, skip: int = 0, limit: int = 100, role: Optional[UserRole] = None) -> List[User]:
+        """Get all users with pagination, optionally filtered by role"""
+        query = db.query(User)
+        
+        if role is not None:
+            query = query.filter(User.role == role)
+        
+        return query.offset(skip).limit(limit).all()
+    
+    @staticmethod
+    def get_users_by_role(db: Session, role: UserRole, skip: int = 0, limit: int = 100) -> List[User]:
+        """Get users filtered by role"""
+        return db.query(User).filter(User.role == role).offset(skip).limit(limit).all()
+    
+    @staticmethod
+    def get_available_managers(db: Session, skip: int = 0, limit: int = 100) -> List[User]:
+        """
+        Get users who can be assigned as managers
+        Returns users with super_admin or tenant_admin roles who don't have a tenant assigned
+        """
+        return db.query(User).filter(
+            User.role == UserRole.TENANT_ADMIN, 
+            User.tenant_id.is_(None)
+        ).offset(skip).limit(limit).all()
     
     @staticmethod
     def search_users(

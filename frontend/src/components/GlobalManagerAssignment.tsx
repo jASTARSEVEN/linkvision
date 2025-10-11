@@ -2,14 +2,23 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { UserPlus, Search, X } from "lucide-react";
-import { useState } from "react";
+import { UserPlus, Search, X, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { api } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+
+interface Manager {
+  id: number;
+  username: string;
+  full_name: string | null;
+  email: string;
+}
 
 interface GlobalManagerAssignmentProps {
   tenantName: string;
   assignedManagers?: Array<{ id: string; name: string; email: string }>;
-  onAssign?: (userId: string) => void;
+  onAssign?: (userId: number) => void;
   onRemove?: (userId: string) => void;
 }
 
@@ -21,21 +30,44 @@ export default function GlobalManagerAssignment({
 }: GlobalManagerAssignmentProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [availableUsers, setAvailableUsers] = useState<Manager[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
 
-  const mockAvailableUsers = [
-    { id: "user1", name: "Alice Johnson", email: "alice@example.com" },
-    { id: "user2", name: "Bob Smith", email: "bob@example.com" },
-    { id: "user3", name: "Carol Williams", email: "carol@example.com" },
-  ];
+  // const [role, setRole] = useState("tenant_admin");
+  // Load available managers when dialog opens
+  useEffect(() => {
+    if (open) {
+      loadAvailableManagers();
+    }
+  }, [open]);
 
-  const filteredUsers = mockAvailableUsers.filter(
+  const loadAvailableManagers = async () => {
+    try {
+      setIsLoading(true);
+      console.log("Loading available managers");
+      const users = await api.getAvailableManagers();
+      setAvailableUsers(users);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load available managers",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const filteredUsers = availableUsers.filter(
     (user) =>
-      !assignedManagers.some((m) => m.id === user.id) &&
-      (user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        user.email.toLowerCase().includes(searchQuery.toLowerCase()))
+      !assignedManagers.some((m) => m.id === user.id.toString()) &&
+      ((user.full_name && user.full_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        user.username.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  const handleAssign = (userId: string) => {
+  const handleAssign = (userId: number) => {
     onAssign?.(userId);
     setSearchQuery("");
     setOpen(false);
@@ -72,31 +104,42 @@ export default function GlobalManagerAssignment({
               </div>
 
               <div className="space-y-2 max-h-64 overflow-y-auto">
-                {filteredUsers.length === 0 ? (
+                {isLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : filteredUsers.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center py-4">
-                    No available users found
+                    {searchQuery ? "No users match your search" : "No available managers found"}
                   </p>
                 ) : (
-                  filteredUsers.map((user) => (
-                    <div
-                      key={user.id}
-                      className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent cursor-pointer"
-                      onClick={() => handleAssign(user.id)}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Avatar className="w-8 h-8">
-                          <AvatarFallback>{user.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-medium text-sm">{user.name}</p>
-                          <p className="text-xs text-muted-foreground">{user.email}</p>
+                  filteredUsers.map((user) => {
+                    const displayName = user.full_name || user.username;
+                    const initials = user.full_name 
+                      ? user.full_name.substring(0, 2).toUpperCase()
+                      : user.username.substring(0, 2).toUpperCase();
+                    
+                    return (
+                      <div
+                        key={user.id}
+                        className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent cursor-pointer"
+                        onClick={() => handleAssign(user.id)}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Avatar className="w-8 h-8">
+                            <AvatarFallback>{initials}</AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-medium text-sm">{displayName}</p>
+                            <p className="text-xs text-muted-foreground">{user.email}</p>
+                          </div>
                         </div>
+                        <Button size="sm" variant="ghost">
+                          Assign
+                        </Button>
                       </div>
-                      <Button size="sm" variant="ghost">
-                        Assign
-                      </Button>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>

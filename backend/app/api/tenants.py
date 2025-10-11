@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.schemas.tenant import TenantCreate, TenantUpdate, TenantResponse
+from app.schemas.user import UserResponse
 from app.services.tenant import TenantService
 from app.dependencies import require_super_admin
 from app.models.user import User
@@ -124,4 +125,34 @@ def delete_tenant(
     
     TenantService.delete_tenant(db, tenant)
     return None
+
+
+@router.get("/{tenant_id}/managers", response_model=List[UserResponse])
+def get_tenant_managers(
+    tenant_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_super_admin)
+):
+    """
+    Get all managers assigned to a tenant (super admin only)
+    
+    Returns all users with super_admin or tenant_admin roles who are assigned to this tenant.
+    """
+    from app.models.user import UserRole
+    
+    # Check if tenant exists
+    tenant = TenantService.get_tenant_by_id(db, tenant_id)
+    if not tenant:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tenant not found"
+        )
+    
+    # Get users assigned to this tenant with manager roles
+    managers = db.query(User).filter(
+        User.tenant_id == tenant_id,
+        User.role.in_([UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN])
+    ).all()
+    
+    return managers
 

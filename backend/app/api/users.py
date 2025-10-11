@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 import logging
 
 from app.database import get_db
-from app.schemas.user import UserResponse, UserUpdate
+from app.schemas.user import UserResponse, UserUpdate, UserCreate
 from app.services.user import UserService
 from app.dependencies import get_current_user, require_admin
 from app.models.user import User
@@ -15,6 +15,29 @@ from app.models.user import User
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/users", tags=["Users"])
+
+
+@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def create_user(
+    user_data: UserCreate,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin)
+):
+    """
+    Create a new user (admin only)
+    
+    Admins can create users and assign them to tenants.
+    """
+    try:
+        user = UserService.create_user(db, user_data)
+        logger.info(f"User created by admin: {user.id} ({user.email})")
+        return user
+    except ValueError as e:
+        logger.error(f"Failed to create user: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
 
 
 @router.get("/me", response_model=UserResponse)
@@ -184,6 +207,8 @@ def list_users(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Invalid role: {role}. Must be one of: super_admin, tenant_admin, user"
             )
+    else:
+        role_filter = [UserRole.USER, UserRole.TENANT_ADMIN]
     
     users = UserService.get_users(db, skip=skip, limit=limit, role=role_filter)
     return users
@@ -273,4 +298,79 @@ def delete_user(
     
     UserService.delete_user(db, user)
     return None
+
+
+@router.put("/{user_id}/assign-tenant/{tenant_id}", response_model=UserResponse)
+def assign_user_to_tenant(
+    user_id: int,
+    tenant_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin)
+):
+    """
+    Assign a user to a tenant (admin only)
+    
+    Updates the user's tenant_id to link them as a manager for the specified tenant.
+    This is typically used to assign global managers (super_admin or tenant_admin roles) to tenants.
+    """
+    from app.services.tenant import TenantService
+    
+    # Get user
+    user = UserService.get_user_by_id(db, user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # Get tenant
+    tenant = TenantService.get_tenant_by_id(db, tenant_id)
+    if not tenant:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tenant not found"
+        )
+    
+    # Check if user can be assigned (should be super_admin or tenant_admin)
+    from app.models.user import UserRole
+    if user.role not in [UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only users with super_admin or tenant_admin roles can be assigned as managers"
+        )
+    
+    # Assign user to tenant
+    user.tenant_id = tenant_id
+    db.commit()
+    db.refresh(user)
+    
+    logger.info(f"User {user_id} assigned to tenant {tenant_id}")
+    return user
+
+
+@router.delete("/{user_id}/unassign-tenant", response_model=UserResponse)
+def unassign_user_from_tenant(
+    user_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin)
+):
+    """
+    Unassign a user from their tenant (admin only)
+    
+    Sets the user's tenant_id to NULL, removing their manager assignment.
+    """
+    user = UserService.get_user_by_id(db, user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # Unassign user from tenant
+    user.tenant_id = None
+    db.commit()
+    db.refresh(user)
+    
+    logger.info(f"User {user_id} unassigned from tenant")
+    return user
 

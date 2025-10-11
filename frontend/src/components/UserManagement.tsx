@@ -2,8 +2,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Plus, Search, Edit, Trash2, Shield, UserCheck } from "lucide-react";
-import { useState } from "react";
+import { Plus, Search, Edit, Trash2, Shield, UserCheck, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import ImpersonationBanner from "./ImpersonationBanner";
 import {
@@ -15,20 +15,28 @@ import {
 } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { api } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 interface User {
-  id: string;
-  name: string;
+  id: number;
+  username: string;
+  full_name: string | null;
   email: string;
-  role: "admin" | "manager" | "user" | "super_admin";
-  tenants: string[];
-  mfaEnabled: boolean;
+  role: string;  // Changed to string to match API
+  tenant_id: number | null;
+  is_active: boolean;
+  mfa_enabled: boolean;
 }
 
 export default function UserManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [impersonating, setImpersonating] = useState<User | null>(null);
+  const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
   
   // Dialog states
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -38,43 +46,66 @@ export default function UserManagement() {
 
   // Form state for new user
   const [newUser, setNewUser] = useState({
-    name: "",
+    username: "",
+    full_name: "",
     email: "",
-    role: "user" as "admin" | "manager" | "user" | "super_admin",
-    tenants: "",
-    mfaEnabled: false,
+    password: "",
+    role: "user" as string,
   });
 
   // Form state for editing user
   const [editUser, setEditUser] = useState({
-    name: "",
+    username: "",
+    full_name: "",
     email: "",
-    role: "user" as "admin" | "manager" | "user" | "super_admin",
-    tenants: "",
-    mfaEnabled: false,
+    password: "",
+    role: "user" as string,
   });
 
-  // todo: remove mock functionality
-  const [users, setUsers] = useState<User[]>([
-    { id: "1", name: "John Admin", email: "john@acme.com", role: "admin", tenants: ["Acme Corporation"], mfaEnabled: true },
-    { id: "2", name: "Sarah Manager", email: "sarah@techstart.com", role: "manager", tenants: ["TechStart Inc"], mfaEnabled: true },
-    { id: "3", name: "Mike Viewer", email: "mike@acme.com", role: "user", tenants: ["Acme Corporation", "TechStart Inc"], mfaEnabled: false },
-  ]);
+  // Load users on mount
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  const loadUsers = async () => {
+    try {
+      setIsLoading(true); 
+      const data = await api.getUsers();
+      setUsers(data);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load users",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const filteredUsers = users.filter(user => {
-    const matchesSearch = user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         user.email.toLowerCase().includes(searchQuery.toLowerCase());
+    const displayName = user.full_name || user.username;
+    const matchesSearch = displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         user.username.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesRole = roleFilter === "all" || user.role === roleFilter;
     return matchesSearch && matchesRole;
   });
 
   const getRoleColor = (role: string) => {
-    const colors = {
-      admin: "bg-destructive/20 text-destructive",
-      manager: "bg-chart-3/20 text-chart-3",
+    const colors = { 
+      tenant_admin: "bg-chart-3/20 text-chart-3",
       user: "bg-chart-1/20 text-chart-1",
     };
     return colors[role as keyof typeof colors] || "";
+  };
+
+  const getRoleDisplay = (role: string) => {
+    const displays = { 
+      tenant_admin: "Tenant Manager",
+      user: "User",
+    };
+    return displays[role as keyof typeof displays] || role;
   };
 
   const handleImpersonate = (user: User) => {
@@ -82,46 +113,69 @@ export default function UserManagement() {
     console.log("Impersonating user:", user);
   };
 
-  const handleAddUser = () => {
-    if (!newUser.name.trim() || !newUser.email.trim()) {
-      alert("Please fill in all required fields");
+  const handleAddUser = async () => {
+    if (!newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
       return;
     }
 
-    const tenantsArray = newUser.tenants
-      .split(",")
-      .map(t => t.trim())
-      .filter(t => t.length > 0);
+    if (newUser.password.length < 8) {
+      toast({
+        title: "Validation Error",
+        description: "Password must be at least 8 characters",
+        variant: "destructive",
+      });
+      return;
+    }
 
-    const user: User = {
-      id: Date.now().toString(),
-      name: newUser.name,
-      email: newUser.email,
-      role: newUser.role,
-      tenants: tenantsArray,
-      mfaEnabled: newUser.mfaEnabled,
-    };
+    try {
+      setIsSaving(true);
+      const createdUser = await api.createUser({
+        username: newUser.username,
+        full_name: newUser.full_name || undefined,
+        email: newUser.email,
+        password: newUser.password,
+        role: newUser.role,
+      });
 
-    setUsers([...users, user]);
+      setUsers([...users, createdUser]);
 
-    // Reset form and close dialog
-    setNewUser({
-      name: "",
-      email: "",
-      role: "user",
-      tenants: "",
-      mfaEnabled: false,
-    });
-    setIsAddDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "User created successfully",
+      });
+
+      // Reset form and close dialog
+      setNewUser({
+        username: "",
+        full_name: "",
+        email: "",
+        password: "",
+        role: "user",
+      });
+      setIsAddDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create user",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancelAdd = () => {
     setNewUser({
-      name: "",
+      username: "",
+      full_name: "",
       email: "",
+      password: "",
       role: "user",
-      tenants: "",
-      mfaEnabled: false,
     });
     setIsAddDialogOpen(false);
   };
@@ -129,63 +183,94 @@ export default function UserManagement() {
   const handleOpenEditDialog = (user: User) => {
     setSelectedUser(user);
     setEditUser({
-      name: user.name,
+      username: user.username,
+      full_name: user.full_name || "",
       email: user.email,
+      password: "",
       role: user.role,
-      tenants: user.tenants.join(", "),
-      mfaEnabled: user.mfaEnabled,
     });
     setIsEditDialogOpen(true);
   };
 
-  const handleSaveEdit = () => {
-    if (!editUser.name.trim() || !editUser.email.trim()) {
-      alert("Please fill in all required fields");
+  const handleSaveEdit = async () => {
+    if (!editUser.username.trim() || !editUser.email.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
       return;
     }
 
     if (!selectedUser) return;
 
-    const tenantsArray = editUser.tenants
-      .split(",")
-      .map(t => t.trim())
-      .filter(t => t.length > 0);
+    if (editUser.password && editUser.password.length < 8) {
+      toast({
+        title: "Validation Error",
+        description: "Password must be at least 8 characters",
+        variant: "destructive",
+      });
+      return;
+    }
 
-    setUsers(prevUsers =>
-      prevUsers.map(user => {
-        if (user.id === selectedUser.id) {
-          return {
-            ...user,
-            name: editUser.name,
-            email: editUser.email,
-            role: editUser.role,
-            tenants: tenantsArray,
-            mfaEnabled: editUser.mfaEnabled,
-          };
-        }
-        return user;
-      })
-    );
+    try {
+      setIsSaving(true);
+      const updateData: any = {
+        username: editUser.username,
+        full_name: editUser.full_name || undefined,
+        email: editUser.email,
+        role: editUser.role,
+      };
 
-    // Reset and close
-    setEditUser({
-      name: "",
-      email: "",
-      role: "user",
-      tenants: "",
-      mfaEnabled: false,
-    });
-    setSelectedUser(null);
-    setIsEditDialogOpen(false);
+      // Only include password if it was changed
+      if (editUser.password) {
+        updateData.password = editUser.password;
+      }
+
+      const updatedUser = await api.updateUser(selectedUser.id, updateData);
+
+      setUsers(prevUsers =>
+        prevUsers.map(user => {
+          if (user.id === selectedUser.id) {
+            return updatedUser;
+          }
+          return user;
+        })
+      );
+
+      toast({
+        title: "Success",
+        description: "User updated successfully",
+      });
+
+      // Reset and close
+      setEditUser({
+        username: "",
+        full_name: "",
+        email: "",
+        password: "",
+        role: "user",
+      });
+      setSelectedUser(null);
+      setIsEditDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update user",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancelEdit = () => {
     setEditUser({
-      name: "",
+      username: "",
+      full_name: "",
       email: "",
+      password: "",
       role: "user",
-      tenants: "",
-      mfaEnabled: false,
     });
     setSelectedUser(null);
     setIsEditDialogOpen(false);
@@ -196,15 +281,33 @@ export default function UserManagement() {
     setIsDeleteDialogOpen(true);
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!selectedUser) return;
 
-    setUsers(prevUsers =>
-      prevUsers.filter(user => user.id !== selectedUser.id)
-    );
+    try {
+      setIsSaving(true);
+      await api.deleteUser(selectedUser.id);
 
-    setSelectedUser(null);
-    setIsDeleteDialogOpen(false);
+      setUsers(prevUsers =>
+        prevUsers.filter(user => user.id !== selectedUser.id)
+      );
+
+      toast({
+        title: "Success",
+        description: "User deleted successfully",
+      });
+
+      setSelectedUser(null);
+      setIsDeleteDialogOpen(false);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete user",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancelDelete = () => {
@@ -227,7 +330,11 @@ export default function UserManagement() {
 
       {impersonating && (
         <ImpersonationBanner
-          impersonatedUser={impersonating}
+          impersonatedUser={{
+            id: impersonating.id.toString(),
+            name: impersonating.full_name || impersonating.username,
+            email: impersonating.email
+          }}
           onStopImpersonation={() => setImpersonating(null)}
         />
       )}
@@ -251,13 +358,26 @@ export default function UserManagement() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem> 
-                <SelectItem value="manager">Manager</SelectItem>
+                <SelectItem value="tenant_admin">Manager</SelectItem>
                 <SelectItem value="user">User</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </CardHeader>
         <CardContent>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : users.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">No users found. Create your first user.</p>
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">No users match your search criteria.</p>
+            </div>
+          ) : (
           <div className="space-y-3">
             {filteredUsers.map((user) => (
               <div
@@ -266,42 +386,41 @@ export default function UserManagement() {
                 data-testid={`user-item-${user.id}`}
               >
                 <Avatar className="w-10 h-10">
-                  <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                  <AvatarFallback>
+                    {(user.full_name || user.username).substring(0, 2).toUpperCase()}
+                  </AvatarFallback>
                 </Avatar>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-semibold truncate">{user.name}</h3>
+                    <h3 className="font-semibold truncate">{user.full_name || user.username}</h3>
                     <Badge variant="outline" className={getRoleColor(user.role)}>
-                      {user.role}
+                      {getRoleDisplay(user.role)}
                     </Badge>
-                    {user.mfaEnabled && (
+                    {user.mfa_enabled && (
                       <Badge variant="outline" className="bg-chart-2/20 text-chart-2">
                         <Shield className="w-3 h-3 mr-1" />
                         MFA
                       </Badge>
                     )}
+                    {!user.is_active && (
+                      <Badge variant="outline" className="bg-muted text-muted-foreground">
+                        Inactive
+                      </Badge>
+                    )}
                   </div>
                   <div className="flex items-center gap-3 mt-1">
                     <p className="text-sm text-muted-foreground">{user.email}</p>
-                    <span className="text-muted-foreground">•</span>
-                    <p className="text-sm text-muted-foreground">
-                      {user.tenants.length} tenant{user.tenants.length !== 1 ? 's' : ''}
-                    </p>
+                    {user.tenant_id && (
+                      <>
+                        <span className="text-muted-foreground">•</span>
+                        <p className="text-sm text-muted-foreground">Tenant ID: {user.tenant_id}</p>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {user.role !== "super_admin" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleImpersonate(user)}
-                    >
-                      <UserCheck className="w-3 h-3 mr-2" />
-                      Impersonate
-                    </Button>
-                  )}
+                <div className="flex items-center gap-2"> 
                   <Button
                     size="icon"
                     variant="ghost"
@@ -322,6 +441,7 @@ export default function UserManagement() {
               </div>
             ))}
           </div>
+          )}
         </CardContent>
       </Card>
 
@@ -337,14 +457,26 @@ export default function UserManagement() {
           
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="user-name">
-                Full Name <span className="text-destructive">*</span>
+              <Label htmlFor="user-username">
+                Username <span className="text-destructive">*</span>
               </Label>
               <Input
-                id="user-name"
+                id="user-username"
+                placeholder="e.g., johndoe"
+                value={newUser.username}
+                onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="user-fullname">
+                Full Name
+              </Label>
+              <Input
+                id="user-fullname"
                 placeholder="e.g., John Doe"
-                value={newUser.name}
-                onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+                value={newUser.full_name}
+                onChange={(e) => setNewUser({ ...newUser, full_name: e.target.value })}
               />
             </div>
             
@@ -362,10 +494,23 @@ export default function UserManagement() {
             </div>
             
             <div className="grid gap-2">
+              <Label htmlFor="user-password">
+                Password <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="user-password"
+                type="password"
+                placeholder="Minimum 8 characters"
+                value={newUser.password}
+                onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+              />
+            </div>
+            
+            <div className="grid gap-2">
               <Label htmlFor="user-role">Role</Label>
               <Select
                 value={newUser.role}
-                onValueChange={(value: "admin" | "manager" | "user" | "super_admin") => 
+                onValueChange={(value: string) => 
                   setNewUser({ ...newUser, role: value })
                 }
               >
@@ -374,40 +519,26 @@ export default function UserManagement() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="user">User</SelectItem>
-                  <SelectItem value="manager">Manager</SelectItem>  
+                  <SelectItem value="tenant_admin">Tenant Admin</SelectItem> 
                 </SelectContent>
               </Select>
             </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="user-tenants">
-                Tenants
-              </Label>
-              <Input
-                id="user-tenants"
-                placeholder="e.g., Acme Corp, TechStart Inc (comma-separated)"
-                value={newUser.tenants}
-                onChange={(e) => setNewUser({ ...newUser, tenants: e.target.value })}
-              />
-              <p className="text-xs text-muted-foreground">
-                Enter tenant names separated by commas
-              </p>
-            </div>
- 
           </div>
           
           <DialogFooter>
             <Button 
               variant="outline" 
               onClick={handleCancelAdd}
+              disabled={isSaving}
             >
               Cancel
             </Button>
             <Button 
               onClick={handleAddUser}
-              disabled={!newUser.name.trim() || !newUser.email.trim()}
+              disabled={isSaving || !newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim()}
             >
-              Save
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {isSaving ? "Creating..." : "Create User"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -425,14 +556,26 @@ export default function UserManagement() {
           
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="edit-user-name">
-                Full Name <span className="text-destructive">*</span>
+              <Label htmlFor="edit-user-username">
+                Username <span className="text-destructive">*</span>
               </Label>
               <Input
-                id="edit-user-name"
+                id="edit-user-username"
+                placeholder="e.g., johndoe"
+                value={editUser.username}
+                onChange={(e) => setEditUser({ ...editUser, username: e.target.value })}
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="edit-user-fullname">
+                Full Name
+              </Label>
+              <Input
+                id="edit-user-fullname"
                 placeholder="e.g., John Doe"
-                value={editUser.name}
-                onChange={(e) => setEditUser({ ...editUser, name: e.target.value })}
+                value={editUser.full_name}
+                onChange={(e) => setEditUser({ ...editUser, full_name: e.target.value })}
               />
             </div>
             
@@ -450,10 +593,23 @@ export default function UserManagement() {
             </div>
             
             <div className="grid gap-2">
+              <Label htmlFor="edit-user-password">
+                Password (leave blank to keep current)
+              </Label>
+              <Input
+                id="edit-user-password"
+                type="password"
+                placeholder="Minimum 8 characters"
+                value={editUser.password}
+                onChange={(e) => setEditUser({ ...editUser, password: e.target.value })}
+              />
+            </div>
+            
+            <div className="grid gap-2">
               <Label htmlFor="edit-user-role">Role</Label>
               <Select
                 value={editUser.role}
-                onValueChange={(value: "admin" | "manager" | "user" | "super_admin") => 
+                onValueChange={(value: string) => 
                   setEditUser({ ...editUser, role: value })
                 }
               >
@@ -462,40 +618,26 @@ export default function UserManagement() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="user">User</SelectItem>
-                  <SelectItem value="manager">Manager</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem> 
+                  <SelectItem value="tenant_admin">Tenant Admin</SelectItem> 
                 </SelectContent>
               </Select>
             </div>
-
-            <div className="grid gap-2">
-              <Label htmlFor="edit-user-tenants">
-                Tenants
-              </Label>
-              <Input
-                id="edit-user-tenants"
-                placeholder="e.g., Acme Corp, TechStart Inc (comma-separated)"
-                value={editUser.tenants}
-                onChange={(e) => setEditUser({ ...editUser, tenants: e.target.value })}
-              />
-              <p className="text-xs text-muted-foreground">
-                Enter tenant names separated by commas
-              </p>
-            </div> 
           </div>
           
           <DialogFooter>
             <Button 
               variant="outline" 
               onClick={handleCancelEdit}
+              disabled={isSaving}
             >
               Cancel
             </Button>
             <Button 
               onClick={handleSaveEdit}
-              disabled={!editUser.name.trim() || !editUser.email.trim()}
+              disabled={isSaving || !editUser.username.trim() || !editUser.email.trim()}
             >
-              Save Changes
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {isSaving ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -517,22 +659,22 @@ export default function UserManagement() {
                 <div className="flex items-center gap-3">
                   <Avatar className="w-10 h-10">
                     <AvatarFallback className="bg-destructive/10 text-destructive">
-                      {selectedUser.name.split(' ').map(n => n[0]).join('')}
+                      {(selectedUser.full_name || selectedUser.username).substring(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1">
-                    <p className="font-semibold">{selectedUser.name}</p>
+                    <p className="font-semibold">{selectedUser.full_name || selectedUser.username}</p>
                     <p className="text-sm text-muted-foreground">
                       {selectedUser.email}
                     </p>
                   </div>
                   <Badge variant="outline" className="capitalize">
-                    {selectedUser.role}
+                    {getRoleDisplay(selectedUser.role)}
                   </Badge>
                 </div>
                 <div className="mt-3 pt-3 border-t">
                   <p className="text-sm text-muted-foreground">
-                    User has access to {selectedUser.tenants.length} tenant{selectedUser.tenants.length !== 1 ? 's' : ''}.
+                    {selectedUser.tenant_id ? `Assigned to tenant ID: ${selectedUser.tenant_id}` : 'Not assigned to any tenant'}
                   </p>
                 </div>
               </div>
@@ -543,14 +685,17 @@ export default function UserManagement() {
             <Button 
               variant="outline" 
               onClick={handleCancelDelete}
+              disabled={isSaving}
             >
               Cancel
             </Button>
             <Button 
               variant="destructive"
               onClick={handleConfirmDelete}
+              disabled={isSaving}
             >
-              Delete User
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {isSaving ? "Deleting..." : "Delete User"}
             </Button>
           </DialogFooter>
         </DialogContent>

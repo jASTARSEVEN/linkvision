@@ -12,6 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
+interface Manager {
+  id: number;
+  username: string;
+  full_name: string | null;
+  email: string;
+}
+
 interface Tenant {
   id: number;
   name: string;
@@ -19,7 +26,7 @@ interface Tenant {
   status: "active" | "suspended";
   user_count: number;
   stream_count: number;
-  globalManagers?: Array<{ id: string; name: string; email: string }>;
+  globalManagers?: Manager[];
 }
 
 export default function TenantManagement() {
@@ -57,7 +64,19 @@ export default function TenantManagement() {
     try {
       setIsLoading(true);
       const data = await api.getTenants();
-      setTenants(data);
+      // Load managers for each tenant
+      const tenantsWithManagers = await Promise.all(
+        data.map(async (tenant) => {
+          try {
+            const managers = await api.getTenantManagers(tenant.id);
+            return { ...tenant, globalManagers: managers };
+          } catch (error) {
+            // If error loading managers, just return tenant without managers
+            return { ...tenant, globalManagers: [] };
+          }
+        })
+      );
+      setTenants(tenantsWithManagers);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -69,32 +88,24 @@ export default function TenantManagement() {
     }
   };
 
-  const handleAssignManager = (tenantId: number) => {
-    setTenants(prevTenants =>
-      prevTenants.map(tenant => {
-        if (tenant.id === tenantId) {
-          return {
-            ...tenant,
-            globalManagers: [...(tenant.globalManagers || [])]
-          };
-        }
-        return tenant;
-      })
-    );
-  };
-
-  const handleRemoveManager = (tenantId: number, userId: string) => {
-    setTenants(prevTenants =>
-      prevTenants.map(tenant => {
-        if (tenant.id === tenantId) {
-          return {
-            ...tenant,
-            globalManagers: (tenant.globalManagers || []).filter(m => m.id !== userId)
-          };
-        }
-        return tenant;
-      })
-    );
+  const loadTenantManagers = async (tenantId: number) => {
+    try {
+      const managers = await api.getTenantManagers(tenantId);
+      setTenants(prevTenants =>
+        prevTenants.map(tenant => {
+          if (tenant.id === tenantId) {
+            return { ...tenant, globalManagers: managers };
+          }
+          return tenant;
+        })
+      );
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load managers",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleAddTenant = async () => {
@@ -392,10 +403,10 @@ export default function TenantManagement() {
                   <CollapsibleContent>
                     <div className="border-t p-4 bg-muted/30">
                       <GlobalManagerAssignment
+                        tenantId={tenant.id}
                         tenantName={tenant.name}
                         assignedManagers={tenant.globalManagers}
-                        onAssign={() => handleAssignManager(tenant.id)}
-                        onRemove={(userId) => handleRemoveManager(tenant.id, userId)}
+                        onManagersUpdated={() => loadTenantManagers(tenant.id)}
                       />
                     </div>
                   </CollapsibleContent>

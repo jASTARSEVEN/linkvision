@@ -16,25 +16,25 @@ interface Manager {
 }
 
 interface GlobalManagerAssignmentProps {
+  tenantId: number;
   tenantName: string;
-  assignedManagers?: Array<{ id: string; name: string; email: string }>;
-  onAssign?: (userId: number) => void;
-  onRemove?: (userId: string) => void;
+  assignedManagers?: Manager[];
+  onManagersUpdated?: () => void;
 }
 
 export default function GlobalManagerAssignment({
+  tenantId,
   tenantName,
   assignedManagers = [],
-  onAssign,
-  onRemove,
+  onManagersUpdated,
 }: GlobalManagerAssignmentProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [availableUsers, setAvailableUsers] = useState<Manager[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isAssigning, setIsAssigning] = useState(false);
   const { toast } = useToast();
 
-  // const [role, setRole] = useState("tenant_admin");
   // Load available managers when dialog opens
   useEffect(() => {
     if (open) {
@@ -61,16 +61,55 @@ export default function GlobalManagerAssignment({
 
   const filteredUsers = availableUsers.filter(
     (user) =>
-      !assignedManagers.some((m) => m.id === user.id.toString()) &&
+      !assignedManagers.some((m) => m.id === user.id) &&
       ((user.full_name && user.full_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
         user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
         user.username.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  const handleAssign = (userId: number) => {
-    onAssign?.(userId);
-    setSearchQuery("");
-    setOpen(false);
+  const handleAssign = async (userId: number) => {
+    try {
+      setIsAssigning(true);
+      await api.assignUserToTenant(userId, tenantId);
+      
+      toast({
+        title: "Success",
+        description: "Manager assigned successfully",
+      });
+      
+      // Close dialog and notify parent to reload
+      setSearchQuery("");
+      setOpen(false);
+      onManagersUpdated?.();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to assign manager",
+        variant: "destructive",
+      });
+    } finally {
+      setIsAssigning(false);
+    }
+  };
+
+  const handleRemove = async (userId: number) => {
+    try {
+      await api.unassignUserFromTenant(userId);
+      
+      toast({
+        title: "Success",
+        description: "Manager unassigned successfully",
+      });
+      
+      // Notify parent to reload
+      onManagersUpdated?.();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to unassign manager",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -123,7 +162,7 @@ export default function GlobalManagerAssignment({
                       <div
                         key={user.id}
                         className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent cursor-pointer"
-                        onClick={() => handleAssign(user.id)}
+                        onClick={() => !isAssigning && handleAssign(user.id)}
                       >
                         <div className="flex items-center gap-3">
                           <Avatar className="w-8 h-8">
@@ -134,8 +173,8 @@ export default function GlobalManagerAssignment({
                             <p className="text-xs text-muted-foreground">{user.email}</p>
                           </div>
                         </div>
-                        <Button size="sm" variant="ghost">
-                          Assign
+                        <Button size="sm" variant="ghost" disabled={isAssigning}>
+                          {isAssigning ? <Loader2 className="w-4 h-4 animate-spin" /> : "Assign"}
                         </Button>
                       </div>
                     );
@@ -151,29 +190,36 @@ export default function GlobalManagerAssignment({
         {assignedManagers.length === 0 ? (
           <p className="text-sm text-muted-foreground">No global managers assigned</p>
         ) : (
-          assignedManagers.map((manager) => (
-            <div
-              key={manager.id}
-              className="flex items-center justify-between p-3 rounded-lg border bg-muted/50"
-            >
-              <div className="flex items-center gap-3">
-                <Avatar className="w-8 h-8">
-                  <AvatarFallback>{manager.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-medium text-sm">{manager.name}</p>
-                  <p className="text-xs text-muted-foreground">{manager.email}</p>
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => onRemove?.(manager.id)}
+          assignedManagers.map((manager) => {
+            const displayName = manager.full_name || manager.username;
+            const initials = manager.full_name 
+              ? manager.full_name.substring(0, 2).toUpperCase()
+              : manager.username.substring(0, 2).toUpperCase();
+            
+            return (
+              <div
+                key={manager.id}
+                className="flex items-center justify-between p-3 rounded-lg border bg-muted/50"
               >
-                <X className="w-4 h-4" />
-              </Button>
-            </div>
-          ))
+                <div className="flex items-center gap-3">
+                  <Avatar className="w-8 h-8">
+                    <AvatarFallback>{initials}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-medium text-sm">{displayName}</p>
+                    <p className="text-xs text-muted-foreground">{manager.email}</p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => handleRemove(manager.id)}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            );
+          })
         )}
       </div>
     </div>

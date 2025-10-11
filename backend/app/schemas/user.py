@@ -19,6 +19,7 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     """User creation schema"""
     password: str = Field(..., min_length=8)
+    role: Optional[UserRole] = None
     tenant_id: Optional[int] = None
 
 

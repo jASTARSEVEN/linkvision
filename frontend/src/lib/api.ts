@@ -323,6 +323,53 @@ class ApiService {
   }
 
   /**
+   * Create a new user (admin only)
+   * @param userData - User data
+   */
+  async createUser(userData: {
+    email: string;
+    username: string;
+    full_name?: string;
+    password: string;
+    role?: string;
+    tenant_id?: number;
+  }): Promise<UserResponse> {
+    return this.fetch('/users', {
+      method: 'POST',
+      body: JSON.stringify(userData),
+    }, true);
+  }
+
+  /**
+   * Update a user (admin only)
+   * @param userId - User ID
+   * @param userData - Updated user data
+   */
+  async updateUser(userId: number, userData: {
+    email?: string;
+    username?: string;
+    full_name?: string;
+    password?: string;
+    role?: string;
+    is_active?: boolean;
+  }): Promise<UserResponse> {
+    return this.fetch(`/users/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify(userData),
+    }, true);
+  }
+
+  /**
+   * Delete a user (admin only)
+   * @param userId - User ID
+   */
+  async deleteUser(userId: number): Promise<void> {
+    return this.fetch(`/users/${userId}`, {
+      method: 'DELETE',
+    }, true);
+  }
+
+  /**
    * Get all users (admin only)
    * @param skip - Number of records to skip
    * @param limit - Maximum number of records to return
@@ -353,7 +400,37 @@ class ApiService {
     }, true);
   }
 
+  /**
+   * Assign a user to a tenant as a manager (admin only)
+   * @param userId - User ID to assign
+   * @param tenantId - Tenant ID to assign to
+   */
+  async assignUserToTenant(userId: number, tenantId: number): Promise<UserResponse> {
+    return this.fetch(`/users/${userId}/assign-tenant/${tenantId}`, {
+      method: 'PUT',
+    }, true);
+  }
 
+  /**
+   * Unassign a user from their tenant (admin only)
+   * @param userId - User ID to unassign
+   */
+  async unassignUserFromTenant(userId: number): Promise<UserResponse> {
+    return this.fetch(`/users/${userId}/unassign-tenant`, {
+      method: 'DELETE',
+    }, true);
+  }
+
+  /**
+   * Get all managers assigned to a tenant (admin only)
+   * @param tenantId - Tenant ID
+   */
+  async getTenantManagers(tenantId: number): Promise<UserResponse[]> {
+    return this.fetch(`/tenants/${tenantId}/managers`, {
+      method: 'GET',
+    }, true);
+  }
+ 
   /**
    * Upload a video file
    * @param file - The video file to upload

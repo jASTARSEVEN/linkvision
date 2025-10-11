@@ -35,6 +35,7 @@ class UserService:
             username=user_data.username,
             full_name=user_data.full_name,
             hashed_password=hashed_password,
+            role=user_data.role if user_data.role else UserRole.USER,
             tenant_id=user_data.tenant_id
         )
         
@@ -60,7 +61,7 @@ class UserService:
         query = db.query(User)
         
         if role is not None:
-            query = query.filter(User.role == role)
+            query = query.filter(User.role.in_(role))
         
         return query.offset(skip).limit(limit).all()
     

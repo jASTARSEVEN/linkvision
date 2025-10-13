@@ -1,6 +1,7 @@
 """
 User API routes
 """
+from re import A
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -9,6 +10,7 @@ import logging
 from app.database import get_db
 from app.schemas.user import UserResponse, UserUpdate, UserCreate
 from app.services.user import UserService
+from app.services.assign_manager import AssignManagerService
 from app.dependencies import get_current_user, require_admin
 from app.models.user import User
 
@@ -350,15 +352,26 @@ def delete_user(
     """
     Delete user by ID (admin only)
     """
-    user = UserService.get_user_by_id(db, user_id)
+    user = UserService.get_user_by_id(db, user_id) 
+     
     
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
-        )
+        ) 
+    else:
+        assign_user_to_tenant = AssignManagerService.get_assignments_by_manager(db, user.id)
+        if not assign_user_to_tenant:
+            UserService.delete_user(db, user)
+        else:
+            raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The global manager was assigned in tenant.\n If you delete this user, please remove assign from tenant."
+        )  
+
     
-    UserService.delete_user(db, user)
+    # UserService.delete_user(db, user)
     return None
 
 

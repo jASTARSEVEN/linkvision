@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Building2, Plus, Search, Edit, Trash2, ExternalLink, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { Building2, Plus, Search, Edit, Trash2, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import GlobalManagerAssignment from "./GlobalManagerAssignment";

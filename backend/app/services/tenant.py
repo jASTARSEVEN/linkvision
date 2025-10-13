@@ -75,9 +75,10 @@ class TenantService:
             Tenant.settings,
             Tenant.created_at,
             Tenant.updated_at,
-            func.count(Tenant.id).label("user_count"),
-            func.count(Stream.id).label("stream_count")
+            func.count(func.distinct(User.id)).label("user_count"),
+            func.count(func.distinct(Stream.id)).label("stream_count")
         ).outerjoin(User, Tenant.id == User.tenant_id)\
+        .outerjoin(Stream, Tenant.id == Stream.tenant_id)\
         .group_by(Tenant.id)\
         .order_by(Tenant.id)\
         .all()
@@ -128,4 +129,31 @@ class TenantService:
         stream_count = db.query(Stream).filter(Stream.tenant_id == tenant.id).count()
         
         return user_count, stream_count
+
+    @staticmethod
+    def get_tenants_with_counts_for_manager(db: Session, manager_id: int):
+        """Return tenants with user and stream counts for a specific manager"""
+        from app.models.assign_manager import AssignManager
+        
+        return db.query(
+            Tenant.id,
+            Tenant.name,
+            Tenant.slug,
+            Tenant.description,
+            Tenant.is_active,
+            Tenant.max_users,
+            Tenant.max_streams,
+            Tenant.max_concurrent_streams,
+            Tenant.settings,
+            Tenant.created_at,
+            Tenant.updated_at,
+            func.count(func.distinct(User.id)).label("user_count"),
+            func.count(func.distinct(Stream.id)).label("stream_count")
+        ).join(AssignManager, Tenant.id == AssignManager.tenant_id)\
+        .filter(AssignManager.global_manager_id == manager_id)\
+        .outerjoin(User, Tenant.id == User.tenant_id)\
+        .outerjoin(Stream, Tenant.id == Stream.tenant_id)\
+        .group_by(Tenant.id)\
+        .order_by(Tenant.id)\
+        .all()
 

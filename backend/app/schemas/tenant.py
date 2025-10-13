@@ -112,3 +112,21 @@ class TenantResponse(BaseModel):
             stream_count=stream_count
         )
 
+    @classmethod
+    def from_tenant_individual(cls, id, name, subdomain, description, status, max_users, max_streams, max_concurrent_streams, settings, created_at, updated_at, user_count: int = 0, stream_count: int = 0):
+        """Create response from tenant model"""
+        return cls(
+            id=id,
+            name=name,
+            subdomain=subdomain,
+            description=description,
+            status="active" if status else "suspended",
+            max_users=max_users,
+            max_streams=max_streams,
+            max_concurrent_streams=max_concurrent_streams,
+            settings=settings,
+            created_at=created_at,
+            updated_at=updated_at,
+            user_count=user_count,
+            stream_count=stream_count
+        )

@@ -49,11 +49,22 @@ def list_tenants(
     """
     List all tenants (super admin only)
     """
-    tenants = TenantService.get_tenants(db, skip=skip, limit=limit)
+    tenants = TenantService.get_tenants_with_user_counts(db)
     return [
-        TenantResponse.from_tenant(
-            tenant, 
-            *TenantService.get_tenant_counts(db, tenant)
+        TenantResponse.from_tenant_individual(
+            tenant.id,
+            tenant.name,
+            tenant.slug,
+            tenant.description,
+            tenant.is_active,
+            tenant.max_users,
+            tenant.max_streams,
+            tenant.max_concurrent_streams,
+            tenant.settings,
+            tenant.created_at,
+            tenant.updated_at,
+            tenant.user_count,
+            tenant.stream_count
         ) 
         for tenant in tenants
     ]
@@ -232,12 +243,23 @@ def get_my_tenants(
     current_user: User = Depends(require_super_admin)
 ): 
     print("##################Current_user_tenants", current_user.id);
-    tenants = AssignManagerService.get_tenants_for_manager(db, current_user.id)
+    tenants = TenantService.get_tenants_with_counts_for_manager(db, current_user.id)
 
     return [
-        TenantResponse.from_tenant(
-            tenant,
-            *TenantService.get_tenant_counts(db, tenant)
+        TenantResponse.from_tenant_individual(
+            tenant.id,
+            tenant.name,
+            tenant.slug,
+            tenant.description,
+            tenant.is_active,
+            tenant.max_users,
+            tenant.max_streams,
+            tenant.max_concurrent_streams,
+            tenant.settings,
+            tenant.created_at,
+            tenant.updated_at,
+            tenant.user_count,
+            tenant.stream_count
         )
         for tenant in tenants
     ]

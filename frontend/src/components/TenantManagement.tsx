@@ -65,18 +65,18 @@ export default function TenantManagement() {
       setIsLoading(true);
       const data = await api.getTenants();
       // Load managers for each tenant
-      const tenantsWithManagers = await Promise.all(
-        data.map(async (tenant) => {
-          try {
-            const managers = await api.getTenantManagers(tenant.id);
-            return { ...tenant, globalManagers: managers };
-          } catch (error) {
-            // If error loading managers, just return tenant without managers
-            return { ...tenant, globalManagers: [] };
-          }
-        })
-      );
-      setTenants(tenantsWithManagers);
+      // const tenantsWithManagers = await Promise.all(
+      //   data.map(async (tenant) => {
+      //     try {
+      //       const managers = await api.getTenantManagers(tenant.id);
+      //       return { ...tenant, globalManagers: managers };
+      //     } catch (error) {
+      //       // If error loading managers, just return tenant without managers
+      //       return { ...tenant, globalManagers: [] };
+      //     }
+      //   })
+      // );
+      setTenants(data);
     } catch (error: any) {
       toast({
         title: "Error",

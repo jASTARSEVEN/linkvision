@@ -118,7 +118,10 @@ def delete_tenant(
     """
     Delete tenant (super admin only)
     """
+
+    
     tenant = TenantService.get_tenant_by_id(db, tenant_id)
+    tenant_assingManagers = AssignManagerService.get_assignments_by_tenant(db, tenant_id)
     
     if not tenant:
         raise HTTPException(
@@ -126,7 +129,7 @@ def delete_tenant(
             detail="Tenant not found"
         )
     
-    TenantService.delete_tenant(db, tenant)
+    TenantService.delete_tenant(db, tenant, tenant_assingManagers)
     return None
 
 

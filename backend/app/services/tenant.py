@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models.tenant import Tenant
 from app.schemas.tenant import TenantCreate, TenantUpdate
+from app.models.assign_manager import AssignManager
 
 
 class TenantService:
@@ -85,9 +86,11 @@ class TenantService:
         return tenant
     
     @staticmethod
-    def delete_tenant(db: Session, tenant: Tenant) -> None:
-        """Delete a tenant"""
+    def delete_tenant(db: Session, tenant: Tenant, assignManagers: List[AssignManager]) -> None:
+        """Delete a tenant""" 
         db.delete(tenant)
+        for assignManager in assignManagers:
+            db.delete(assignManager) 
         db.commit()
     
     @staticmethod

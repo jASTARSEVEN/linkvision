@@ -3,10 +3,13 @@ Tenant service for multi-tenancy
 """
 from typing import List, Optional
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 
 from app.models.tenant import Tenant
 from app.schemas.tenant import TenantCreate, TenantUpdate
 from app.models.assign_manager import AssignManager
+from app.models.user import User 
+from app.models.stream import Stream
 
 
 class TenantService:
@@ -57,6 +60,28 @@ class TenantService:
         """Get all tenants with pagination"""
         return db.query(Tenant).offset(skip).limit(limit).all()
     
+    @staticmethod
+    def get_tenants_with_user_counts(db: Session):
+        """Return tenants with user counts"""
+        return db.query(
+            Tenant.id,
+            Tenant.name,
+            Tenant.slug,
+            Tenant.description,
+            Tenant.is_active,
+            Tenant.max_users,
+            Tenant.max_streams,
+            Tenant.max_concurrent_streams,
+            Tenant.settings,
+            Tenant.created_at,
+            Tenant.updated_at,
+            func.count(Tenant.id).label("user_count"),
+            func.count(Stream.id).label("stream_count")
+        ).outerjoin(User, Tenant.id == User.tenant_id)\
+        .group_by(Tenant.id)\
+        .order_by(Tenant.id)\
+        .all()
+
     @staticmethod
     def update_tenant(db: Session, tenant: Tenant, tenant_data: TenantUpdate) -> Tenant:
         """Update a tenant"""

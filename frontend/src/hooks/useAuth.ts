@@ -25,11 +25,30 @@ export function useAuth() {
 
     // Listen for storage events (cross-tab sync)
     window.addEventListener('storage', checkAuth);
-    
+
+    // Listen for auth error events from API service
+    const handleAuthError = (event: CustomEvent) => {
+      console.warn('🔒 Auth error detected:', event.detail);
+      forceLogout();
+    };
+
+    window.addEventListener('auth:error', handleAuthError as EventListener);
+
     return () => {
       window.removeEventListener('storage', checkAuth);
+      window.removeEventListener('auth:error', handleAuthError as EventListener);
     };
   }, []);
+
+  /**
+   * Force logout - clears auth state and redirects to login
+   */
+  const forceLogout = () => {
+    AuthManager.clearAuth();
+    setUser(null);
+    setIsAuthenticated(false);
+    setLocation('/login');
+  };
 
   /**
    * Logout user
@@ -93,6 +112,7 @@ export function useAuth() {
     isSuperAdmin,
     hasRole,
     logout,
+    forceLogout,
     refreshUser,
     getAccessToken,
   };

@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
     
     # CORS
-    allowed_origins: Union[List[str], str] = ["http://localhost:5173", "http://localhost:3000"]
+    allowed_origins: Union[List[str], str] = ["*"]
     
     @field_validator('allowed_origins', mode='before')
     @classmethod

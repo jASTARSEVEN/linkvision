@@ -2,6 +2,7 @@
  * API service for backend communication
  */
 
+import { AuthManager } from './auth';
 
 // const API_BASE_URL = import.meta.env.VITE_API_URL || `http://${window.location.host}:8000/api/v1`;
 const API_BASE_URL = import.meta.env.VITE_API_URL || `http://localhost:8000/api/v1`;
@@ -62,6 +63,27 @@ class ApiService {
   }
 
   /**
+   * Handle authentication errors by clearing auth data and dispatching logout event
+   */
+  private handleAuthError(): void {
+    // Clear all auth data
+    AuthManager.clearAuth();
+
+    // Dispatch custom event that React components can listen to
+    const authErrorEvent = new CustomEvent('auth:error', {
+      detail: { reason: 'unauthorized' }
+    });
+    window.dispatchEvent(authErrorEvent);
+
+    // Fallback redirect after a short delay if React doesn't handle the event
+    setTimeout(() => {
+      if (window.location.pathname !== '/') {
+        window.location.href = '/';
+      }
+    }, 100);
+  }
+
+  /**
    * Generic fetch wrapper with error handling and automatic token injection
    */
   private async fetch<T>(
@@ -70,7 +92,7 @@ class ApiService {
     useAuth: boolean = false
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
-    
+
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(options.headers as Record<string, string>),
@@ -83,7 +105,7 @@ class ApiService {
         headers['Authorization'] = `Bearer ${token}`;
       }
     }
-    
+
     const config: RequestInit = {
       ...options,
       headers,
@@ -98,7 +120,7 @@ class ApiService {
           console.error('❌ No access token found in localStorage!');
         }
       }
-      
+
       // Log request details for debugging
       console.log('📤 Request config:', {
         url,
@@ -107,29 +129,35 @@ class ApiService {
         headers: Object.keys(headers),
         hasBody: !!config.body
       });
-      
+
       const response = await fetch(url, config);
       console.log(`📥 Response status: ${response.status} ${response.statusText}`);
-      
+
       if (!response.ok) {
         let errorMessage = 'An error occurred';
         let errorDetails: any = null;
-        
+
         try {
           const error: ApiError = await response.json();
           errorDetails = error;
-          errorMessage = typeof error.detail === 'string' 
-            ? error.detail 
+          errorMessage = typeof error.detail === 'string'
+            ? error.detail
             : error.detail[0]?.msg || 'An error occurred';
         } catch (e) {
           errorMessage = `HTTP ${response.status}: ${response.statusText}`;
         }
-        
+
         console.error(`❌ API Error (${response.status}):`, errorMessage);
         if (errorDetails) {
           console.error('Error details:', errorDetails);
         }
-        
+
+        // Handle 401 Unauthorized errors - redirect to login
+        if (response.status === 401) {
+          console.warn('🔒 401 Unauthorized - redirecting to login');
+          this.handleAuthError();
+        }
+
         throw new Error(errorMessage);
       }
 

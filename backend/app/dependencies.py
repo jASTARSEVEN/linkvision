@@ -24,14 +24,11 @@ def get_current_user(
     """
     Get current authenticated user from token
     """
-    try:
-        print("@@@@@@@################@", credentials.credentials )
+    try: 
         token = credentials.credentials
         logger.info(f"🔐 Validating token: {token[:20]}...")
         
         token_data = AuthService.verify_token(token)
-
-        print("#############__toakendata", token_data);
         
         if token_data is None or token_data.user_id is None:
             logger.error("❌ Token validation failed: invalid token data")

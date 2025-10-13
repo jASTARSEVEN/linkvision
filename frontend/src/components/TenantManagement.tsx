@@ -361,13 +361,13 @@ export default function TenantManagement() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <Button
+                      {/* <Button
                         size="icon"
                         variant="ghost"
                         onClick={() => console.log("View tenant", tenant.id)}
                       >
                         <ExternalLink className="w-4 h-4" />
-                      </Button>
+                      </Button> */}
                       <Button
                         size="icon"
                         variant="ghost"

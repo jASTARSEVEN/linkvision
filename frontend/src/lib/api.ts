@@ -576,8 +576,8 @@ class ApiService {
   /**
    * Get all input streams for current user/tenant
    */
-  async getInputStreams(): Promise<any[]> {
-    return this.fetch('/input-streams', {
+  async getStreams(): Promise<any[]> {
+    return this.fetch('/streams', {
       method: 'GET',
     }, true);
   }

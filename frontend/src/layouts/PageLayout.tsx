@@ -55,6 +55,7 @@ export default function PageLayout({ children }: PageLayoutProps) {
     if (userRole === "super_admin") {
       return [
         { title: "Tenants", path: "/admin/tenants", icon: Building2 },
+        { title: "Streams", path: "/admin/streams", icon: Video },
         { title: "Users", path: "/admin/users", icon: Users },
       ];
     } else if (userRole === "tenant_admin") {

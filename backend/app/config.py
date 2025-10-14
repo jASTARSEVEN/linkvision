@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_file: str = "./logs/app.log"
     
+    CLOUDFLARE_ACCOUNT_ID: str = "6b4c63392e4ac7d41ed7c119590f9023"
+    CLOUDFLARE_API_TOKEN: str = "b8FUKYg1P_kyGdUHO2a_G1Lsyq-Az24721ijNkhK"  
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"

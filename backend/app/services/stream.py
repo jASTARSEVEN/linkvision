@@ -29,17 +29,10 @@ class StreamService:
     
     @staticmethod
     def create_stream(
-        db: Session,
-        user: User,
+        db: Session, 
         stream_data: StreamCreate
     ) -> Stream:
-        """Create a new stream"""
-        # Check user's stream limit
-        user_streams = db.query(Stream).filter(Stream.owner_id == user.id).count()
-
-        if user_streams >= settings.max_streams_per_user:
-            raise ValueError(f"User has reached maximum number of streams ({settings.max_streams_per_user})")
-
+        """Create a new stream""" 
         # Get Input Stream URL and Stream Key using Cloudflare API 
         ACCOUNT_ID = settings.CLOUDFLARE_ACCOUNT_ID
         API_TOKEN = settings.CLOUDFLARE_API_TOKEN
@@ -48,44 +41,16 @@ class StreamService:
         data = {"meta": {"name": stream_data.name}, "recording": {"mode": "automatic"}}
         res = requests.post(url, headers=headers, json=data)
         result = res.json()["result"]
-        
-        # get Output Stream URL using Cloudflare API
-        url = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/stream/live_inputs/{result["uid"]}/videos"
-        headers = {"Authorization": f"Bearer {API_TOKEN}", "Content-Type": "application/json"} 
-        res_output = requests.get(url, headers=headers)
-        result_output = res_output.json()["result"]
 
-        # print("@result_output#", f"{result_output}")
-        # thumbnail_url = result_output["thumbnail"]
-        # output_url_hls = result_output["preview"]["playback"]["hls"]
-        # output_url_dash = result_output["preview"]["playback"]["dash"]
-
-        # rtmp_input_url = result["rtmps"]["url"]
-        # rtmp_stream_key=result["rtmps"]["streamKey"]
-        # srt_input_url = result["srt"]["url"]
-        # srt_stream_key=result["srt"]["streamId"] 
-        if stream_data.input_protocol.lower()=="rtmp":
-            input_url = result["rtmps"]["url"]
-            stream_key=result["rtmps"]["streamKey"]
-        else: 
-            input_url = result["srt"]["url"]
-            stream_key=result["srt"]["streamId"] 
-
-             
+        print("@result#", result["webRTC"]["url"])    
         # Create stream
         stream = Stream(
             name=stream_data.name,
-            input_uid=result["uid"],
-            input_protocol=stream_data.input_protocol,
-            input_url=input_url,
-            output_protocol=stream_data.output_protocol,
-            output_url="xxx",
-            stream_key=stream_key,
-            audio_enabled=stream_data.audio_enabled,
-            encryption=stream_data.encryption,
+            input_uid=result["uid"], 
+            input_url=result["webRTC"]["url"], 
+            output_url=result["webRTCPlayback"]["url"],  
+            tenant_id=stream_data.tenant_id,
             status=0,  # 0 = online
-            owner_id=user.id,
-            tenant_id=user.tenant_id
         )
  
         db.add(stream)
@@ -183,9 +148,9 @@ class StreamService:
         db.commit()
     
     @staticmethod
-    def get_user_streams(db: Session, user_id: int) -> List[Stream]:
-        """Get all streams for a user"""
-        return db.query(Stream).filter(Stream.owner_id == user_id).all()
+    def get_user_streams(db: Session, user: User) -> List[Stream]:
+        """Get all streams for a user's tenant"""
+        return db.query(Stream).filter(Stream.tenant_id == user.tenant_id).all()
     
     @staticmethod
     def get_live_streams(db: Session, limit: int = 50) -> List[Stream]:

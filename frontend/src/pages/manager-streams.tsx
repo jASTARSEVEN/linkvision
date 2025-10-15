@@ -8,53 +8,53 @@ import {
   Trash2,
   Radio,
   Users,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Loader2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
+// import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+// import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api"; 
 
 // Stream Interface
 interface Stream {
   id: number;
   name: string;
-  input_protocol: "SRT" | "RTMP";
   input_url: string;
-  stream_key?: string;
-  output_protocol: "HLS" | "DASH" | "WebRTC" | "RTMP" | "SRT";
   output_url: string;
   status: number; // Backend uses integer status codes
   tenant_id?: number;
-  encryption?: boolean;
-  audio_enabled: boolean;
   created_at?: string;
   updated_at?: string;
-  owner_id?: number; // Add this field from backend response
+}
+
+interface TenantOption {
+  id: number;
+  name: string;
 }
 
 // Helper function to generate thumbnail URLs from stream URLs
-const generateThumbnailUrl = (streamUrl: string, protocol: string): string => {
+const generateThumbnailUrl = (streamUrl: string): string => {
   // For HLS streams, try to get a thumbnail from the stream
-  if (protocol === "HLS" && streamUrl.includes('.m3u8')) {
+  if (streamUrl.includes('.m3u8')) {
     // For now, we'll use a placeholder service that can generate thumbnails
     return `https://via.placeholder.com/150x100/4F46E5/FFFFFF?text=${encodeURIComponent('Live Stream')}`;
   }
 
   // For RTMP streams, use a generic stream thumbnail
-  if (protocol === "RTMP") {
+  if (streamUrl.startsWith('rtmp://')) {
     return `https://via.placeholder.com/150x100/10B981/FFFFFF?text=${encodeURIComponent('RTMP Stream')}`;
   }
 
   // For SRT streams, use a generic stream thumbnail
-  if (protocol === "SRT") {
+  if (streamUrl.startsWith('srt://')) {
     return `https://via.placeholder.com/150x100/F59E0B/FFFFFF?text=${encodeURIComponent('SRT Stream')}`;
   }
 
   // For WebRTC streams, use a generic stream thumbnail
-  if (protocol === "WebRTC") {
+  if (streamUrl.includes('webRTC')) {
     return `https://via.placeholder.com/150x100/8B5CF6/FFFFFF?text=${encodeURIComponent('WebRTC Stream')}`;
   }
 
@@ -72,7 +72,8 @@ const StreamThumbnail: React.FC<ThumbnailProps> = ({ stream, className = "" }) =
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
 
-  const thumbnailUrl = generateThumbnailUrl(stream.output_url, stream.output_protocol);
+  const thumbnailUrl = generateThumbnailUrl(stream.output_url);
+  console.log("@thumbnailUrl#", stream.output_url);
 
   const handleImageLoad = () => {
     setImageLoading(false);
@@ -84,7 +85,7 @@ const StreamThumbnail: React.FC<ThumbnailProps> = ({ stream, className = "" }) =
   };
 
   return (
-    <div className={`relative w-full h-24 bg-gray-100 rounded-md overflow-hidden ${className}`} style={{width: "30%"}}>
+    <div className={`relative w-full h-24 bg-gray-100 rounded-md overflow-hidden ${className}`} style={{width: "60%", height: "15rem"}}>
       {imageLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
@@ -127,14 +128,12 @@ export default function GlobalManagerStreams() {
   const [editingInput, setEditingInput] = useState<Stream | null>(null);
   const [inputForm, setInputForm] = useState<Partial<Stream>>({
     name: "",
-    input_protocol: "RTMP",
-    output_protocol: "HLS",
-    input_url: "xxx",
-    output_url: "xxx",
-    stream_key: "xxx",
-    encryption: false,
-    audio_enabled: true,
+    input_url: "",
+    output_url: "",
   });
+  const [tenants, setTenants] = useState<TenantOption[]>([]);
+  const [isLoadingTenants, setIsLoadingTenants] = useState<boolean>(false);
+  const [isSavingInput, setIsSavingInput] = useState<boolean>(false);
 
   // Delete confirmation dialog state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -170,18 +169,35 @@ export default function GlobalManagerStreams() {
     } else {
       setEditingInput(null);
       setInputForm({
-        name: "",
-        input_protocol: "RTMP",
-        output_protocol: "HLS",
-        input_url:"",
-        output_url:"",
-        stream_key:"",
-        encryption: false,
-        audio_enabled: true,
+        name: "", 
+        input_url: "",
+        output_url: "",
       });
     }
     setIsInputDialogOpen(true);
   };
+
+  useEffect(() => {
+    const loadTenants = async () => {
+      try {
+        setIsLoadingTenants(true);
+        const data = await api.getMyTenants();
+        const opts = (data || []).map((t: any) => ({ id: t.id, name: t.name }));
+        setTenants(opts);
+        // default tenant on create if not set
+        if (!editingInput && opts.length > 0) {
+          setInputForm((prev) => ({ ...prev, tenant_id: prev?.tenant_id ?? opts[0].id }));
+        }
+      } catch (e) {
+        // no toast here to avoid double noise; dialog still usable
+      } finally {
+        setIsLoadingTenants(false);
+      }
+    };
+    if (isInputDialogOpen) {
+      loadTenants();
+    }
+  }, [isInputDialogOpen, editingInput]);
 
   const handleSaveInput = async () => {
     if (!inputForm.name) {
@@ -193,18 +209,15 @@ export default function GlobalManagerStreams() {
       return;
     }
 
+    setIsSavingInput(true);
     try {
       if (editingInput) {
         // Update existing input
         await api.updateStream(editingInput.id, {
-          name: inputForm.name,
-          input_protocol: inputForm.input_protocol,
-          output_protocol: inputForm.output_protocol,
+          name: inputForm.name, 
           input_url: inputForm.input_url,
-          output_url: inputForm.output_url,
-          stream_key: inputForm.stream_key,
-          encryption: inputForm.encryption,
-          audio_enabled: inputForm.audio_enabled,
+          output_url: inputForm.output_url, 
+          tenant_id: inputForm.tenant_id,
         });
         toast({
           title: "Input Updated",
@@ -213,14 +226,10 @@ export default function GlobalManagerStreams() {
       } else {
         // Create new input
         await api.createStream({
-          name: inputForm.name,
-          input_protocol: inputForm.input_protocol,
-          output_protocol: inputForm.output_protocol,
+          name: inputForm.name, 
           input_url: inputForm.input_url + "xxx",
-          output_url: inputForm.output_url + "xxx",
-          stream_key: inputForm.stream_key + `${Math.floor(Math.random() * 100)}`,
-          encryption: inputForm.encryption,
-          audio_enabled: inputForm.audio_enabled,
+          output_url: inputForm.output_url + "xxx", 
+          tenant_id: inputForm.tenant_id,
         });
         toast({
           title: "Input Created",
@@ -235,6 +244,8 @@ export default function GlobalManagerStreams() {
         description: error.message || "Failed to save input stream",
         variant: "destructive",
       });
+    } finally {
+      setIsSavingInput(false);
     }
   };
 
@@ -300,18 +311,19 @@ export default function GlobalManagerStreams() {
         </Button>
       </div>
 
+
+      <h3 className="text-lg font-semibold mb-4">Stream Sources</h3>
       {/* Main Grid Layout - Two Components Side by Side */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Column - Input Management */}
         <div className="space-y-3">
-          <h3 className="text-lg font-semibold mb-4">Stream Sources</h3>
           {isLoadingInputs ? (
-            <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
+            <div className="text-center py-8 text-muted-foreground">
               <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
               <p>Loading input streams...</p>
             </div>
           ) : inputs.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
+            <div className="text-center py-8 text-muted-foreground">
               <Radio className="w-12 h-12 mx-auto mb-4 opacity-20" />
               <p>No stream sources configured</p>
               <Button onClick={() => handleOpenInputDialog()} variant="outline" className="mt-4" size="sm">
@@ -321,44 +333,20 @@ export default function GlobalManagerStreams() {
             </div>
           ) : (
             inputs.filter((_, index) => index % 2 === 0).map((input) => (
-              <div key={input.id} className="border rounded-lg p-4 space-y-3" style={{ backgroundColor: "white"}}>
+              <div key={input.id} className="border rounded-lg p-4 space-y-3">
                 {/* Thumbnail Preview */}
 
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <h4 className="font-semibold">{input.name}</h4>
-                    <div className="text-sm text-muted-foreground mt-1">
-                      <div>Input: {input.input_protocol} - {input.input_url}</div>
-                      <div>Output: {input.output_protocol} - {input.output_url}</div>
-                    </div>
+                    <h4 className="font-semibold text-2xl p-8">{input.name}</h4> 
                   </div>
-                <StreamThumbnail stream={input}/>
+                  <StreamThumbnail stream={input}/>
                   <div className="flex gap-1 ml-4">
                     <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
                       <Edit className="w-4 h-4" />
                     </Button>
                     <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
                       <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {input.encryption && <Badge variant="outline">🔒 Encrypted</Badge>}
-                  {input.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
-                </div>
-
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <div className="flex items-center gap-4">
-                    {/* <span>Status: {input.status === 1 ? 'Active' : 'Inactive'}</span> */}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
-                      Test
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
-                      <Users className="w-3 h-3 mr-1" />
-                      Assign
                     </Button>
                   </div>
                 </div>
@@ -369,28 +357,23 @@ export default function GlobalManagerStreams() {
 
         {/* Right Column - Input Management */}
         <div className="space-y-3">
-          <h3 className="text-lg font-semibold mb-4" style={{color: "white"}}> *</h3>
           {isLoadingInputs ? (
-            <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
+            <div className="text-center py-8 text-muted-foreground">
               <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
               <p>Loading input streams...</p>
             </div>
           ) : inputs.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
+            <div className="text-center py-8 text-muted-foreground">
               <p className="text-sm">Streams will appear here when you have more than one</p>
             </div>
           ) : (
             inputs.filter((_, index) => index % 2 === 1).map((input) => (
-              <div key={input.id} className="border rounded-lg p-4 space-y-3" style={{ backgroundColor: "white"}}>
+              <div key={input.id} className="border rounded-lg p-4 space-y-3">
                 {/* Thumbnail Preview */}
 
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <h4 className="font-semibold">{input.name}</h4>
-                    <div className="text-sm text-muted-foreground mt-1">
-                      <div>Input: {input.input_protocol} - {input.input_url}</div>
-                      <div>Output: {input.output_protocol} - {input.output_url}</div>
-                    </div>
+                    <h4 className="font-semibold text-2xl p-8">{input.name}</h4> 
                   </div>
                   <StreamThumbnail stream={input} />
                   <div className="flex gap-1 ml-4">
@@ -401,27 +384,7 @@ export default function GlobalManagerStreams() {
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {input.encryption && <Badge variant="outline">🔒 Encrypted</Badge>}
-                  {input.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
-                </div>
-
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <div className="flex items-center gap-4">
-                    {/* <span>Status: {input.status === 1 ? 'Active' : 'Inactive'}</span> */}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
-                      Test
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
-                      <Users className="w-3 h-3 mr-1" />
-                      Assign
-                    </Button>
-                  </div>
-                </div>
+                </div> 
               </div>
             ))
           )}
@@ -440,52 +403,36 @@ export default function GlobalManagerStreams() {
 
           <div className="flex w-full gap-6">
             <div className="grid gap-4 py-4 flex-1">
-              <div className="grid gap-2">
-                <Label htmlFor="input-name">
-                  Name <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="input-name"
-                  placeholder="e.g., Main Camera Feed"
-                  value={inputForm.name}
-                  onChange={(e) => setInputForm({ ...inputForm, name: e.target.value })}
-                />
-              </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="input-protocol">Input Protocol</Label>
-                  <Select
-                    value={inputForm.input_protocol}
-                    onValueChange={(value: any) => setInputForm({ ...inputForm, input_protocol: value })}
-                  >
-                    <SelectTrigger id="input-protocol">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="RTMP">RTMP</SelectItem>
-                      <SelectItem value="SRT">SRT</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="input-name">
+                    Name <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="input-name"
+                    placeholder="e.g., Main Camera Feed"
+                    value={inputForm.name}
+                    onChange={(e) => setInputForm({ ...inputForm, name: e.target.value })}
+                  />
                 </div>
                 <div className="grid gap-2">
-                <Label htmlFor="output-protocol">Output Protocol</Label>
-                <Select
-                  value={inputForm.output_protocol}
-                  onValueChange={(value: any) => setInputForm({ ...inputForm, output_protocol: value })}
-                >
-                  <SelectTrigger id="output-protocol">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="HLS">HLS</SelectItem>
-                    <SelectItem value="DASH">DASH</SelectItem>
-                    <SelectItem value="WebRTC">WebRTC</SelectItem>
-                    <SelectItem value="RTMP">RTMP</SelectItem>
-                    <SelectItem value="SRT">SRT</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+                  <Label htmlFor="tenant-select">Tenant</Label>
+                  <Select
+                    value={inputForm.tenant_id ? String(inputForm.tenant_id) : undefined}
+                    onValueChange={(value: string) => setInputForm({ ...inputForm, tenant_id: Number(value) })}
+                  >
+                    <SelectTrigger id="tenant-select">
+                      <SelectValue placeholder={isLoadingTenants ? "Loading tenants..." : "Select tenant"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {tenants.map((t) => (
+                        <SelectItem key={t.id} value={String(t.id)}>
+                          {t.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div> 
               </div>
 
               <div className="grid gap-2">
@@ -494,7 +441,7 @@ export default function GlobalManagerStreams() {
                 </Label>
                 <Input
                   id="input-url"
-                  placeholder="e.g., rtmp://source.example.com"
+                  placeholder="e.g., https://customer-example.cloudflarestream.com/xxx/webRTC/publish"
                   readOnly
                   value={inputForm.input_url}
                   onChange={(e) => setInputForm({ ...inputForm, input_url: e.target.value })}
@@ -507,51 +454,21 @@ export default function GlobalManagerStreams() {
                 </Label>
                 <Input
                   id="output-url"
-                  placeholder="e.g., https://cdn.example.com/hls/stream.m3u8"
+                  placeholder="e.g., https://customer-example.cloudflarestream.com/xxx/webRTC/play"
                   readOnly
                   value={inputForm.output_url}
                   onChange={(e) => setInputForm({ ...inputForm, output_url: e.target.value })}
                 />
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="input-streamkey">Stream Key</Label>
-                <Input
-                  id="input-streamkey"
-                  placeholder="e.g., live_stream_key_123"
-                  value={inputForm.stream_key || ""}
-                  readOnly
-                  onChange={(e) => setInputForm({ ...inputForm, stream_key: e.target.value })}
-                />
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="input-encryption"
-                    checked={inputForm.encryption}
-                    onCheckedChange={(checked) => setInputForm({ ...inputForm, encryption: checked as boolean })}
-                  />
-                  <Label htmlFor="input-encryption">Enable Encryption</Label>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="input-audio"
-                    checked={inputForm.audio_enabled}
-                    onCheckedChange={(checked) => setInputForm({ ...inputForm, audio_enabled: checked as boolean })}
-                  />
-                  <Label htmlFor="input-audio">Enable Audio</Label>
-                </div>
-              </div>
+              </div> 
             </div>
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsInputDialogOpen(false)}>
+            <Button variant="outline" onClick={() => setIsInputDialogOpen(false)} disabled={isSavingInput}>
               Cancel
             </Button>
-            <Button onClick={handleSaveInput}>
+            <Button onClick={handleSaveInput} disabled={isSavingInput}>
+              {isSavingInput && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {editingInput ? "Update" : "Create"}
             </Button>
           </DialogFooter>

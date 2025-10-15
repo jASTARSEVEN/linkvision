@@ -46,7 +46,7 @@ class User(Base):
     
     # Relationships
     tenant = relationship("Tenant", back_populates="users")
-    streams = relationship("Stream", back_populates="owner", cascade="all, delete-orphan")
+    # Relationship to streams removed due to dropping owner_id from Stream
     input_streams = relationship("InputStream", back_populates="owner", cascade="all, delete-orphan")
     output_streams = relationship("OutputStream", back_populates="owner", cascade="all, delete-orphan")
     

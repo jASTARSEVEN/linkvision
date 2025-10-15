@@ -240,9 +240,8 @@ def remove_manager_from_tenant(
 @router.get("/my-tenants/ids", response_model=List[TenantResponse])
 def get_my_tenants(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_super_admin)
-): 
-    print("##################Current_user_tenants", current_user.id);
+    current_user: User = Depends(get_current_user)
+):  
     tenants = TenantService.get_tenants_with_counts_for_manager(db, current_user.id)
 
     return [

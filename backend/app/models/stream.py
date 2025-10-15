@@ -17,24 +17,18 @@ class Stream(Base):
     name = Column(String, nullable=False)
 
     # Input configuration
-    input_protocol = Column(String, nullable=False)
     input_url = Column(String, nullable=False)
 
     # Output configuration
-    output_protocol = Column(String, nullable=False)
     output_url = Column(String, nullable=False)
 
     # Stream identification
-    stream_key = Column(String, unique=True, index=True, nullable=False)
     input_uid = Column(String, unique=True, index=True, nullable=True)
 
     # Settings
-    audio_enabled = Column(Boolean, default=True, nullable=False)
-    encryption = Column(Boolean, default=False, nullable=False)
     status = Column(Integer, default=0, nullable=False)  # 0=offline, 1=starting, 2=live, 3=stopping, 4=error
 
-    # Owner and tenant
-    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    # Tenant
     tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True)
 
     # Timestamps
@@ -42,7 +36,6 @@ class Stream(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     # Relationships
-    owner = relationship("User", back_populates="streams")
     tenant = relationship("Tenant", back_populates="streams")
     sessions = relationship("StreamSession", back_populates="stream", cascade="all, delete-orphan")
 

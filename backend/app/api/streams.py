@@ -21,18 +21,16 @@ router = APIRouter(prefix="/streams", tags=["Streams"])
 
 @router.post("/", response_model=StreamResponse, status_code=status.HTTP_201_CREATED)
 def create_stream(
-    stream_data: StreamCreate,
-    current_user: User = Depends(get_current_user),
+    stream_data: StreamCreate, 
     db: Session = Depends(get_db)
 ):
     """
     Create a new stream
     """
     try:
-        stream = StreamService.create_stream(db, current_user, stream_data)
-
-        print("@stream#", stream.name)
+        stream = StreamService.create_stream(db, stream_data) 
         return stream
+
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -61,7 +59,7 @@ def get_my_streams(
     """
     Get current user's streams
     """
-    streams = StreamService.get_user_streams(db, current_user.id)
+    streams = StreamService.get_user_streams(db, current_user)
     return streams
 
 
@@ -87,8 +85,7 @@ def get_stream(stream_id: int, db: Session = Depends(get_db)):
 @router.put("/{stream_id}", response_model=StreamResponse)
 def update_stream(
     stream_id: int,
-    stream_data: StreamUpdate,
-    current_user: User = Depends(get_current_user),
+    stream_data: StreamUpdate, 
     db: Session = Depends(get_db)
 ):
     """
@@ -101,14 +98,7 @@ def update_stream(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Stream not found"
-        )
-    
-    # Check ownership
-    if stream.owner_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to update this stream"
-        )
+        ) 
     
     try:
         updated_stream = StreamService.update_stream(db, stream, stream_data)
@@ -137,12 +127,9 @@ def delete_stream(
             detail="Stream not found"
         )
     
-    # Check ownership
-    if stream.owner_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to delete this stream"
-        )
+    # Optional: authorization based on tenant
+    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized for this tenant")
     
     StreamService.delete_stream(db, stream)
     return None
@@ -157,7 +144,7 @@ def start_stream(
     """
     Start a stream
     """
-    stream = db.query(stream).filter(stream.id == stream_id).first()
+    stream = db.query(Stream).filter(Stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(
@@ -165,12 +152,9 @@ def start_stream(
             detail="Stream not found"
         )
     
-    # Check ownership
-    if stream.owner_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to start this stream"
-        )
+    # Optional: authorization based on tenant
+    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized for this tenant")
     
     try:
         session = StreamService.start_stream(db, stream)
@@ -191,7 +175,7 @@ def stop_stream(
     """
     Stop a stream
     """
-    stream = db.query(stream).filter(stream.id == stream_id).first()
+    stream = db.query(Stream).filter(Stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(
@@ -199,12 +183,9 @@ def stop_stream(
             detail="Stream not found"
         )
     
-    # Check ownership
-    if stream.owner_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to stop this stream"
-        )
+    # Optional: authorization based on tenant
+    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized for this tenant")
     
     try:
         StreamService.stop_stream(db, stream)
@@ -225,7 +206,7 @@ def get_stream_sessions(
     """
     Get stream sessions/history
     """
-    stream = db.query(stream).filter(stream.id == stream_id).first()
+    stream = db.query(Stream).filter(Stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(
@@ -233,12 +214,9 @@ def get_stream_sessions(
             detail="Stream not found"
         )
     
-    # Check ownership
-    if stream.owner_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorized to view this stream's sessions"
-        )
+    # Optional: authorization based on tenant
+    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized for this tenant")
     
     sessions = StreamService.get_stream_sessions(db, stream_id)
     return sessions

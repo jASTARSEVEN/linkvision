@@ -161,7 +161,7 @@ class StreamService:
     def get_live_streams(db: Session, limit: int = 50) -> List[Stream]:
         """Get all live streams"""
         return db.query(Stream).filter(
-            Stream.status == 2  # 2 = live
+            Stream.status == 0  # 0 = live
         ).limit(limit).all()
     
     @staticmethod

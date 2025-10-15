@@ -47,12 +47,16 @@ export default function GlobalManagerStreams() {
     name: "",
     input_protocol: "RTMP",
     output_protocol: "HLS",
-    input_url: "",
-    output_url: "",
-    stream_key: "",
+    input_url: "xxx",
+    output_url: "xxx",
+    stream_key: "xxx",
     encryption: false,
     audio_enabled: true,
   });
+
+  // Delete confirmation dialog state
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [inputToDelete, setInputToDelete] = useState<Stream | null>(null);
 
   // Data Loading Functions
   const loadStreams = useCallback(async () => {
@@ -130,9 +134,9 @@ export default function GlobalManagerStreams() {
           name: inputForm.name,
           input_protocol: inputForm.input_protocol,
           output_protocol: inputForm.output_protocol,
-          input_url: inputForm.input_url,
-          output_url: inputForm.output_url,
-          stream_key: inputForm.stream_key,
+          input_url: inputForm.input_url + "xxx",
+          output_url: inputForm.output_url + "xxx",
+          stream_key: inputForm.stream_key + `${Math.floor(Math.random() * 100)}`,
           encryption: inputForm.encryption,
           audio_enabled: inputForm.audio_enabled,
         });
@@ -152,14 +156,22 @@ export default function GlobalManagerStreams() {
     }
   };
 
-  const handleDeleteInput = async (inputId: number) => {
-    const input = inputs.find(i => i.id === inputId);
+  const handleDeleteInput = (input: Stream) => {
+    setInputToDelete(input);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!inputToDelete) return;
+
     try {
-      await api.deleteStream(inputId);
+      await api.deleteStream(inputToDelete.id);
       toast({
         title: "Input Deleted",
-        description: `${input?.name} has been removed`,
+        description: `${inputToDelete.name} has been removed`,
       });
+      setIsDeleteDialogOpen(false);
+      setInputToDelete(null);
       loadStreams();
     } catch (error: any) {
       toast({
@@ -168,6 +180,11 @@ export default function GlobalManagerStreams() {
         variant: "destructive",
       });
     }
+  };
+
+  const handleCancelDelete = () => {
+    setIsDeleteDialogOpen(false);
+    setInputToDelete(null);
   };
 
   const handleTestConnection = (inputId: number) => {
@@ -202,16 +219,16 @@ export default function GlobalManagerStreams() {
       </div>
 
       {/* Main Grid Layout - Two Components Side by Side */}
-      <div className="grid grid-cols-1   gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2  gap-6">
         {/* Input Management Component */}
-        <div className="space-y-3" style={{ backgroundColor: "white"}}>
+        <div className="space-y-3">
               {isLoadingInputs ? (
-                <div className="text-center py-8 text-muted-foreground">
+                <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
                   <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
                   <p>Loading input streams...</p>
                 </div>
               ) : inputs.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
+                <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
                   <Radio className="w-12 h-12 mx-auto mb-4 opacity-20" />
                   <p>No stream sources configured</p>
                   <Button onClick={() => handleOpenInputDialog()} variant="outline" className="mt-4" size="sm">
@@ -221,7 +238,7 @@ export default function GlobalManagerStreams() {
                 </div>
               ) : (
                 inputs.map((input) => (
-                  <div key={input.id} className="border rounded-lg p-4 space-y-3">
+                  <div key={input.id} className="border rounded-lg p-4 space-y-3" style={{ backgroundColor: "white"}}>
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <h4 className="font-semibold">{input.name}</h4>
@@ -232,7 +249,7 @@ export default function GlobalManagerStreams() {
                         <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
                           <Edit className="w-4 h-4" />
                         </Button>
-                        <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input.id)}>
+                        <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
@@ -266,90 +283,7 @@ export default function GlobalManagerStreams() {
                   </div>
                 ))
               )}
-            </div> 
-        {/* Output Management Component */}
-        {/* <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Share2 className="w-5 h-5" />
-                  Output Management
-                </CardTitle>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {outputs.length} output destination{outputs.length !== 1 ? "s" : ""}
-                </p>
-              </div>
-              <Button onClick={() => handleOpenOutputDialog()} size="sm">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Output
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {isLoadingOutputs ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Share2 className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
-                  <p>Loading output streams...</p>
-                </div>
-              ) : outputs.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Share2 className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                  <p>No output destinations configured</p>
-                  <Button onClick={() => handleOpenOutputDialog()} variant="outline" className="mt-4" size="sm">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add First Output
-                  </Button>
-                </div>
-              ) : (
-                outputs.map((output) => (
-                  <div key={output.id} className="border rounded-lg p-4 space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="font-semibold">{output.name}</h4>
-                        <p className="text-sm text-muted-foreground">{output.target_url}</p>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button size="icon" variant="ghost" onClick={() => handleOpenOutputDialog(output)}>
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button size="icon" variant="ghost" onClick={() => handleDeleteOutput(output.id)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    <div className="flex flex-wrap gap-2">
-                      <Badge variant="secondary">{output.protocol}</Badge>
-                      <StatusBadge status={output.status} />
-                      {output.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
-                    </div>
-
-                    <div className="flex items-center justify-between text-sm">
-                      <div className="text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <LinkIcon className="w-3 h-3" />
-                          Linked to: {getInputName(output.linked_input_id)}
-                        </span>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline" onClick={() => handlePreviewOutput(output.id)}>
-                          <Eye className="w-3 h-3 mr-1" />
-                          Preview
-                        </Button>
-                        <Button size="sm" variant="outline">
-                          <Share2 className="w-3 h-3 mr-1" />
-                          Share
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </CardContent>
-        </Card> */}
+            </div>  
       </div>
  
       {/* Input Form Dialog */}
@@ -361,7 +295,7 @@ export default function GlobalManagerStreams() {
               Configure the input and output stream source and connection settings
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="flex w-full gap-6">
             <div className="grid gap-4 py-4 flex-1">
               <div className="grid gap-2">
@@ -388,10 +322,10 @@ export default function GlobalManagerStreams() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="RTMP">RTMP</SelectItem>
-                      <SelectItem value="SRT">SRT</SelectItem> 
+                      <SelectItem value="SRT">SRT</SelectItem>
                     </SelectContent>
                   </Select>
-                </div> 
+                </div>
                 <div className="grid gap-2">
                 <Label htmlFor="output-protocol">Output Protocol</Label>
                 <Select
@@ -419,6 +353,7 @@ export default function GlobalManagerStreams() {
                 <Input
                   id="input-url"
                   placeholder="e.g., rtmp://source.example.com"
+                  readOnly
                   value={inputForm.input_url}
                   onChange={(e) => setInputForm({ ...inputForm, input_url: e.target.value })}
                 />
@@ -431,6 +366,7 @@ export default function GlobalManagerStreams() {
                 <Input
                   id="output-url"
                   placeholder="e.g., https://cdn.example.com/hls/stream.m3u8"
+                  readOnly
                   value={inputForm.output_url}
                   onChange={(e) => setInputForm({ ...inputForm, output_url: e.target.value })}
                 />
@@ -442,6 +378,7 @@ export default function GlobalManagerStreams() {
                   id="input-streamkey"
                   placeholder="e.g., live_stream_key_123"
                   value={inputForm.stream_key || ""}
+                  readOnly
                   onChange={(e) => setInputForm({ ...inputForm, stream_key: e.target.value })}
                 />
               </div>
@@ -465,7 +402,7 @@ export default function GlobalManagerStreams() {
                   <Label htmlFor="input-audio">Enable Audio</Label>
                 </div>
               </div>
-            </div> 
+            </div>
           </div>
 
           <DialogFooter>
@@ -473,7 +410,29 @@ export default function GlobalManagerStreams() {
               Cancel
             </Button>
             <Button onClick={handleSaveInput}>
-              {editingInput ? "Update" : "Create"} 
+              {editingInput ? "Update" : "Create"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete the stream source "{inputToDelete?.name}"?
+              This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCancelDelete}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleConfirmDelete}>
+              Delete
             </Button>
           </DialogFooter>
         </DialogContent>

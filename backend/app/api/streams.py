@@ -28,6 +28,7 @@ def create_stream(
     """
     Create a new stream
     """
+    print("@helllo#")
     try:
         stream = StreamService.create_stream(db, current_user, stream_data)
         return stream
@@ -47,8 +48,7 @@ def list_streams(
     """
     List public live streams
     """
-    streams = StreamService.get_live_streams(db, limit=limit)
-    # print("list_streams_###################$$$$$$$$$$$$$$")
+    streams = StreamService.get_live_streams(db, limit=limit) 
     return streams
 
 
@@ -93,7 +93,8 @@ def update_stream(
     """
     Update stream
     """
-    stream = db.query(stream).filter(stream.id == stream_id).first()
+    print("###_update_###")
+    stream = db.query(Stream).filter(Stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(
@@ -127,7 +128,7 @@ def delete_stream(
     """
     Delete stream
     """
-    stream = db.query(stream).filter(stream.id == stream_id).first()
+    stream = db.query(Stream).filter(Stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(

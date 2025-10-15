@@ -108,7 +108,7 @@ class ApiService {
 
     const config: RequestInit = {
       ...options,
-      headers,
+      headers: headers as HeadersInit,
     };
 
     try {
@@ -129,8 +129,8 @@ class ApiService {
         headers: Object.keys(headers),
         hasBody: !!config.body
       });
-
-      const response = await fetch(url, config);
+ 
+      const response: Response = await fetch(url, config) as Response;
       console.log(`📥 Response status: ${response.status} ${response.statusText}`);
 
       if (!response.ok) {
@@ -339,6 +339,25 @@ class ApiService {
   }
 
   /**
+   * Update stream
+   */
+  async updateStream(streamId: number, data: any): Promise<any> {
+    return this.fetch(`/streams/${streamId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }, true); // Use authentication
+  }
+
+  /**
+   * Delete stream
+   */
+  async deleteStream(streamId: number): Promise<void> {
+    return this.fetch(`/streams/${streamId}`, {
+      method: 'DELETE',
+    }, true); // Use authentication
+  }
+
+  /**
    * Get user's streams
    */
   async getMyStreams(): Promise<any[]> {
@@ -354,6 +373,15 @@ class ApiService {
     return this.fetch(`/streams?skip=${skip}&limit=${limit}`, {
       method: 'GET',
     }, false); // Public endpoint
+  }
+
+  /**
+   * Get stream by ID
+   */
+  async getStream(streamId: number): Promise<any> {
+    return this.fetch(`/streams/${streamId}`, {
+      method: 'GET',
+    }, false); // Public endpoint for now
   }
 
   /**
@@ -581,182 +609,8 @@ class ApiService {
       method: 'GET',
     }, true);
   }
+  
 
-  /**
-   * Get input stream by ID
-   */
-  async getInputStreamById(inputId: number): Promise<any> {
-    return this.fetch(`/input-streams/${inputId}`, {
-      method: 'GET',
-    }, true);
-  }
-
-  /**
-   * Create a new input stream
-   */
-  async createInputStream(data: {
-    name: string;
-    protocol: string;
-    url: string;
-    port: string;
-    stream_key?: string;
-    latency?: number;
-    encryption?: boolean;
-    audio_enabled?: boolean;
-  }): Promise<any> {
-    return this.fetch('/input-streams', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }, true);
-  }
-
-  /**
-   * Update an input stream
-   */
-  async updateInputStream(inputId: number, data: {
-    name?: string;
-    protocol?: string;
-    url?: string;
-    port?: string;
-    stream_key?: string;
-    latency?: number;
-    encryption?: boolean;
-    audio_enabled?: boolean;
-  }): Promise<any> {
-    return this.fetch(`/input-streams/${inputId}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    }, true);
-  }
-
-  /**
-   * Delete an input stream
-   */
-  async deleteInputStream(inputId: number): Promise<void> {
-    return this.fetch(`/input-streams/${inputId}`, {
-      method: 'DELETE',
-    }, true);
-  }
-
-  // ============================================================================
-  // OUTPUT STREAMS
-  // ============================================================================
-
-  /**
-   * Get all output streams for current user/tenant
-   */
-  async getOutputStreams(): Promise<any[]> {
-    return this.fetch('/output-streams', {
-      method: 'GET',
-    }, true);
-  }
-
-  /**
-   * Get output stream by ID
-   */
-  async getOutputStreamById(outputId: number): Promise<any> {
-    return this.fetch(`/output-streams/${outputId}`, {
-      method: 'GET',
-    }, true);
-  }
-
-  /**
-   * Create a new output stream
-   */
-  async createOutputStream(data: {
-    name: string;
-    protocol: string;
-    linked_input_id: number;
-    target_url: string;
-    audio_enabled?: boolean;
-  }): Promise<any> {
-    return this.fetch('/output-streams', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }, true);
-  }
-
-  /**
-   * Update an output stream
-   */
-  async updateOutputStream(outputId: number, data: {
-    name?: string;
-    protocol?: string;
-    linked_input_id?: number;
-    target_url?: string;
-    audio_enabled?: boolean;
-  }): Promise<any> {
-    return this.fetch(`/output-streams/${outputId}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    }, true);
-  }
-
-  /**
-   * Delete an output stream
-   */
-  async deleteOutputStream(outputId: number): Promise<void> {
-    return this.fetch(`/output-streams/${outputId}`, {
-      method: 'DELETE',
-    }, true);
-  }
-
-  /**
-   * Upload a video file
-   * @param file - The video file to upload
-   * @param onProgress - Optional callback for upload progress
-   */
-  async uploadVideo(file: File, onProgress?: (progress: number) => void): Promise<any> {
-    const url = `${this.baseUrl}/uploads/video`;
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const token = this.getAccessToken();
-    
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-
-      // Track upload progress
-      if (onProgress) {
-        xhr.upload.addEventListener('progress', (e) => {
-          if (e.lengthComputable) {
-            const progress = (e.loaded / e.total) * 100;
-            onProgress(progress);
-          }
-        });
-      }
-
-      xhr.addEventListener('load', () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            const response = JSON.parse(xhr.responseText);
-            resolve(response);
-          } catch (e) {
-            resolve(xhr.responseText);
-          }
-        } else {
-          try {
-            const error = JSON.parse(xhr.responseText);
-            reject(new Error(error.detail || `Upload failed with status ${xhr.status}`));
-          } catch (e) {
-            reject(new Error(`Upload failed with status ${xhr.status}`));
-          }
-        }
-      });
-
-      xhr.addEventListener('error', () => {
-        reject(new Error('Upload failed due to network error'));
-      });
-
-      xhr.open('POST', url);
-      
-      if (token) {
-        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      }
-
-      xhr.send(formData);
-    });
-  }
 }
 
 export const api = new ApiService(API_BASE_URL);

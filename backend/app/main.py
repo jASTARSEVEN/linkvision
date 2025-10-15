@@ -62,7 +62,7 @@ app = FastAPI(
     description="Multi-tenant video streaming platform API",
     docs_url="/docs" if settings.debug else None,
     redoc_url="/redoc" if settings.debug else None,
-    lifespan=lifespan
+    # lifespan=lifespan
 )
 
 # CORS middleware

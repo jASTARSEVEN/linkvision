@@ -20,17 +20,18 @@ import { api } from "@/lib/api";
 interface Stream {
   id: number;
   name: string;
-  inputProtocol: "SRT" | "RTMP";
-  inputUrl: string; 
-  streamKey?: string;
-  outputProtocol: "HLS" | "DASH" | "WebRTC" | "RTMP" | "SRT",
-  outputUrl: string,
-  status: "online" | "offline" | "error"; 
-  tenant_id?: number; 
+  input_protocol: "SRT" | "RTMP";
+  input_url: string;
+  stream_key?: string;
+  output_protocol: "HLS" | "DASH" | "WebRTC" | "RTMP" | "SRT";
+  output_url: string;
+  status: number; // Backend uses integer status codes
+  tenant_id?: number;
   encryption?: boolean;
   audio_enabled: boolean;
   created_at?: string;
   updated_at?: string;
+  owner_id?: number; // Add this field from backend response
 }  
 
 export default function GlobalManagerStreams() {
@@ -44,11 +45,11 @@ export default function GlobalManagerStreams() {
   const [editingInput, setEditingInput] = useState<Stream | null>(null);
   const [inputForm, setInputForm] = useState<Partial<Stream>>({
     name: "",
-    inputProtocol: "RTMP",
-    outputProtocol: "HLS",
-    inputUrl: "",
-    outputUrl: "", 
-    streamKey: "", 
+    input_protocol: "RTMP",
+    output_protocol: "HLS",
+    input_url: "",
+    output_url: "",
+    stream_key: "",
     encryption: false,
     audio_enabled: true,
   });
@@ -84,11 +85,11 @@ export default function GlobalManagerStreams() {
       setEditingInput(null);
       setInputForm({
         name: "",
-        inputProtocol: "RTMP",
-        outputProtocol: "HLS",   
-        inputUrl:"",
-        outputUrl:"",
-        streamKey:"",
+        input_protocol: "RTMP",
+        output_protocol: "HLS",
+        input_url:"",
+        output_url:"",
+        stream_key:"",
         encryption: false,
         audio_enabled: true,
       });
@@ -111,11 +112,11 @@ export default function GlobalManagerStreams() {
         // Update existing input
         await api.updateStream(editingInput.id, {
           name: inputForm.name,
-          inputProtocol: inputForm.inputProtocol,
-          outputProtocol: inputForm.outputProtocol,
-          inputUrl: inputForm.inputUrl,
-          outputUrl: inputForm.outputUrl, 
-          streamKey: inputForm.streamKey, 
+          input_protocol: inputForm.input_protocol,
+          output_protocol: inputForm.output_protocol,
+          input_url: inputForm.input_url,
+          output_url: inputForm.output_url,
+          stream_key: inputForm.stream_key,
           encryption: inputForm.encryption,
           audio_enabled: inputForm.audio_enabled,
         });
@@ -127,11 +128,11 @@ export default function GlobalManagerStreams() {
         // Create new input
         await api.createStream({
           name: inputForm.name,
-          inputProtocol: inputForm.inputProtocol,
-          outputProtocol: inputForm.outputProtocol,
-          inputUrl: inputForm.inputUrl,
-          outputUrl: inputForm.outputUrl, 
-          streamKey: inputForm.streamKey, 
+          input_protocol: inputForm.input_protocol,
+          output_protocol: inputForm.output_protocol,
+          input_url: inputForm.input_url,
+          output_url: inputForm.output_url,
+          stream_key: inputForm.stream_key,
           encryption: inputForm.encryption,
           audio_enabled: inputForm.audio_enabled,
         });
@@ -224,8 +225,8 @@ export default function GlobalManagerStreams() {
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <h4 className="font-semibold">{input.name}</h4>
-                        <span className="text-sm text-muted-foreground" style={{ marginRight: "10rem" }}>Input Url: {input.url}:{input.port}</span>
-                        <span className="text-sm text-muted-foreground">Output Url: {input.url}:{input.port}</span>
+                        <span className="text-sm text-muted-foreground" style={{ marginRight: "10rem" }}>Input URL: {input.input_url}</span>
+                        <span className="text-sm text-muted-foreground">Output URL: {input.output_url}</span>
                       </div>
                       <div className="flex gap-1">
                         <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
@@ -238,8 +239,8 @@ export default function GlobalManagerStreams() {
                     </div>
                     
                     <div className="flex flex-wrap gap-2">
-                      <Badge variant="secondary">{input.protocol}</Badge> 
-                      <Badge variant="secondary">{"HLS"}</Badge>
+                      <Badge variant="secondary">{input.input_protocol}</Badge>
+                      <Badge variant="secondary">{input.output_protocol}</Badge>
                       {input.encryption && <Badge variant="outline">🔒 Encrypted</Badge>}
                       {input.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
                     </div>
@@ -256,7 +257,7 @@ export default function GlobalManagerStreams() {
                         <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
                           Test
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleOpenAssignmentDialog(input)}>
+                        <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
                           <Users className="w-3 h-3 mr-1" />
                           Assign
                         </Button>
@@ -379,8 +380,8 @@ export default function GlobalManagerStreams() {
                 <div className="grid gap-2">
                   <Label htmlFor="input-protocol">Input Protocol</Label>
                   <Select
-                    value={inputForm.inputProtocol}
-                    onValueChange={(value: any) => setInputForm({ ...inputForm, inputProtocol: value })}
+                    value={inputForm.input_protocol}
+                    onValueChange={(value: any) => setInputForm({ ...inputForm, input_protocol: value })}
                   >
                     <SelectTrigger id="input-protocol">
                       <SelectValue />
@@ -394,8 +395,8 @@ export default function GlobalManagerStreams() {
                 <div className="grid gap-2">
                 <Label htmlFor="output-protocol">Output Protocol</Label>
                 <Select
-                  value={inputForm.outputProtocol}
-                  onValueChange={(value: any) => setInputForm({ ...inputForm, outputProtocol: value })}
+                  value={inputForm.output_protocol}
+                  onValueChange={(value: any) => setInputForm({ ...inputForm, output_protocol: value })}
                 >
                   <SelectTrigger id="output-protocol">
                     <SelectValue />
@@ -418,8 +419,8 @@ export default function GlobalManagerStreams() {
                 <Input
                   id="input-url"
                   placeholder="e.g., rtmp://source.example.com"
-                  value={inputForm.inputUrl}
-                  onChange={(e) => setInputForm({ ...inputForm, inputUrl: e.target.value })}
+                  value={inputForm.input_url}
+                  onChange={(e) => setInputForm({ ...inputForm, input_url: e.target.value })}
                 />
               </div>
 
@@ -430,8 +431,8 @@ export default function GlobalManagerStreams() {
                 <Input
                   id="output-url"
                   placeholder="e.g., https://cdn.example.com/hls/stream.m3u8"
-                  value={inputForm.outputUrl}
-                  onChange={(e) => setInputForm({ ...inputForm, outputUrl: e.target.value })}
+                  value={inputForm.output_url}
+                  onChange={(e) => setInputForm({ ...inputForm, output_url: e.target.value })}
                 />
               </div>
 
@@ -440,8 +441,8 @@ export default function GlobalManagerStreams() {
                 <Input
                   id="input-streamkey"
                   placeholder="e.g., live_stream_key_123"
-                  value={inputForm.streamKey || ""}
-                  onChange={(e) => setInputForm({ ...inputForm, streamKey: e.target.value })}
+                  value={inputForm.stream_key || ""}
+                  onChange={(e) => setInputForm({ ...inputForm, stream_key: e.target.value })}
                 />
               </div>
 

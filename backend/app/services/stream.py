@@ -7,11 +7,11 @@ from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session
 
-from app.models.stream import Stream, StreamStatus, StreamQuality, StreamSession
+from app.models.stream import Stream, StreamSession
 from app.models.user import User
 from app.schemas.stream import StreamCreate, StreamUpdate
 from app.config import settings
-
+ 
 
 class StreamService:
     """Service for managing video streams"""
@@ -35,32 +35,33 @@ class StreamService:
         """Create a new stream"""
         # Check user's stream limit
         user_streams = db.query(Stream).filter(Stream.owner_id == user.id).count()
-        
+
         if user_streams >= settings.max_streams_per_user:
             raise ValueError(f"User has reached maximum number of streams ({settings.max_streams_per_user})")
-        
+
         # Generate stream key and URL
         stream_key = StreamService.generate_stream_key()
         stream_url = f"{settings.rtmp_server_url}/live/{stream_key}"
-        
+
         # Create stream
         stream = Stream(
-            title=stream_data.title,
-            description=stream_data.description,
-            stream_key=stream_key,
-            stream_url=stream_url,
+            name=stream_data.name,
+            input_protocol=stream_data.input_protocol,
+            input_url=stream_data.input_url,
+            output_protocol=stream_data.output_protocol,
+            output_url=stream_data.output_url,
+            stream_key=stream_data.stream_key,
+            audio_enabled=stream_data.audio_enabled,
+            encryption=stream_data.encryption,
+            status=0,  # 0 = offline
             owner_id=user.id,
-            tenant_id=user.tenant_id,
-            is_public=stream_data.is_public,
-            quality=stream_data.quality,
-            max_viewers=stream_data.max_viewers,
-            settings=stream_data.settings
+            tenant_id=user.tenant_id
         )
-        
+
         db.add(stream)
         db.commit()
         db.refresh(stream)
-        
+
         return stream
     
     @staticmethod
@@ -89,11 +90,11 @@ class StreamService:
     @staticmethod
     def start_stream(db: Session, stream: Stream) -> StreamSession:
         """Start a streaming session"""
-        if stream.status == StreamStatus.LIVE:
+        if stream.status == 2:  # 2 = live
             raise ValueError("Stream is already live")
         
         # Update stream status
-        stream.status = StreamStatus.STARTING
+        stream.status = 1  # 1 = starting
         stream.last_live_at = datetime.utcnow()
         
         # Create session
@@ -107,7 +108,7 @@ class StreamService:
         db.commit()
         
         # Update to live
-        stream.status = StreamStatus.LIVE
+        stream.status = 2  # 2 = live
         db.commit()
         
         db.refresh(session)
@@ -116,45 +117,39 @@ class StreamService:
     @staticmethod
     def stop_stream(db: Session, stream: Stream) -> None:
         """Stop a streaming session"""
-        if stream.status != StreamStatus.LIVE:
+        if stream.status != 2:  # 2 = live
             raise ValueError("Stream is not live")
-        
+
         # Update stream status
-        stream.status = StreamStatus.STOPPING
-        stream.current_viewers = 0
-        
+        stream.status = 3  # 3 = stopping
+
         # End active session
         active_session = db.query(StreamSession).filter(
             StreamSession.stream_id == stream.id,
             StreamSession.ended_at.is_(None)
         ).first()
-        
+
         if active_session:
             active_session.ended_at = datetime.utcnow()
             active_session.duration = (
                 active_session.ended_at - active_session.started_at
             ).total_seconds()
-            
-            # Update total duration
-            stream.total_duration += active_session.duration
-        
-        stream.status = StreamStatus.OFFLINE
+
+        stream.status = 0  # 0 = offline
         db.commit()
     
     @staticmethod
     def update_viewer_count(db: Session, stream: Stream, count: int) -> None:
         """Update current viewer count"""
-        stream.current_viewers = count
-        
-        # Update session peak viewers
+        # Update session peak viewers (current_viewers field removed from unified model)
         active_session = db.query(StreamSession).filter(
             StreamSession.stream_id == stream.id,
             StreamSession.ended_at.is_(None)
         ).first()
-        
+
         if active_session and count > active_session.peak_viewers:
             active_session.peak_viewers = count
-        
+
         db.commit()
     
     @staticmethod
@@ -166,8 +161,7 @@ class StreamService:
     def get_live_streams(db: Session, limit: int = 50) -> List[Stream]:
         """Get all live streams"""
         return db.query(Stream).filter(
-            Stream.status == StreamStatus.LIVE,
-            Stream.is_public == True
+            Stream.status == 2  # 2 = live
         ).limit(limit).all()
     
     @staticmethod

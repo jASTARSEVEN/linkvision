@@ -13,7 +13,7 @@ from app.schemas.stream import (
 from app.services.stream import StreamService
 from app.dependencies import get_current_user
 from app.models.user import User
-from app.models.stream import Stream, StreamStatus
+from app.models.stream import Stream
 
 
 router = APIRouter(prefix="/streams", tags=["Streams"])
@@ -48,6 +48,7 @@ def list_streams(
     List public live streams
     """
     streams = StreamService.get_live_streams(db, limit=limit)
+    # print("list_streams_###################$$$$$$$$$$$$$$")
     return streams
 
 
@@ -69,20 +70,16 @@ def get_stream(stream_id: int, db: Session = Depends(get_db)):
     Get stream by ID
     """
     stream = db.query(Stream).filter(Stream.id == stream_id).first()
-    
+
     if not stream:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Stream not found"
         )
-    
-    # Check if stream is public or user is owner
-    if not stream.is_public:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Stream is private"
-        )
-    
+
+    # For now, all streams are accessible (removed is_public field from unified model)
+    # TODO: Implement proper visibility controls if needed
+
     return stream
 
 
@@ -96,7 +93,7 @@ def update_stream(
     """
     Update stream
     """
-    stream = db.query(Stream).filter(Stream.id == stream_id).first()
+    stream = db.query(stream).filter(stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(
@@ -130,7 +127,7 @@ def delete_stream(
     """
     Delete stream
     """
-    stream = db.query(Stream).filter(Stream.id == stream_id).first()
+    stream = db.query(stream).filter(stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(
@@ -158,7 +155,7 @@ def start_stream(
     """
     Start a stream
     """
-    stream = db.query(Stream).filter(Stream.id == stream_id).first()
+    stream = db.query(stream).filter(stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(
@@ -192,7 +189,7 @@ def stop_stream(
     """
     Stop a stream
     """
-    stream = db.query(Stream).filter(Stream.id == stream_id).first()
+    stream = db.query(stream).filter(stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(
@@ -226,7 +223,7 @@ def get_stream_sessions(
     """
     Get stream sessions/history
     """
-    stream = db.query(Stream).filter(Stream.id == stream_id).first()
+    stream = db.query(stream).filter(stream.id == stream_id).first()
     
     if not stream:
         raise HTTPException(

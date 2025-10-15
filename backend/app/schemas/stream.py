@@ -2,54 +2,50 @@
 Stream schemas for API validation
 """
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, Dict, Any
+from typing import Optional
 from datetime import datetime
-from app.models.stream import StreamStatus, StreamQuality
 
 
 class StreamBase(BaseModel):
     """Base stream schema"""
-    title: str = Field(..., min_length=1, max_length=200)
-    description: Optional[str] = None
-    is_public: bool = True
+    name: str = Field(..., min_length=1, max_length=200)
+    input_protocol: str = Field(..., min_length=1, max_length=50)
+    input_url: str = Field(..., min_length=1, max_length=500)
+    output_protocol: str = Field(..., min_length=1, max_length=50)
+    output_url: str = Field(..., min_length=1, max_length=500)
+    stream_key: str = Field(..., min_length=1, max_length=100)
+    audio_enabled: bool = True
+    encryption: bool = False
 
 
 class StreamCreate(StreamBase):
     """Stream creation schema"""
-    quality: StreamQuality = StreamQuality.MEDIUM
-    max_viewers: int = Field(default=1000, ge=1)
-    settings: Dict[str, Any] = Field(default_factory=dict)
+    pass
 
 
 class StreamUpdate(BaseModel):
     """Stream update schema"""
-    title: Optional[str] = Field(None, min_length=1, max_length=200)
-    description: Optional[str] = None
-    is_public: Optional[bool] = None
-    quality: Optional[StreamQuality] = None
-    max_viewers: Optional[int] = Field(None, ge=1)
-    settings: Optional[Dict[str, Any]] = None
+    name: Optional[str] = Field(None, min_length=1, max_length=200)
+    input_protocol: Optional[str] = Field(None, min_length=1, max_length=50)
+    input_url: Optional[str] = Field(None, min_length=1, max_length=500)
+    output_protocol: Optional[str] = Field(None, min_length=1, max_length=50)
+    output_url: Optional[str] = Field(None, min_length=1, max_length=500)
+    stream_key: Optional[str] = Field(None, min_length=1, max_length=100)
+    audio_enabled: Optional[bool] = None
+    encryption: Optional[bool] = None
+    status: Optional[int] = None
 
 
 class StreamResponse(StreamBase):
     """Stream response schema"""
     model_config = ConfigDict(from_attributes=True)
-    
+
     id: int
-    stream_key: str
-    stream_url: Optional[str] = None
+    status: int
     owner_id: int
     tenant_id: Optional[int] = None
-    status: StreamStatus
-    quality: StreamQuality
-    max_viewers: int
-    current_viewers: int
-    thumbnail_url: Optional[str] = None
-    total_views: int
-    total_duration: float
     created_at: datetime
     updated_at: Optional[datetime] = None
-    last_live_at: Optional[datetime] = None
 
 
 class StreamSessionResponse(BaseModel):

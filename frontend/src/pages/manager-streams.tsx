@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react"; 
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -6,14 +6,15 @@ import {
   Plus,
   Edit,
   Trash2,
-  Radio,  
-  Users
+  Radio,
+  Users,
+  Image as ImageIcon
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox"; 
+import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api"; 
 
 // Stream Interface
@@ -32,7 +33,88 @@ interface Stream {
   created_at?: string;
   updated_at?: string;
   owner_id?: number; // Add this field from backend response
-}  
+}
+
+// Helper function to generate thumbnail URLs from stream URLs
+const generateThumbnailUrl = (streamUrl: string, protocol: string): string => {
+  // For HLS streams, try to get a thumbnail from the stream
+  if (protocol === "HLS" && streamUrl.includes('.m3u8')) {
+    // For now, we'll use a placeholder service that can generate thumbnails
+    return `https://via.placeholder.com/150x100/4F46E5/FFFFFF?text=${encodeURIComponent('Live Stream')}`;
+  }
+
+  // For RTMP streams, use a generic stream thumbnail
+  if (protocol === "RTMP") {
+    return `https://via.placeholder.com/150x100/10B981/FFFFFF?text=${encodeURIComponent('RTMP Stream')}`;
+  }
+
+  // For SRT streams, use a generic stream thumbnail
+  if (protocol === "SRT") {
+    return `https://via.placeholder.com/150x100/F59E0B/FFFFFF?text=${encodeURIComponent('SRT Stream')}`;
+  }
+
+  // For WebRTC streams, use a generic stream thumbnail
+  if (protocol === "WebRTC") {
+    return `https://via.placeholder.com/150x100/8B5CF6/FFFFFF?text=${encodeURIComponent('WebRTC Stream')}`;
+  }
+
+  // Default fallback
+  return `https://via.placeholder.com/150x100/6B7280/FFFFFF?text=${encodeURIComponent('Stream')}`;
+};
+
+// Thumbnail component with error handling
+interface ThumbnailProps {
+  stream: Stream;
+  className?: string;
+}
+
+const StreamThumbnail: React.FC<ThumbnailProps> = ({ stream, className = "" }) => {
+  const [imageError, setImageError] = useState(false);
+  const [imageLoading, setImageLoading] = useState(true);
+
+  const thumbnailUrl = generateThumbnailUrl(stream.output_url, stream.output_protocol);
+
+  const handleImageLoad = () => {
+    setImageLoading(false);
+  };
+
+  const handleImageError = () => {
+    setImageError(true);
+    setImageLoading(false);
+  };
+
+  return (
+    <div className={`relative w-full h-24 bg-gray-100 rounded-md overflow-hidden ${className}`} style={{width: "30%"}}>
+      {imageLoading && (
+        <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+        </div>
+      )}
+
+      {!imageError ? (
+        <img
+          src={thumbnailUrl}
+          alt={`${stream.name} thumbnail`}
+          className="w-full h-full object-cover"
+          onLoad={handleImageLoad}
+          onError={handleImageError}
+        />
+      ) : (
+        <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100 text-gray-400">
+          <ImageIcon className="w-8 h-8 mb-1" />
+          <span className="text-xs text-center px-2">No Preview</span>
+        </div>
+      )}
+
+      {/* Status indicator overlay */}
+      <div className="absolute top-2 right-2">
+        <div className={`w-3 h-3 rounded-full ${
+          stream.status === 1 ? 'bg-green-500' : 'bg-red-500'
+        }`}></div>
+      </div>
+    </div>
+  );
+};  
 
 export default function GlobalManagerStreams() {
   const { toast } = useToast();
@@ -219,71 +301,131 @@ export default function GlobalManagerStreams() {
       </div>
 
       {/* Main Grid Layout - Two Components Side by Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-2  gap-6">
-        {/* Input Management Component */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left Column - Input Management */}
         <div className="space-y-3">
-              {isLoadingInputs ? (
-                <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
-                  <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
-                  <p>Loading input streams...</p>
-                </div>
-              ) : inputs.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
-                  <Radio className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                  <p>No stream sources configured</p>
-                  <Button onClick={() => handleOpenInputDialog()} variant="outline" className="mt-4" size="sm">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add First Stream
-                  </Button>
-                </div>
-              ) : (
-                inputs.map((input) => (
-                  <div key={input.id} className="border rounded-lg p-4 space-y-3" style={{ backgroundColor: "white"}}>
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="font-semibold">{input.name}</h4>
-                        <span className="text-sm text-muted-foreground" style={{ marginRight: "10rem" }}>Input URL: {input.input_url}</span>
-                        <span className="text-sm text-muted-foreground">Output URL: {input.output_url}</span>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    <div className="flex flex-wrap gap-2">
-                      <Badge variant="secondary">{input.input_protocol}</Badge>
-                      <Badge variant="secondary">{input.output_protocol}</Badge>
-                      {input.encryption && <Badge variant="outline">🔒 Encrypted</Badge>}
-                      {input.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
-                    </div>
+          <h3 className="text-lg font-semibold mb-4">Stream Sources</h3>
+          {isLoadingInputs ? (
+            <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
+              <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
+              <p>Loading input streams...</p>
+            </div>
+          ) : inputs.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
+              <Radio className="w-12 h-12 mx-auto mb-4 opacity-20" />
+              <p>No stream sources configured</p>
+              <Button onClick={() => handleOpenInputDialog()} variant="outline" className="mt-4" size="sm">
+                <Plus className="w-4 h-4 mr-2" />
+                Add First Stream
+              </Button>
+            </div>
+          ) : (
+            inputs.filter((_, index) => index % 2 === 0).map((input) => (
+              <div key={input.id} className="border rounded-lg p-4 space-y-3" style={{ backgroundColor: "white"}}>
+                {/* Thumbnail Preview */}
 
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <div className="flex items-center gap-4">
-                        {/* <span>Owner ID: {input.owner_id}</span>
-                        <span className="flex items-center gap-1">
-                          <LinkIcon className="w-3 h-3" />
-                          {input.linked_outputs || 0} output{input.linked_outputs !== 1 ? "s" : ""}
-                        </span> */}
-                      </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
-                          Test
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
-                          <Users className="w-3 h-3 mr-1" />
-                          Assign
-                        </Button>
-                      </div>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <h4 className="font-semibold">{input.name}</h4>
+                    <div className="text-sm text-muted-foreground mt-1">
+                      <div>Input: {input.input_protocol} - {input.input_url}</div>
+                      <div>Output: {input.output_protocol} - {input.output_url}</div>
                     </div>
                   </div>
-                ))
-              )}
-            </div>  
+                <StreamThumbnail stream={input}/>
+                  <div className="flex gap-1 ml-4">
+                    <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {input.encryption && <Badge variant="outline">🔒 Encrypted</Badge>}
+                  {input.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
+                </div>
+
+                <div className="flex items-center justify-between text-sm text-muted-foreground">
+                  <div className="flex items-center gap-4">
+                    {/* <span>Status: {input.status === 1 ? 'Active' : 'Inactive'}</span> */}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
+                      Test
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
+                      <Users className="w-3 h-3 mr-1" />
+                      Assign
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Right Column - Input Management */}
+        <div className="space-y-3">
+          <h3 className="text-lg font-semibold mb-4" style={{color: "white"}}> *</h3>
+          {isLoadingInputs ? (
+            <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
+              <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
+              <p>Loading input streams...</p>
+            </div>
+          ) : inputs.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground" style={{ backgroundColor: "white"}}>
+              <p className="text-sm">Streams will appear here when you have more than one</p>
+            </div>
+          ) : (
+            inputs.filter((_, index) => index % 2 === 1).map((input) => (
+              <div key={input.id} className="border rounded-lg p-4 space-y-3" style={{ backgroundColor: "white"}}>
+                {/* Thumbnail Preview */}
+
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <h4 className="font-semibold">{input.name}</h4>
+                    <div className="text-sm text-muted-foreground mt-1">
+                      <div>Input: {input.input_protocol} - {input.input_url}</div>
+                      <div>Output: {input.output_protocol} - {input.output_url}</div>
+                    </div>
+                  </div>
+                  <StreamThumbnail stream={input} />
+                  <div className="flex gap-1 ml-4">
+                    <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {input.encryption && <Badge variant="outline">🔒 Encrypted</Badge>}
+                  {input.audio_enabled && <Badge variant="outline">🔊 Audio</Badge>}
+                </div>
+
+                <div className="flex items-center justify-between text-sm text-muted-foreground">
+                  <div className="flex items-center gap-4">
+                    {/* <span>Status: {input.status === 1 ? 'Active' : 'Inactive'}</span> */}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
+                      Test
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => handleTestConnection(input.id)}>
+                      <Users className="w-3 h-3 mr-1" />
+                      Assign
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
  
       {/* Input Form Dialog */}

@@ -14,6 +14,7 @@ class StreamBase(BaseModel):
     output_protocol: str = Field(..., min_length=1, max_length=50)
     output_url: str = Field(..., min_length=1, max_length=500)
     stream_key: str = Field(..., min_length=1, max_length=100)
+    input_uid: Optional[str] = Field(None, max_length=100)
     audio_enabled: bool = True
     encryption: bool = False
 
@@ -31,6 +32,7 @@ class StreamUpdate(BaseModel):
     output_protocol: Optional[str] = Field(None, min_length=1, max_length=50)
     output_url: Optional[str] = Field(None, min_length=1, max_length=500)
     stream_key: Optional[str] = Field(None, min_length=1, max_length=100)
+    input_uid: Optional[str] = Field(None, max_length=100)
     audio_enabled: Optional[bool] = None
     encryption: Optional[bool] = None
     status: Optional[int] = None
@@ -44,6 +46,7 @@ class StreamResponse(StreamBase):
     status: int
     owner_id: int
     tenant_id: Optional[int] = None
+    input_uid: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
 

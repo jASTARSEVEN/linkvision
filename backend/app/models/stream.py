@@ -26,6 +26,7 @@ class Stream(Base):
 
     # Stream identification
     stream_key = Column(String, unique=True, index=True, nullable=False)
+    input_uid = Column(String, unique=True, index=True, nullable=True)
 
     # Settings
     audio_enabled = Column(Boolean, default=True, nullable=False)

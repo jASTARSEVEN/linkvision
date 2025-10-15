@@ -28,9 +28,10 @@ def create_stream(
     """
     Create a new stream
     """
-    print("@helllo#")
     try:
         stream = StreamService.create_stream(db, current_user, stream_data)
+
+        print("@stream#", stream.name)
         return stream
     except ValueError as e:
         raise HTTPException(

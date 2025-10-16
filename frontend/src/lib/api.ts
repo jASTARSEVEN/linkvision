@@ -385,6 +385,15 @@ class ApiService {
   }
 
   /**
+   * Get tenant name for a stream
+   */
+  async getStreamTenant(streamId: number): Promise<{ tenant_name: string | null }> {
+    return this.fetch(`/streams/${streamId}/tenant`, {
+      method: 'GET',
+    }, false); // Public endpoint
+  }
+
+  /**
    * Get all tenants (super admin or tenant admin only)
    */
   async getTenants(skip: number = 0, limit: number = 100): Promise<any[]> {

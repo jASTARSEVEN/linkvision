@@ -4,7 +4,6 @@ import { Input } from "@/components/ui/input";
 import { Search, Play, Video, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import StreamCard from "./StreamCard";
-import { Checkbox } from "@/components/ui/checkbox";
 import { AuthManager } from "@/lib/auth";
 import { api } from "@/lib/api";
 
@@ -16,6 +15,7 @@ interface Stream {
   output_url: string;
   input_uid?: string;
   tenant_id?: number;
+  tenant_name?: string;
   created_at: string;
   updated_at?: string;
 }
@@ -178,30 +178,17 @@ export default function UserDashboard() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredStreams.map((stream) => (
-                <div key={stream.id} className="relative">
-                  <div
-                    className={`absolute top-3 right-3 z-10 w-5 h-5 rounded flex items-center justify-center ${
-                      selectedStreams.includes(stream.id) ? 'bg-primary' : 'bg-muted'
-                    }`}
-                    onClick={() => toggleStreamSelection(stream.id)}
-                    data-testid={`checkbox-stream-${stream.id}`}
-                  >
-                    <Checkbox
-                      checked={selectedStreams.includes(stream.id)}
-                      onCheckedChange={() => toggleStreamSelection(stream.id)}
-                    />
-                  </div>
+                <div key={stream.id} className="relative"> 
                   <StreamCard
                     id={stream.id.toString()}
                     title={stream.name}
                     status={getStatusString(stream.status)}
+                    thumbnailUrl={stream.output_url}
                     hasAudio={true} // Default to true since we don't have this field in the backend
                     showControls={false}
                     onPlay={() => console.log("Play stream", stream.id)}
-                  />
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Stream ID: {stream.id}
-                  </p>
+                    tenantName={stream.tenant_name}
+                  /> 
                 </div>
               ))}
             </div>

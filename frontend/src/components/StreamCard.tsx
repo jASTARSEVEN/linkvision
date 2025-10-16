@@ -3,9 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Play, Volume2, VolumeX, Maximize2, Settings } from "lucide-react";
 import StreamStatusBadge from "./StreamStatusBadge";
 import { useState } from "react";
-
+import { Badge } from "@/components/ui/badge"; 
+import PlaySection from "./PlaySection"; 
 type StreamStatus = "live" | "offline" | "error" | "buffering";
-
+ 
 interface StreamCardProps {
   id: string;
   title: string;
@@ -15,6 +16,7 @@ interface StreamCardProps {
   onPlay?: () => void;
   onConfigure?: () => void;
   showControls?: boolean;
+  tenantName?: string; 
 }
 
 export default function StreamCard({
@@ -26,6 +28,7 @@ export default function StreamCard({
   onPlay,
   onConfigure,
   showControls = true,
+  tenantName,
 }: StreamCardProps) {
   const [isMuted, setIsMuted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(status === "live");
@@ -36,22 +39,23 @@ export default function StreamCard({
     console.log(`Stream ${id} play toggled`);
   };
 
+  console.log("tenantName", thumbnailUrl);
   return (
     <Card className="overflow-hidden group" data-testid={`card-stream-${id}`}>
       <div className="relative aspect-video bg-black">
         {thumbnailUrl ? (
-          <img src={thumbnailUrl} alt={title} className="w-full h-full object-cover" />
+          <PlaySection thumbnailUrl={thumbnailUrl} /> 
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-accent">
             <Play className="w-12 h-12 text-muted-foreground" />
           </div>
         )}
         
-        <div className="absolute top-2 left-2">
-          <StreamStatusBadge status={status} />
-        </div>
+        <div className="absolute top-2 left-2 flex justify-between w-[96%]">
+          <StreamStatusBadge status={status} /> 
+        </div> 
 
-        {showControls && (
+        {/* {showControls && (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 opacity-0 group-hover:opacity-100 transition-opacity">
             <div className="flex items-center gap-2">
               <Button
@@ -92,7 +96,7 @@ export default function StreamCard({
               </Button>
             </div>
           </div>
-        )}
+        )} */}
       </div>
 
       <div className="p-3">
@@ -100,8 +104,12 @@ export default function StreamCard({
           <div className="flex-1 min-w-0">
             <h3 className="font-medium text-sm truncate" data-testid={`text-stream-title-${id}`}>
               {title}
-            </h3>
-            <p className="text-xs text-muted-foreground font-mono mt-0.5">ID: {id}</p>
+            </h3> 
+            {tenantName && (
+              <p className="text-xs text-muted-foreground mt-0.5" data-testid={`text-tenant-name-${id}`}>
+                Tenant Name: {tenantName}
+              </p>
+            )}
           </div>
           
           {onConfigure && (

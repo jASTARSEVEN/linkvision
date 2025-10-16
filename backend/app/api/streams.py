@@ -79,6 +79,8 @@ def get_stream(stream_id: int, db: Session = Depends(get_db)):
     # For now, all streams are accessible (removed is_public field from unified model)
     # TODO: Implement proper visibility controls if needed
 
+    # Enrich stream with tenant information
+    stream = StreamService.enrich_stream_with_tenant(db, stream)
     return stream
 
 
@@ -220,4 +222,30 @@ def get_stream_sessions(
     
     sessions = StreamService.get_stream_sessions(db, stream_id)
     return sessions
+
+
+@router.get("/{stream_id}/tenant")
+def get_stream_tenant(stream_id: int, db: Session = Depends(get_db)):
+    """
+    Get tenant name for a stream
+    """
+    from app.models.tenant import Tenant
+    
+    stream = db.query(Stream).filter(Stream.id == stream_id).first()
+    
+    if not stream:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Stream not found"
+        )
+    
+    if not stream.tenant_id:
+        return {"tenant_name": None}
+    
+    tenant = db.query(Tenant).filter(Tenant.id == stream.tenant_id).first()
+    
+    if not tenant:
+        return {"tenant_name": None}
+    
+    return {"tenant_name": tenant.name}
 

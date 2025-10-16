@@ -37,6 +37,7 @@ class StreamResponse(StreamBase):
     id: int
     status: int
     tenant_id: Optional[int] = None
+    tenant_name: Optional[str] = None
     input_uid: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None

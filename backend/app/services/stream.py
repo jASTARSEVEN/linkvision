@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models.stream import Stream, StreamSession
 from app.models.user import User
+from app.models.tenant import Tenant
 from app.schemas.stream import StreamCreate, StreamUpdate
 from app.config import settings
  
@@ -28,6 +29,15 @@ class StreamService:
         return str(uuid.uuid4())
     
     @staticmethod
+    def enrich_stream_with_tenant(db: Session, stream: Stream) -> Stream:
+        """Add tenant name to stream object"""
+        if stream.tenant_id:
+            tenant = db.query(Tenant).filter(Tenant.id == stream.tenant_id).first()
+            if tenant:
+                stream.tenant_name = tenant.name
+        return stream
+    
+    @staticmethod
     def create_stream(
         db: Session, 
         stream_data: StreamCreate
@@ -38,7 +48,7 @@ class StreamService:
         API_TOKEN = settings.CLOUDFLARE_API_TOKEN
         url = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/stream/live_inputs"
         headers = {"Authorization": f"Bearer {API_TOKEN}", "Content-Type": "application/json"}
-        data = {"meta": {"name": stream_data.name}, "recording": {"mode": "automatic"}}
+        data = {"meta": {"name": stream_data.name}, "recording": {"mode": "none"}}
         res = requests.post(url, headers=headers, json=data)
         result = res.json()["result"]
 
@@ -150,14 +160,16 @@ class StreamService:
     @staticmethod
     def get_user_streams(db: Session, user: User) -> List[Stream]:
         """Get all streams for a user's tenant"""
-        return db.query(Stream).filter(Stream.tenant_id == user.tenant_id).all()
+        streams = db.query(Stream).filter(Stream.tenant_id == user.tenant_id).all()
+        return [StreamService.enrich_stream_with_tenant(db, stream) for stream in streams]
     
     @staticmethod
     def get_live_streams(db: Session, limit: int = 50) -> List[Stream]:
         """Get all live streams"""
-        return db.query(Stream).filter(
+        streams = db.query(Stream).filter(
             Stream.status == 0  # 0 = live
         ).limit(limit).all()
+        return [StreamService.enrich_stream_with_tenant(db, stream) for stream in streams]
     
     @staticmethod
     def get_stream_sessions(db: Session, stream_id: int) -> List[StreamSession]:

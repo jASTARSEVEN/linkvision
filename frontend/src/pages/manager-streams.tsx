@@ -1,15 +1,16 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Plus,
   Edit,
   Trash2,
-  Radio,
-  Users,
+  Radio, 
   Image as ImageIcon,
-  Loader2
+  Loader2,
+  Search
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 // import { Badge } from "@/components/ui/badge";
@@ -129,6 +130,7 @@ export default function GlobalManagerStreams() {
   // Input Management State
   const [inputs, setInputs] = useState<Stream[]>([]);
   const [isLoadingInputs, setIsLoadingInputs] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [isInputDialogOpen, setIsInputDialogOpen] = useState(false);
   const [editingInput, setEditingInput] = useState<Stream | null>(null);
@@ -285,22 +287,16 @@ export default function GlobalManagerStreams() {
     setIsDeleteDialogOpen(false);
     setInputToDelete(null);
   };
-
-  const handleTestConnection = (inputId: number) => {
-    const input = inputs.find(i => i.id === inputId);
-    toast({
-      title: "Testing Connection",
-      description: `Testing connection to ${input?.name}...`,
-    });
-    // Simulate test
-    setTimeout(() => {
-      toast({
-        title: "Connection Test Result",
-        description: "Connection successful!",
-      });
-    }, 2000);
-  };  
-
+ 
+  const filteredInputs = inputs.filter((input) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      input.name.toLowerCase().includes(q) ||
+      input.input_url.toLowerCase().includes(q) ||
+      input.output_url.toLowerCase().includes(q)
+    );
+  });
+ 
   return (
     <div className="p-8 space-y-6">
       {/* Page Header */}
@@ -317,85 +313,79 @@ export default function GlobalManagerStreams() {
         </Button>
       </div>
 
-
-      <h3 className="text-lg font-semibold mb-4">Stream Sources</h3>
-      {/* Main Grid Layout - Two Components Side by Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Column - Input Management */}
-        <div className="space-y-3">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search streams..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
           {isLoadingInputs ? (
             <div className="text-center py-8 text-muted-foreground">
               <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
               <p>Loading input streams...</p>
             </div>
-          ) : inputs.length === 0 ? (
+          ) : filteredInputs.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              <Radio className="w-12 h-12 mx-auto mb-4 opacity-20" />
-              <p>No stream sources configured</p>
-              <Button onClick={() => handleOpenInputDialog()} variant="outline" className="mt-4" size="sm">
-                <Plus className="w-4 h-4 mr-2" />
-                Add First Stream
-              </Button>
+              <p className="text-lg font-medium">No streams found</p>
+              <p className="text-sm mt-1">
+                {searchQuery ? "Try adjusting your search" : "Click 'Add Stream' to create one"}
+              </p>
             </div>
           ) : (
-            inputs.filter((_, index) => index % 2 === 0).map((input) => (
-              <div key={input.id} className="border rounded-lg p-4 space-y-3">
-                {/* Thumbnail Preview */}
-
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-2xl p-8">{input.name}</h4> 
+            <div className={`grid grid-cols-1 ${filteredInputs.length === 0 ? 'lg:grid-cols-1' : 'lg:grid-cols-2'} gap-6`}>
+              <div className="space-y-3">
+                {filteredInputs.filter((_, index) => index % 2 === 0).map((input) => (
+                  <div key={input.id} className="border rounded-lg p-4 space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-2xl p-8">{input.name}</h4> 
+                      </div>
+                      <StreamThumbnail stream={input}/>
+                      <div className="flex gap-1 ml-4">
+                        <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                  <StreamThumbnail stream={input}/>
-                  <div className="flex gap-1 ml-4">
-                    <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
+                ))}
               </div>
-            ))
-          )}
-        </div>
-
-        {/* Right Column - Input Management */}
-        <div className="space-y-3">
-          {isLoadingInputs ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
-              <p>Loading input streams...</p>
-            </div>
-          ) : inputs.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <p className="text-sm">Streams will appear here when you have more than one</p>
-            </div>
-          ) : (
-            inputs.filter((_, index) => index % 2 === 1).map((input) => (
-              <div key={input.id} className="border rounded-lg p-4 space-y-3">
-                {/* Thumbnail Preview */}
-
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-2xl p-8">{input.name}</h4> 
+              <div className="space-y-3">
+                {filteredInputs.filter((_, index) => index % 2 === 1).map((input) => (
+                  <div key={input.id} className="border rounded-lg p-4 space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h4 className="font-semibold text-2xl p-8">{input.name}</h4> 
+                      </div>
+                      <StreamThumbnail stream={input} />
+                      <div className="flex gap-1 ml-4">
+                        <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div> 
                   </div>
-                  <StreamThumbnail stream={input} />
-                  <div className="flex gap-1 ml-4">
-                    <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div> 
+                ))}
               </div>
-            ))
+            </div>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
  
       {/* Input Form Dialog */}
       <Dialog open={isInputDialogOpen} onOpenChange={setIsInputDialogOpen}>

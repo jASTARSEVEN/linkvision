@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Plus, Search, Edit, Trash2, Shield, Loader2 } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Shield, Loader2, UserPlus } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import ImpersonationBanner from "./ImpersonationBanner";
@@ -416,6 +416,14 @@ export default function UserManagement() {
                 </div>
 
                 <div className="flex items-center gap-2"> 
+                  {/* <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => handleOpenEditDialog(user)}
+                    data-testid={`button-edit-${user.id}`}
+                  >
+                    <UserPlus className="w-4 h-4" />
+                  </Button> */}
                   <Button
                     size="icon"
                     variant="ghost"

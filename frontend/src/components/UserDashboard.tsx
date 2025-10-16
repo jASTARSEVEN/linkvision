@@ -23,55 +23,55 @@ interface Stream {
 export default function UserDashboard() {
   // WebSocket connection state - prepared for real-time features
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [websckt, setWebsckt] = useState<WebSocket | null>(null);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [isConnected, setIsConnected] = useState<boolean>(false);
+  // const [websckt, setWebsckt] = useState<WebSocket | null>(null);
+  // // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // const [isConnected, setIsConnected] = useState<boolean>(false);
 
-  const clientId = AuthManager.getUser()?.id;
-  useEffect(() => {
-    if (!clientId) {
-      console.warn("No client ID available for WebSocket connection");
-      return;
-    }
+  // const clientId = AuthManager.getUser()?.id;
+  // useEffect(() => {
+  //   if (!clientId) {
+  //     console.warn("No client ID available for WebSocket connection");
+  //     return;
+  //   }
 
-    const url = `ws://localhost:8000/ws/${clientId}`;
-    console.log(`Attempting to connect to WebSocket: ${url}`);
+  //   const url = `ws://localhost:8000/ws/${clientId}`;
+  //   console.log(`Attempting to connect to WebSocket: ${url}`);
 
-    const ws = new WebSocket(url);
+  //   const ws = new WebSocket(url);
 
-    ws.onopen = () => {
-      console.log("WebSocket connected successfully");
-      setIsConnected(true);
-      ws.send("Connect");
-    };
+  //   ws.onopen = () => {
+  //     console.log("WebSocket connected successfully");
+  //     setIsConnected(true);
+  //     ws.send("Connect");
+  //   };
 
-    ws.onmessage = (e) => {
-      try {
-        const message = JSON.parse(e.data);
-        console.log("Received WebSocket message:", message);
-      } catch (error) {
-        console.error("Failed to parse WebSocket message:", error);
-      }
-    };
+  //   ws.onmessage = (e) => {
+  //     try {
+  //       const message = JSON.parse(e.data);
+  //       console.log("Received WebSocket message:", message);
+  //     } catch (error) {
+  //       console.error("Failed to parse WebSocket message:", error);
+  //     }
+  //   };
 
-    ws.onerror = (error) => {
-      console.error("WebSocket error:", error);
-      setIsConnected(false);
-    };
+  //   ws.onerror = (error) => {
+  //     console.error("WebSocket error:", error);
+  //     setIsConnected(false);
+  //   };
 
-    ws.onclose = (event) => {
-      console.log("WebSocket connection closed:", event.code, event.reason);
-      setIsConnected(false);
-    };
+  //   ws.onclose = (event) => {
+  //     console.log("WebSocket connection closed:", event.code, event.reason);
+  //     setIsConnected(false);
+  //   };
 
-    setWebsckt(ws);
+  //   setWebsckt(ws);
 
-    // Cleanup function when component unmounts
-    return () => {
-      console.log("Cleaning up WebSocket connection");
-      ws.close();
-    };
-  }, [clientId]);
+  //   // Cleanup function when component unmounts
+  //   return () => {
+  //     console.log("Cleaning up WebSocket connection");
+  //     ws.close();
+  //   };
+  // }, [clientId]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStreams, setSelectedStreams] = useState<number[]>([]);

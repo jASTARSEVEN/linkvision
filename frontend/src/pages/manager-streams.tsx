@@ -8,7 +8,6 @@ import {
   Edit,
   Trash2,
   Radio, 
-  Image as ImageIcon,
   Loader2,
   Search
 } from "lucide-react";
@@ -18,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 // import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api"; 
+import PublishSection from "@/components/PublishSection.tsx";
 
 // Stream Interface
 interface Stream {
@@ -35,94 +35,6 @@ interface TenantOption {
   id: number;
   name: string;
 }
-
-// Helper function to generate thumbnail URLs from stream URLs
-const generateThumbnailUrl = (streamUrl: string): string => {
-  // For HLS streams, try to get a thumbnail from the stream
-  if (streamUrl.includes('.m3u8')) {
-    // For now, we'll use a placeholder service that can generate thumbnails
-    return `https://via.placeholder.com/150x100/4F46E5/FFFFFF?text=${encodeURIComponent('Live Stream')}`;
-  }
-
-  // For RTMP streams, use a generic stream thumbnail
-  if (streamUrl.startsWith('rtmp://')) {
-    return `https://via.placeholder.com/150x100/10B981/FFFFFF?text=${encodeURIComponent('RTMP Stream')}`;
-  }
-
-  // For SRT streams, use a generic stream thumbnail
-  if (streamUrl.startsWith('srt://')) {
-    return `https://via.placeholder.com/150x100/F59E0B/FFFFFF?text=${encodeURIComponent('SRT Stream')}`;
-  }
-
-  // For WebRTC streams, use a generic stream thumbnail
-  if (streamUrl.includes('webRTC')) {
-    return `https://via.placeholder.com/150x100/8B5CF6/FFFFFF?text=${encodeURIComponent('WebRTC Stream')}`;
-  }
-
-  // Default fallback
-  return `https://via.placeholder.com/150x100/6B7280/FFFFFF?text=${encodeURIComponent('Stream')}`;
-};
-
-// Thumbnail component with error handling
-interface ThumbnailProps {
-  stream: Stream;
-  className?: string;
-}
-
-const StreamThumbnail: React.FC<ThumbnailProps> = ({ stream, className = "" }) => {
-  const [imageError, setImageError] = useState(false);
-  const [imageLoading, setImageLoading] = useState(true);
-
-  const thumbnailUrl = generateThumbnailUrl(stream.output_url);
-  // console.log("@thumbnailUrl#", stream.output_url);
-
-  const handleImageLoad = () => {
-    setImageLoading(false);
-  };
-
-  const handleImageError = () => {
-    setImageError(true);
-    setImageLoading(false);
-  };
-
-  return (
-    <div className={`relative w-full h-24 bg-gray-100 rounded-md overflow-hidden ${className}`} style={{width: "60%", height: "15rem"}}>
-      {imageLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-        </div>
-      )}
-
-      {!imageError ? (
-        // <iframe
-        //   src={stream.output_url + "iframe?poster=" + stream.output_url + "thumbnails/thumbnail.jpg?time=&height=600"}
-        //   style={{border: "none", position: "absolute", top: 0, left: 0, height: "100%", width: "100%"}}
-        //   allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-        //   allowFullScreen={true}
-        // ></iframe>
-        <img
-          src={thumbnailUrl}
-          alt={`${stream.name} thumbnail`}
-          className="w-full h-full object-cover"
-          onLoad={handleImageLoad}
-          onError={handleImageError}
-        />
-      ) : (
-        <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100 text-gray-400">
-          <ImageIcon className="w-8 h-8 mb-1" />
-          <span className="text-xs text-center px-2">No Preview</span>
-        </div>
-      )}
-
-      {/* Status indicator overlay */}
-      <div className="absolute top-2 right-2">
-        <div className={`w-3 h-3 rounded-full ${
-          stream.status === 1 ? 'bg-green-500' : 'bg-red-500'
-        }`}></div>
-      </div>
-    </div>
-  );
-};  
 
 export default function GlobalManagerStreams() {
   const { toast } = useToast();
@@ -346,17 +258,21 @@ export default function GlobalManagerStreams() {
                 {filteredInputs.filter((_, index) => index % 2 === 0).map((input) => (
                   <div key={input.id} className="border rounded-lg p-4 space-y-3">
                     <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-2xl p-8">{input.name}</h4> 
-                      </div>
-                      <StreamThumbnail stream={input}/>
-                      <div className="flex gap-1 ml-4">
-                        <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                      <div className="w-full" style={{flexDirection: "column"}}>
+                        <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
+                          <PublishSection thumbnailUrl={input.input_url} />
+                          <div className="absolute top-2 left-2 bg-black/60 text-white text-sm px-2 py-1 rounded" style={{fontSize: "1.5rem"}}>
+                            {input.name}
+                          </div>
+                          <div className="absolute top-2 right-2 flex gap-1">
+                            <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>                     
                       </div>
                     </div>
                   </div>
@@ -366,19 +282,23 @@ export default function GlobalManagerStreams() {
                 {filteredInputs.filter((_, index) => index % 2 === 1).map((input) => (
                   <div key={input.id} className="border rounded-lg p-4 space-y-3">
                     <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-2xl p-8">{input.name}</h4> 
+                      <div className="w-full" style={{flexDirection: "column"}}>
+                        <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
+                          <PublishSection thumbnailUrl={input.input_url} />
+                          <div className="absolute top-2 left-2 bg-black/60 text-white text-sm px-2 py-1 rounded" style={{fontSize: "1.5rem"}}>
+                            {input.name}
+                          </div>
+                          <div className="absolute top-2 right-2 flex gap-1">
+                            <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>                     
                       </div>
-                      <StreamThumbnail stream={input} />
-                      <div className="flex gap-1 ml-4">
-                        <Button size="icon" variant="ghost" onClick={() => handleOpenInputDialog(input)}>
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button size="icon" variant="ghost" onClick={() => handleDeleteInput(input)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div> 
+                    </div>
                   </div>
                 ))}
               </div>

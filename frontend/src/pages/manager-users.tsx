@@ -289,15 +289,7 @@ export default function GlobalManagerUsers() {
       </div>
 
       <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-lg font-semibold">Users in your tenants</h3>
-              <p className="text-sm text-muted-foreground">
-                {isLoading ? "Loading..." : `${filteredUsers.length} user${filteredUsers.length !== 1 ? "s" : ""} ${searchQuery ? "found" : "total"}`}
-              </p>
-            </div>
-          </div>
+        <CardHeader> 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input

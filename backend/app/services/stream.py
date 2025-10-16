@@ -48,11 +48,11 @@ class StreamService:
         API_TOKEN = settings.CLOUDFLARE_API_TOKEN
         url = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/stream/live_inputs"
         headers = {"Authorization": f"Bearer {API_TOKEN}", "Content-Type": "application/json"}
-        data = {"meta": {"name": stream_data.name}, "recording": {"mode": "none"}}
+        data = {"meta": {"name": stream_data.name}, "recording": {"mode": "off"}}
         res = requests.post(url, headers=headers, json=data)
         result = res.json()["result"]
-
-        print("@result#", result["webRTC"]["url"])    
+        
+        print("@result#", result)    
         # Create stream
         stream = Stream(
             name=stream_data.name,

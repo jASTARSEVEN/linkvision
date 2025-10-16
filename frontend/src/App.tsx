@@ -52,10 +52,11 @@ function Router() {
           </PageLayout>
         </ProtectedRoute>
       </Route>
+      
       <Route path="/admin/streams">
         <ProtectedRoute requireAdmin>
           <PageLayout>
-            <StreamConfig />
+            <GlobalManagerStreams />
           </PageLayout>
         </ProtectedRoute>
       </Route>

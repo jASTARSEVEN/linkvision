@@ -73,7 +73,7 @@ const StreamThumbnail: React.FC<ThumbnailProps> = ({ stream, className = "" }) =
   const [imageLoading, setImageLoading] = useState(true);
 
   const thumbnailUrl = generateThumbnailUrl(stream.output_url);
-  console.log("@thumbnailUrl#", stream.output_url);
+  // console.log("@thumbnailUrl#", stream.output_url);
 
   const handleImageLoad = () => {
     setImageLoading(false);
@@ -93,6 +93,12 @@ const StreamThumbnail: React.FC<ThumbnailProps> = ({ stream, className = "" }) =
       )}
 
       {!imageError ? (
+        // <iframe
+        //   src={stream.output_url + "iframe?poster=" + stream.output_url + "thumbnails/thumbnail.jpg?time=&height=600"}
+        //   style={{border: "none", position: "absolute", top: 0, left: 0, height: "100%", width: "100%"}}
+        //   allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+        //   allowFullScreen={true}
+        // ></iframe>
         <img
           src={thumbnailUrl}
           alt={`${stream.name} thumbnail`}

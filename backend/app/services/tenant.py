@@ -113,10 +113,24 @@ class TenantService:
     
     @staticmethod
     def delete_tenant(db: Session, tenant: Tenant, assignManagers: List[AssignManager]) -> None:
-        """Delete a tenant""" 
-        db.delete(tenant)
+        """Delete a tenant and clean up related data"""
+        # 1) Delete streams belonging to this tenant (will cascade to sessions)
+        streams = db.query(Stream).filter(Stream.tenant_id == tenant.id).all()
+        for stream in streams:
+            db.delete(stream)
+
+        # 2) Remove manager assignments for this tenant
         for assignManager in assignManagers:
-            db.delete(assignManager) 
+            db.delete(assignManager)
+
+        # 3) Detach users from this tenant (set tenant_id to NULL)
+        users = db.query(User).filter(User.tenant_id == tenant.id).all()
+        for user in users:
+            user.tenant_id = None
+
+        # 4) Finally delete the tenant
+        db.delete(tenant)
+
         db.commit()
     
     @staticmethod

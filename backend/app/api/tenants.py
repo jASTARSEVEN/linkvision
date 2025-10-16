@@ -13,7 +13,7 @@ from app.services.tenant import TenantService
 from app.services.assign_manager import AssignManagerService 
 
 from app.dependencies import get_current_user, require_super_admin
-from app.models.user import User
+from app.models.user import User, UserRole
 
 
 router = APIRouter(prefix="/tenants", tags=["Tenants"])
@@ -243,7 +243,10 @@ def get_my_tenants(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):  
-    tenants = TenantService.get_tenants_with_counts_for_manager(db, current_user.id)
+    if current_user.role == UserRole.SUPER_ADMIN:
+        tenants = TenantService.get_tenants_with_user_counts(db)
+    else:
+        tenants = TenantService.get_tenants_with_counts_for_manager(db, current_user.id)
 
     return [
         TenantResponse.from_tenant_individual(

@@ -4,6 +4,7 @@ Stream API routes
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status, WebSocket
 from sqlalchemy.orm import Session
+from app.models.user import UserRole
 
 from app.database import get_db
 from app.schemas.stream import (
@@ -130,7 +131,7 @@ def delete_stream(
         )
     
     # Optional: authorization based on tenant
-    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id:
+    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id and current_user.role != UserRole.SUPER_ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized for this tenant")
     
     StreamService.delete_stream(db, stream)

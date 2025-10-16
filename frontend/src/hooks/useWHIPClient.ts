@@ -1,12 +1,12 @@
 import { useRef, useCallback } from 'react';
 
 export const useWHIPClient = () => {
-  const pcRef = useRef(null);
-  const localStreamRef = useRef(null);
-  const locationRef = useRef(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const locationRef = useRef<string | null>(null);
   const isActiveRef = useRef(false);
 
-  const start = useCallback(async (whipUrl, videoElement) => {
+  const start = useCallback(async (whipUrl: string, videoElement: HTMLVideoElement) => {
     try {
       // First, check what devices are available
       const devices = await navigator.mediaDevices.enumerateDevices();
@@ -33,7 +33,7 @@ export const useWHIPClient = () => {
 
       localStreamRef.current = await navigator.mediaDevices.getUserMedia(constraints);
       videoElement.srcObject = localStreamRef.current;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Media device access error:', error);
 
       if (error.name === 'NotAllowedError') {
@@ -51,14 +51,22 @@ export const useWHIPClient = () => {
 
     pcRef.current = new RTCPeerConnection();
 
-    for (const track of localStreamRef.current.getTracks()) {
-      pcRef.current.addTrack(track, localStreamRef.current);
+    if (localStreamRef.current) {
+      for (const track of localStreamRef.current.getTracks()) {
+        if (pcRef.current) {
+          pcRef.current.addTrack(track, localStreamRef.current);
+        }
+      }
     }
 
-    pcRef.current.onconnectionstatechange = () => {
-      console.log('PC state', pcRef.current.connectionState);
-    };
+    if (pcRef.current) {
+      pcRef.current.onconnectionstatechange = () => {
+        console.log('PC state', pcRef.current?.connectionState);
+      };
+    }
 
+    if (!pcRef.current) return;
+    
     const offer = await pcRef.current.createOffer();
     await pcRef.current.setLocalDescription(offer);
 
@@ -74,14 +82,17 @@ export const useWHIPClient = () => {
     }
 
     const answerSdp = await resp.text();
-    await pcRef.current.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+    if (pcRef.current) {
+      await pcRef.current.setRemoteDescription({ type: 'answer', sdp: answerSdp });
+    }
 
-    locationRef.current = resp.headers.get('location') || null;
+    const locationHeader = resp.headers.get('location');
+    locationRef.current = locationHeader || null;
     isActiveRef.current = true;
     console.log('Publishing started. location:', locationRef.current);
   }, []);
 
-  const stop = useCallback(async (videoElement) => {
+  const stop = useCallback(async (videoElement: HTMLVideoElement) => {
     try {
       if (locationRef.current) {
         await fetch(locationRef.current, { method: 'DELETE' });
@@ -91,7 +102,7 @@ export const useWHIPClient = () => {
     }
 
     if (pcRef.current) {
-      pcRef.current.getSenders().forEach(s => { 
+      pcRef.current.getSenders().forEach((s: RTCRtpSender) => { 
         try { 
           s.track && s.track.stop(); 
         } catch(e){} 
@@ -101,7 +112,7 @@ export const useWHIPClient = () => {
     }
     
     if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach(t => t.stop());
+      localStreamRef.current.getTracks().forEach((t: MediaStreamTrack) => t.stop());
       localStreamRef.current = null;
     }
     

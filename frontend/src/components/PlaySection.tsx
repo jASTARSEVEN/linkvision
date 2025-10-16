@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useWHEPClient } from '@/hooks/useWHEPClient';
 import { useToast } from '@/hooks/use-toast';
-import { Stream } from "@cloudflare/stream-react";
-import { Play, Square, Loader2 } from 'lucide-react';
 
 interface PlaySectionProps {
   thumbnailUrl?: string;
@@ -10,11 +8,10 @@ interface PlaySectionProps {
 
 const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
   const [playUrl] = useState<string>(thumbnailUrl || '');
-  const [isBusy, setIsBusy] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
-  const { start, stop, isActive } = useWHEPClient();
+  const { start, stop } = useWHEPClient();
   const { toast } = useToast();
 
   const handleStartPlay = async (): Promise<void> => {
@@ -26,7 +23,6 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
 
     setError('');
     setSuccess('');
-    setIsBusy(true);
 
     try {
       await start(url, videoRef.current);
@@ -41,26 +37,6 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
         description: 'Play failed: ' + (e?.message ?? String(e)),
         variant: 'destructive',
       });
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handleStopPlay = async (): Promise<void> => {
-    setError('');
-    setSuccess('');
-    setIsBusy(true);
-    try {
-      await stop(videoRef.current);
-      toast({
-        title: 'Success',
-        description: 'Playback stopped successfully!',
-      });
-    } catch (e: any) {
-      console.error(e);
-      setError('Failed to stop playback: ' + (e?.message ?? String(e)));
-    } finally {
-      setIsBusy(false);
     }
   };
 
@@ -88,7 +64,6 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
     <section className="flex flex-1 h-full">
       <div className="row relative mt-2 flex-1">
         <div className="relative w-full h-full flex">
-        <Stream controls src="ff447c12aa340b1b4edd1f667f3703a7" />
           <video
             ref={videoRef}
             id="remoteVideo"

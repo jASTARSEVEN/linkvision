@@ -1,10 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Play, Volume2, VolumeX, Maximize2, Settings } from "lucide-react";
-import StreamStatusBadge from "./StreamStatusBadge";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge"; 
-import PlaySection from "./PlaySection"; 
+import { Play, Settings } from "lucide-react";
+import PlaySection from "./PlaySection";
 type StreamStatus = "live" | "offline" | "error" | "buffering";
  
 interface StreamCardProps {
@@ -22,23 +19,10 @@ interface StreamCardProps {
 export default function StreamCard({
   id,
   title,
-  status,
   thumbnailUrl,
-  hasAudio = true,
-  onPlay,
   onConfigure,
-  showControls = true,
   tenantName,
 }: StreamCardProps) {
-  const [isMuted, setIsMuted] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(status === "live");
-
-  const handlePlayToggle = () => {
-    setIsPlaying(!isPlaying);
-    onPlay?.();
-    console.log(`Stream ${id} play toggled`);
-  };
-
   console.log("tenantName", thumbnailUrl);
   return (
     <Card className="overflow-hidden group" data-testid={`card-stream-${id}`}>

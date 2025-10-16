@@ -7,7 +7,6 @@ import Login from "@/pages/login";
 import Dashboard from "@/pages/dashboard"; 
 import AdminTenants from "@/pages/admin-tenants";
 import AdminUsers from "@/pages/admin-users";
-import StreamConfig from "@/pages/stream-config";
 import Viewer from "@/pages/viewer";
 import MFASetupPage from "@/pages/mfa-setup";
 import MFAVerify from "@/pages/mfa-verify";

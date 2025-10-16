@@ -4,7 +4,6 @@ import { Input } from "@/components/ui/input";
 import { Search, Play, Video, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import StreamCard from "./StreamCard";
-import { AuthManager } from "@/lib/auth";
 import { api } from "@/lib/api";
 
 interface Stream {
@@ -74,7 +73,7 @@ export default function UserDashboard() {
   // }, [clientId]);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedStreams, setSelectedStreams] = useState<number[]>([]);
+  const [selectedStreams] = useState<number[]>([]);
   const [streams, setStreams] = useState<Stream[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -101,14 +100,6 @@ export default function UserDashboard() {
   const filteredStreams = streams.filter(stream =>
     stream.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  const toggleStreamSelection = (streamId: number) => {
-    setSelectedStreams(prev =>
-      prev.includes(streamId)
-        ? prev.filter(id => id !== streamId)
-        : [...prev, streamId]
-    );
-  };
 
   const handleWatchSelected = () => {
     console.log("Watch selected streams:", selectedStreams);

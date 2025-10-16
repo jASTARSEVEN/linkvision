@@ -10,13 +10,11 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
   const [publishUrl] = useState<string>(thumbnailUrl);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
-  const [success, setSuccess] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
   
   const handleStartPublish = async (): Promise<void> => {
     setError('');
-    setSuccess('');
     setIsPublishing(true);
     try {
       if (videoRef.current) {
@@ -40,11 +38,9 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
 
   const handleStopPublish = async (): Promise<void> => {
     setError('');
-    setSuccess('');
     try {
       if (videoRef.current) {
         await stop(videoRef.current);
-        setSuccess('Publishing stopped successfully!');
       }
     } catch (e: any) {
       console.error(e);

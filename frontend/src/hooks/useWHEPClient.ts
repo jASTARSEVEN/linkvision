@@ -9,43 +9,58 @@ export const useWHEPClient = () => {
 
   const start = useCallback(async (whepUrl: string, videoElement: HTMLVideoElement | null) => {
     if (isStartingRef.current) {
-      throw new Error('Playback is already starting');
+      console.warn('Playback start already in progress');
+      return;
     }
     if (isActiveRef.current) {
-      throw new Error('Playback already active');
+      console.warn('Playback already active');
+      return;
     }
 
     isStartingRef.current = true;
+
     let pc: RTCPeerConnection | null = null;
+
     try {
       pc = new RTCPeerConnection();
       pcRef.current = pc;
 
-      remoteStreamRef.current = new MediaStream();
-      if (videoElement && remoteStreamRef.current) {
-        (videoElement as HTMLVideoElement).srcObject = remoteStreamRef.current;
+      // Set up media stream
+      const remoteStream = new MediaStream();
+      remoteStreamRef.current = remoteStream;
+
+      if (videoElement) {
+        videoElement.srcObject = remoteStream;
       }
 
-      const remoteStream = remoteStreamRef.current;
+      // Handle remote track
       pc.ontrack = (ev: RTCTrackEvent) => {
-        if (!remoteStream) return;
-        if (ev.streams?.[0]) {
-          ev.streams[0].getTracks().forEach((t: MediaStreamTrack) => remoteStream.addTrack(t));
+        const stream = ev.streams?.[0];
+        if (stream) {
+          stream.getTracks().forEach((t: MediaStreamTrack) => {
+            if (!remoteStream.getTracks().includes(t)) {
+              remoteStream.addTrack(t);
+            }
+          });
         } else {
-          remoteStream.addTrack(ev.track);
+          if (!remoteStream.getTracks().includes(ev.track)) {
+            remoteStream.addTrack(ev.track);
+          }
         }
       };
 
+      // Receive both audio and video
       pc.addTransceiver('video', { direction: 'recvonly' });
       pc.addTransceiver('audio', { direction: 'recvonly' });
 
+      // Offer → Answer handshake
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
       const resp = await fetch(whepUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/sdp' },
-        body: offer.sdp
+        body: offer.sdp,
       });
 
       if (!resp.ok) {
@@ -56,16 +71,24 @@ export const useWHEPClient = () => {
       const answerSdp = await resp.text();
       await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp });
 
+      // Store playback location (for later DELETE)
       locationRef.current = resp.headers.get('location') || null;
       isActiveRef.current = true;
-      console.log('WHEP playback started, location:', locationRef.current);
+
+      console.log('✅ WHEP playback started:', locationRef.current);
     } catch (err) {
+      console.error('❌ WHEP start failed:', err);
+
       if (pc) {
-        try { pc.close(); } catch {}
+        try {
+          pc.close();
+        } catch {}
       }
+
       pcRef.current = null;
       remoteStreamRef.current = null;
       isActiveRef.current = false;
+
       throw err;
     } finally {
       isStartingRef.current = false;
@@ -77,25 +100,28 @@ export const useWHEPClient = () => {
       if (locationRef.current) {
         await fetch(locationRef.current, { method: 'DELETE' });
       }
-    } catch (e) { 
-      console.warn(e); 
+    } catch (e) {
+      console.warn('WHEP stop warning:', e);
     }
-    
+
     if (pcRef.current) {
-      pcRef.current.close();
+      try {
+        pcRef.current.close();
+      } catch {}
       pcRef.current = null;
     }
-    
+
     if (remoteStreamRef.current) {
-      remoteStreamRef.current.getTracks().forEach(t => t.stop());
+      remoteStreamRef.current.getTracks().forEach((t) => t.stop());
       remoteStreamRef.current = null;
     }
-    
+
     if (videoElement) {
       videoElement.srcObject = null;
     }
-    
+
     isActiveRef.current = false;
+    console.log('🛑 WHEP playback stopped');
   }, []);
 
   const isActive = useCallback(() => isActiveRef.current, []);

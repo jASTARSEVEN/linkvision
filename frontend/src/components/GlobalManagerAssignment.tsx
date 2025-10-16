@@ -115,7 +115,7 @@ export default function GlobalManagerAssignment({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Label>tenant managers</Label>
+        <Label>Tenant managers</Label>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline">

@@ -51,9 +51,9 @@ export default function StreamCard({
           </div>
         )}
         
-        <div className="absolute top-2 left-2 flex justify-between w-[96%]">
+        {/* <div className="absolute top-2 left-2 flex justify-between w-[96%]">
           <StreamStatusBadge status={status} /> 
-        </div> 
+        </div>  */}
 
         {/* {showControls && (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 opacity-0 group-hover:opacity-100 transition-opacity">

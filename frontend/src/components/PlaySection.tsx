@@ -1,18 +1,21 @@
-import { useState, useRef } from 'react';
-import { useWHEPClient } from '../hooks/useWHEPClient.ts';
-import { Button } from '@/components/ui/button';
-import { Play, Pause } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { useWHEPClient } from '@/hooks/useWHEPClient';
+import { useToast } from '@/hooks/use-toast';
+import { Stream } from "@cloudflare/stream-react";
+import { Play, Square, Loader2 } from 'lucide-react';
+
 interface PlaySectionProps {
   thumbnailUrl?: string;
 }
 
 const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
-  const [playUrl, setPlayUrl] = useState<string>(thumbnailUrl || '');
+  const [playUrl] = useState<string>(thumbnailUrl || '');
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const { start, stop, isActive } = useWHEPClient();
+  const { toast } = useToast();
 
   const handleStartPlay = async (): Promise<void> => {
     const url = playUrl.trim();
@@ -27,10 +30,17 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
 
     try {
       await start(url, videoRef.current);
-      setSuccess('Playback started successfully!');
-    } catch (e) {
+      toast({
+        title: 'Success',
+        description: 'Playback started successfully!',
+      });
+    } catch (e: any) {
       console.error(e);
-      setError('Play failed: ' + e.message);
+      toast({
+        title: 'Error',
+        description: 'Play failed: ' + (e?.message ?? String(e)),
+        variant: 'destructive',
+      });
     } finally {
       setIsBusy(false);
     }
@@ -42,55 +52,62 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
     setIsBusy(true);
     try {
       await stop(videoRef.current);
-      setSuccess('Playback stopped successfully!');
-    } catch (e) {
+      toast({
+        title: 'Success',
+        description: 'Playback stopped successfully!',
+      });
+    } catch (e: any) {
       console.error(e);
-      setError('Failed to stop playback: ' + e.message);
+      setError('Failed to stop playback: ' + (e?.message ?? String(e)));
     } finally {
       setIsBusy(false);
     }
   };
 
+  useEffect(() => {
+    const initPlayback = async () => {
+      try {
+        // Clean up any stale session from previous connection
+        await stop(videoRef.current);
+        // Start fresh playback
+        await handleStartPlay();
+      } catch (err) {
+        console.error('Init playback failed', err);
+      }
+    };
+
+    initPlayback();
+
+    // Properly close connection when leaving / refreshing
+    return () => {
+      stop(videoRef.current);
+    };
+  }, []);
+
   return (
-    <section> 
-      <div style={{ marginTop: '8px', width: '100%' }}>
-        <video
-          style={{ width: '100%', height: '100%' }}
-          ref={videoRef}
-          id="remoteVideo"
-          autoPlay
-          playsInline
-          controls
-        />
-        <div style={{ marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'space-around' }}>
-          <Button
-            size="icon"
-            id="toggle-play"
-            onClick={isActive() ? handleStopPlay : handleStartPlay}
-            disabled={isBusy}
-            aria-label={isActive() ? 'Pause' : 'Play'}
-          >
-            {isActive() ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          </Button>
-          {/* <Button
-            id="start-play"
-            onClick={handleStartPlay}
-            disabled={isPlaying || isActive()}
-          >
-            {isPlaying ? 'Starting...' : 'Start playing'}
-          </Button> */}
-          {/* <Button
-            id="stop-play"
-            onClick={handleStopPlay}
-            disabled={!isActive()}
-          >
-            <Pause className="w-4 h-4" />
-          </Button> */}
+    <section className="flex flex-1 h-full">
+      <div className="row relative mt-2 flex-1">
+        <div className="relative w-full h-full flex">
+        <Stream controls src="ff447c12aa340b1b4edd1f667f3703a7" />
+          <video
+            ref={videoRef}
+            id="remoteVideo"
+            preload="none"
+            autoPlay
+            playsInline
+            controls
+            style={{
+              width: '100%',
+              height: 'auto',
+              display: 'block',
+              backgroundColor: '#000',
+            }}
+          />
         </div>
       </div>
-      
-      {error && <div className="error">{error}</div>}
-      {success && <div className="success">{success}</div>}
+
+      {error && <div className="error text-red-500 text-sm mt-2">{error}</div>}
+      {success && <div className="success text-green-500 text-sm mt-2">{success}</div>}
     </section>
   );
 };

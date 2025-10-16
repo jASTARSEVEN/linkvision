@@ -23,7 +23,7 @@ export default function GuestRoute({ children }: GuestRouteProps) {
         console.log('✅ Already authenticated as super_admin, redirecting to admin panel');
         setLocation('/admin/tenants');
       } else if (user?.role === 'tenant_admin') {
-        console.log('✅ Already authenticated as tenant_admin (global manager), redirecting to manager panel');
+        console.log('✅ Already authenticated as tenant_admin (tenant manager), redirecting to manager panel');
         setLocation('/manager/users');
       } else {
         console.log('✅ Already authenticated as user, redirecting to dashboard');

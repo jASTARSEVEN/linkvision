@@ -35,7 +35,7 @@ export default function GlobalManagerLayout({ children }: GlobalManagerLayoutPro
               <Building2 className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="font-semibold">Global Manager</h1>
+              <h1 className="font-semibold">tenant manager</h1>
               <p className="text-xs text-muted-foreground">Acme Corporation</p>
             </div>
           </div>

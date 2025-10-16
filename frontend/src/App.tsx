@@ -60,7 +60,7 @@ function Router() {
         </ProtectedRoute>
       </Route>
       
-      {/* Global Manager Routes - Protected */}
+      {/* tenant manager Routes - Protected */}
       <Route path="/manager/streams">
         <ProtectedRoute>
           <PageLayout>

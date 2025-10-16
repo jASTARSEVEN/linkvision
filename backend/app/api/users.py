@@ -367,7 +367,7 @@ def delete_user(
         else:
             raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="The global manager was assigned in tenant.\n If you delete this user, please remove assign from tenant."
+            detail="The tenant manager was assigned in tenant.\n If you delete this user, please remove assign from tenant."
         )  
 
     
@@ -386,7 +386,7 @@ def assign_user_to_tenant(
     Assign a user to a tenant (admin only)
     
     Updates the user's tenant_id to link them as a manager for the specified tenant.
-    This is typically used to assign global managers (super_admin or tenant_admin roles) to tenants.
+    This is typically used to assign tenant managers (super_admin or tenant_admin roles) to tenants.
     """
     from app.services.tenant import TenantService
     
@@ -458,12 +458,12 @@ def get_my_managed_users(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get all users from tenants managed by the current user (global managers only)
+    Get all users from tenants managed by the current user (tenant managers only)
 
     **Authentication Required:** Yes (Bearer Token)
 
     **Permissions:**
-    - Global managers (users with tenant_admin or super_admin role) can view users from all tenants they manage
+    - tenant managers (users with tenant_admin or super_admin role) can view users from all tenants they manage
     - Regular users can only access users from their own tenant
 
     **Query Parameters:**

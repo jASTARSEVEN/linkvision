@@ -72,11 +72,11 @@ export default function GlobalManagerUsers() {
   });
   const [isCreating, setIsCreating] = useState(false);
 
-  // Function to load available tenants for the global manager
+  // Function to load available tenants for the tenant manager
   const loadAvailableTenants = useCallback(async () => {
     setIsLoadingTenants(true);
     try {
-      console.log("📥 Loading available tenants for global manager...");
+      console.log("📥 Loading available tenants for tenant manager...");
       const tenants = await api.getMyTenants();
       console.log(`✅ Loaded ${tenants.length} tenants for manager`);
       setAvailableTenants(tenants);

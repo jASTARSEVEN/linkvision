@@ -582,7 +582,7 @@ class ApiService {
   }
 
   /**
-   * Get all tenants for the current global manager
+   * Get all tenants for the current tenant manager
    */
   async getMyTenants(): Promise<any[]> {
     return this.fetch('/tenants/my-tenants/ids', {
@@ -591,7 +591,7 @@ class ApiService {
   }
 
   /**
-   * Get all users from tenants managed by the current user (global managers only)
+   * Get all users from tenants managed by the current user (tenant managers only)
    * @param skip - Number of records to skip
    * @param limit - Maximum number of records to return
    */

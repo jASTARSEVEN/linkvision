@@ -115,7 +115,7 @@ export default function GlobalManagerAssignment({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Label>Global Managers</Label>
+        <Label>tenant managers</Label>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline">
@@ -125,9 +125,9 @@ export default function GlobalManagerAssignment({
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Assign Global Manager</DialogTitle>
+              <DialogTitle>Assign tenant manager</DialogTitle>
               <DialogDescription>
-                Assign a global manager to {tenantName}. They will be able to invite users and manage this tenant.
+                Assign a tenant manager to {tenantName}. They will be able to invite users and manage this tenant.
               </DialogDescription>
             </DialogHeader>
 
@@ -188,7 +188,7 @@ export default function GlobalManagerAssignment({
 
       <div className="space-y-2">
         {assignedManagers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No global managers assigned</p>
+          <p className="text-sm text-muted-foreground">No tenant managers assigned</p>
         ) : (
           assignedManagers.map((manager) => {
             const displayName = manager.full_name || manager.username;

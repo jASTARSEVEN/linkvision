@@ -6,6 +6,7 @@ from typing import List, Optional
 from sqlalchemy.orm import Session
 
 from app.models.user import User, UserRole
+from app.models.assign_manager import AssignManager
 from app.schemas.user import UserCreate, UserUpdate
 from app.services.auth import AuthService
 
@@ -80,12 +81,19 @@ class UserService:
     def get_available_managers(db: Session, skip: int = 0, limit: int = 100) -> List[User]:
         """
         Get users who can be assigned as managers
-        Returns users with super_admin or tenant_admin roles who don't have a tenant assigned
+        Returns users with tenant_admin role who have no tenant assignments
         """
-        return db.query(User).filter(
-            User.role == UserRole.TENANT_ADMIN, 
-            User.tenant_id.is_(None)
-        ).offset(skip).limit(limit).all()
+        return (
+            db.query(User)
+            .outerjoin(AssignManager, AssignManager.global_manager_id == User.id)
+            .filter(
+                User.role == UserRole.TENANT_ADMIN,
+                AssignManager.id.is_(None)
+            )
+            .offset(skip)
+            .limit(limit)
+            .all()
+        )
     
     @staticmethod
     def search_users(

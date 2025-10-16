@@ -44,6 +44,14 @@ class AssignManagerService:
             raise ValueError(f"User must have super_admin or tenant_admin role to be assigned as manager")
         
         # Check if assignment already exists
+        # Block multiple managers per tenant
+        tenant_manager_count = db.query(AssignManager).filter(
+            AssignManager.tenant_id == assignment_data.tenant_id
+        ).count()
+        if tenant_manager_count > 0:
+            raise ValueError("This Tenant already have tenant manager")
+
+        # Allow clearer message if the exact pair already exists
         existing = db.query(AssignManager).filter(
             AssignManager.tenant_id == assignment_data.tenant_id,
             AssignManager.global_manager_id == assignment_data.global_manager_id

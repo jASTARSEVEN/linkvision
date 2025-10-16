@@ -43,12 +43,13 @@ def create_stream(
 def list_streams(
     skip: int = 0,
     limit: int = 50,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
     List public live streams
     """
-    streams = StreamService.get_live_streams(db, limit=limit) 
+    streams = StreamService.get_live_streams(db, current_user, limit=limit) 
     return streams
 
 
@@ -131,7 +132,7 @@ def delete_stream(
         )
     
     # Optional: authorization based on tenant
-    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id and current_user.role != UserRole.SUPER_ADMIN:
+    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id and current_user.role != UserRole.SUPER_ADMIN and current_user.role != UserRole.TENANT_ADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized for this tenant")
     
     StreamService.delete_stream(db, stream)

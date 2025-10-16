@@ -13,6 +13,8 @@ from app.models.user import User
 from app.models.tenant import Tenant
 from app.schemas.stream import StreamCreate, StreamUpdate
 from app.config import settings
+from app.models.user import UserRole
+from app.models.assign_manager import AssignManager
  
 
 class StreamService:
@@ -164,11 +166,27 @@ class StreamService:
         return [StreamService.enrich_stream_with_tenant(db, stream) for stream in streams]
     
     @staticmethod
-    def get_live_streams(db: Session, limit: int = 50) -> List[Stream]:
+    def get_live_streams(db: Session, current_user: User, limit: int = 50) -> List[Stream]:
         """Get all live streams"""
-        streams = db.query(Stream).filter(
-            Stream.status == 0  # 0 = live
-        ).limit(limit).all()
+        if current_user.role == UserRole.SUPER_ADMIN:
+            streams = db.query(Stream).filter(
+                Stream.status == 0  # 0 = live
+            ).limit(limit).all()
+        elif current_user.role == UserRole.TENANT_ADMIN:
+            # Resolve tenant_ids from AssignManager using current user's id
+            assignments = db.query(AssignManager).filter(
+                AssignManager.global_manager_id == current_user.id
+            ).all()
+
+            tenant_ids = [assignment.tenant_id for assignment in assignments]
+
+            if not tenant_ids:
+                streams = []
+            else:
+                streams = db.query(Stream).filter(
+                    Stream.status == 0,  # 0 = live
+                    Stream.tenant_id.in_(tenant_ids)
+                ).limit(limit).all()
         return [StreamService.enrich_stream_with_tenant(db, stream) for stream in streams]
     
     @staticmethod

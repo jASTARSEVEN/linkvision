@@ -16,27 +16,33 @@ class Stream(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
 
-    # Input configuration
-    input_url = Column(String, nullable=False)
+    # Input/Output protocol configuration (strings)
+    input_protocol = Column(String, nullable=True)
+    output_protocol = Column(String, nullable=True)
 
-    # Output configuration
-    output_url = Column(String, nullable=False)
-
-    # Stream identification
+    # Cloudflare Live Input details (strings)
     input_uid = Column(String, unique=True, index=True, nullable=True)
+    input_url_rtmp = Column(String, nullable=True)
+    input_url_rtmp_streamkey = Column(String, nullable=True)
+    input_url_srt = Column(String, nullable=True)
+    input_url_srt_streamid = Column(String, nullable=True)
+    input_url_srt_passphrase = Column(String, nullable=True)
+    input_url_webRTC = Column(String, nullable=True)
 
-    # Settings
+    # Settings (integer-typed status)
     status = Column(Integer, default=0, nullable=False)  # 0=offline, 1=starting, 2=live, 3=stopping, 4=error
 
-    # Tenant
+    # Tenant (integer id)
     tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True)
+
+    # Optional timestamps related to live sessions
+    last_live_at = Column(DateTime(timezone=True), nullable=True)
 
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     # Relationships
-    tenant = relationship("Tenant", back_populates="streams")
     sessions = relationship("StreamSession", back_populates="stream", cascade="all, delete-orphan")
 
     def __repr__(self):

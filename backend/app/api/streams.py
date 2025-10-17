@@ -1,8 +1,8 @@
 """
 Stream API routes
 """
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status, WebSocket
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, status, WebSocket, BackgroundTasks, Query
 from sqlalchemy.orm import Session
 from app.models.user import UserRole
 
@@ -37,6 +37,21 @@ def create_stream(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
+
+@router.post("/watch", status_code=status.HTTP_202_ACCEPTED)
+def watch_stream(
+    input_uid: str = Query(...),
+    background_tasks: BackgroundTasks = None,
+):
+    """
+    Start background watcher for a Cloudflare live input.
+    """
+    if background_tasks is None:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="BackgroundTasks not provided")
+
+    # Run watcher in background using sync wrapper
+    background_tasks.add_task(StreamService.start_watch_background, input_uid)
+    return {"message": "Watcher started for input", "input_uid": input_uid}
 
 
 @router.get("/", response_model=List[StreamResponse])

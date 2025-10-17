@@ -9,9 +9,15 @@ from datetime import datetime
 class StreamBase(BaseModel):
     """Base stream schema"""
     name: str = Field(..., min_length=1, max_length=200)
-    input_url: str = Field(..., min_length=1, max_length=500)
-    output_url: str = Field(..., min_length=1, max_length=500)
+    input_protocol: Optional[str] = Field(None, max_length=50)
+    output_protocol: Optional[str] = Field(None, max_length=50)
     input_uid: Optional[str] = Field(None, max_length=100)
+    input_url_rtmp: Optional[str] = Field(None, max_length=500)
+    input_url_rtmp_streamkey: Optional[str] = Field(None, max_length=500)
+    input_url_srt: Optional[str] = Field(None, max_length=500)
+    input_url_srt_streamid: Optional[str] = Field(None, max_length=500)
+    input_url_srt_passphrase: Optional[str] = Field(None, max_length=500)
+    input_url_webRTC: Optional[str] = Field(None, max_length=500)
     tenant_id: Optional[int] = None
 
 
@@ -23,9 +29,15 @@ class StreamCreate(StreamBase):
 class StreamUpdate(BaseModel):
     """Stream update schema"""
     name: Optional[str] = Field(None, min_length=1, max_length=200)
-    input_url: Optional[str] = Field(None, min_length=1, max_length=500)
-    output_url: Optional[str] = Field(None, min_length=1, max_length=500)
+    input_protocol: Optional[str] = Field(None, max_length=50)
+    output_protocol: Optional[str] = Field(None, max_length=50)
     input_uid: Optional[str] = Field(None, max_length=100)
+    input_url_rtmp: Optional[str] = Field(None, max_length=500)
+    input_url_rtmp_streamkey: Optional[str] = Field(None, max_length=500)
+    input_url_srt: Optional[str] = Field(None, max_length=500)
+    input_url_srt_streamid: Optional[str] = Field(None, max_length=500)
+    input_url_srt_passphrase: Optional[str] = Field(None, max_length=500)
+    input_url_webRTC: Optional[str] = Field(None, max_length=500)
     tenant_id: Optional[int] = None
     status: Optional[int] = None
 

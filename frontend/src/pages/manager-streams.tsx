@@ -31,6 +31,14 @@ interface Stream {
   updated_at?: string;
 }
 
+type InputProtocol = "RTMP" | "SRT" | "WEBRTC";
+type OutputProtocol = "HLS" | "DASH" | "WEBRTC";
+
+interface StreamForm extends Partial<Stream> {
+  input_protocol?: InputProtocol;
+  output_protocol?: OutputProtocol;
+}
+
 interface TenantOption {
   id: number;
   name: string;
@@ -46,10 +54,12 @@ export default function GlobalManagerStreams() {
 
   const [isInputDialogOpen, setIsInputDialogOpen] = useState(false);
   const [editingInput, setEditingInput] = useState<Stream | null>(null);
-  const [inputForm, setInputForm] = useState<Partial<Stream>>({
+  const [inputForm, setInputForm] = useState<StreamForm>({
     name: "",
     input_url: "",
     output_url: "",
+    input_protocol: "RTMP",
+    output_protocol: "HLS",
   });
   const [tenants, setTenants] = useState<TenantOption[]>([]);
   const [isLoadingTenants, setIsLoadingTenants] = useState<boolean>(false);
@@ -63,7 +73,7 @@ export default function GlobalManagerStreams() {
   const loadStreams = useCallback(async () => {
     try {
       setIsLoadingInputs(true);
-      const data = await api.getStreams();
+      const data = await api.getStreams(); 
       setInputs(data);
     } catch (error: any) {
       toast({
@@ -85,13 +95,20 @@ export default function GlobalManagerStreams() {
   const handleOpenInputDialog = (input?: Stream) => {
     if (input) {
       setEditingInput(input);
-      setInputForm(input);
+      setInputForm({
+        ...input,
+        // Default protocols when editing if not present
+        input_protocol: "RTMP",
+        output_protocol: "HLS",
+      });
     } else {
       setEditingInput(null);
       setInputForm({
         name: "", 
         input_url: "",
         output_url: "",
+        input_protocol: "RTMP",
+        output_protocol: "HLS",
       });
     }
     setIsInputDialogOpen(true);
@@ -119,11 +136,27 @@ export default function GlobalManagerStreams() {
     }
   }, [isInputDialogOpen, editingInput]);
 
+  const isValidProtocolPair = (inp?: InputProtocol, out?: OutputProtocol) => {
+    if (!inp || !out) return false;
+    if (inp === "WEBRTC") return out === "WEBRTC";
+    // RTMP or SRT
+    return out === "HLS" || out === "DASH";
+  };
+
   const handleSaveInput = async () => {
     if (!inputForm.name) {
       toast({
         title: "Validation Error",
         description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!isValidProtocolPair(inputForm.input_protocol, inputForm.output_protocol)) {
+      toast({
+        title: "Invalid Protocol Pair",
+        description: "Input/Output protocol pairing is not allowed.",
         variant: "destructive",
       });
       return;
@@ -145,12 +178,16 @@ export default function GlobalManagerStreams() {
         });
       } else {
         // Create new input
-        await api.createStream({
+        const stream = await api.createStream({
           name: inputForm.name, 
+          input_protocol: inputForm.input_protocol, 
+          output_protocol: inputForm.output_protocol,
           input_url: inputForm.input_url + "xxx",
           output_url: inputForm.output_url + "xxx", 
           tenant_id: inputForm.tenant_id,
         });
+        console.log("@stream#", stream.input_uid);
+        api.watchStream(stream.input_uid);
         toast({
           title: "Input Created",
           description: `${inputForm.name} has been created successfully`,
@@ -256,26 +293,27 @@ export default function GlobalManagerStreams() {
             <div className={`grid grid-cols-1 ${filteredInputs.length === 0 ? 'lg:grid-cols-1' : 'lg:grid-cols-2'} gap-6`}>
               <div className="space-y-3">
                 {filteredInputs.filter((_, index) => index % 2 === 0).map((input) => (
-                  <div key={input.id} className="border rounded-lg p-4 space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className="w-full" style={{flexDirection: "column"}}>
-                        <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
-                          <PublishSection thumbnailUrl={input.input_url} />
-                          <div className="absolute top-2 left-2 bg-black/60 text-white text-sm px-2 py-1 rounded" style={{fontSize: "1.5rem"}}>
-                            {input.name}
-                          </div>
-                          <div className="absolute top-2 right-2 flex gap-1">
-                            <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>                     
-                      </div>
-                    </div>
-                  </div>
+                  // <div key={input.id} className="border rounded-lg p-4 space-y-3">
+                  //   <div className="flex items-start justify-between">
+                  //     <div className="w-full" style={{flexDirection: "column"}}>
+                  //       <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
+                  //         <PublishSection thumbnailUrl={input.input_url} />
+                  //         <div className="absolute top-2 left-2 bg-black/60 text-white text-sm px-2 py-1 rounded" style={{fontSize: "1.5rem"}}>
+                  //           {input.name}
+                  //         </div>
+                  //         <div className="absolute top-2 right-2 flex gap-1">
+                  //           <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
+                  //             <Edit className="w-4 h-4" />
+                  //           </Button>
+                  //           <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
+                  //             <Trash2 className="w-4 h-4" />
+                  //           </Button>
+                  //         </div>
+                  //       </div>                     
+                  //     </div>
+                  //   </div>
+                  // </div>
+                  <div>Hello</div>
                 ))}
               </div>
               <div className="space-y-3">
@@ -351,13 +389,59 @@ export default function GlobalManagerStreams() {
                 </div> 
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="input-protocol">Input Protocol</Label>
+                  <Select
+                    value={inputForm.input_protocol}
+                    onValueChange={(value: InputProtocol) => {
+                      // Auto-adjust output if pair becomes invalid
+                      const nextInput = value;
+                      let nextOutput = inputForm.output_protocol;
+                      if (nextInput === "WEBRTC") {
+                        nextOutput = "WEBRTC";
+                      } else if (nextOutput === "WEBRTC") {
+                        nextOutput = "HLS";
+                      }
+                      setInputForm({ ...inputForm, input_protocol: nextInput, output_protocol: nextOutput });
+                    }}
+                  >
+                    <SelectTrigger id="input-protocol">
+                      <SelectValue placeholder="Select input protocol" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="RTMP">RTMP</SelectItem>
+                      <SelectItem value="SRT">SRT</SelectItem>
+                      <SelectItem value="WEBRTC">WEBRTC</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="output-protocol">Output Protocol</Label>
+                  <Select
+                    value={inputForm.output_protocol}
+                    onValueChange={(value: OutputProtocol) => setInputForm({ ...inputForm, output_protocol: value })}
+                  >
+                    <SelectTrigger id="output-protocol">
+                      <SelectValue placeholder="Select output protocol" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="HLS" disabled={inputForm.input_protocol === "WEBRTC"}>HLS</SelectItem>
+                      <SelectItem value="DASH" disabled={inputForm.input_protocol === "WEBRTC"}>DASH</SelectItem>
+                      <SelectItem value="WEBRTC" disabled={inputForm.input_protocol !== "WEBRTC"}>WEBRTC</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
               <div className="grid gap-2">
                 <Label htmlFor="input-url">
-                  Input URL / IP Address <span className="text-destructive"></span>
+                  Input URL <span className="text-destructive"></span>
                 </Label>
                 <Input
                   id="input-url"
-                  placeholder="e.g., https://customer-example.cloudflarestream.com/xxx/webRTC/publish"
+                  placeholder="e.g., https://customer-example.cloudflarestream.com/xxx"
                   readOnly
                   value={inputForm.input_url}
                   onChange={(e) => setInputForm({ ...inputForm, input_url: e.target.value })}
@@ -366,11 +450,11 @@ export default function GlobalManagerStreams() {
 
               <div className="grid gap-2">
                 <Label htmlFor="output-url">
-                  Target URL / CDN / Destination <span className="text-destructive"></span>
+                  Target URL <span className="text-destructive"></span>
                 </Label>
                 <Input
                   id="output-url"
-                  placeholder="e.g., https://customer-example.cloudflarestream.com/xxx/webRTC/play"
+                  placeholder="e.g., https://customer-example.cloudflarestream.com/xxx"
                   readOnly
                   value={inputForm.output_url}
                   onChange={(e) => setInputForm({ ...inputForm, output_url: e.target.value })}

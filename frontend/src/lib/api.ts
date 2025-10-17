@@ -339,6 +339,15 @@ class ApiService {
   }
 
   /**
+   * Watch stream
+   */
+  watchStream(input_uid: string)  {
+    console.log("@input_uid#", input_uid);
+    this.fetch(`/streams/watch?input_uid=${encodeURIComponent(input_uid)}`, {
+      method: 'POST',
+    }, true); // Use authentication
+  } 
+  /**
    * Update stream
    */
   async updateStream(streamId: number, data: any): Promise<any> {

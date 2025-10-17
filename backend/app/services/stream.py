@@ -4,6 +4,8 @@ Streaming service for managing video streams
 import secrets
 import requests
 import uuid
+import asyncio
+import httpx
 from typing import List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session
@@ -16,6 +18,8 @@ from app.config import settings
 from app.models.user import UserRole
 from app.models.assign_manager import AssignManager
  
+CF_BASE_URL = f"https://api.cloudflare.com/client/v4/accounts/{settings.CLOUDFLARE_ACCOUNT_ID}/stream/live_inputs"
+CLOUDFLARE_API_TOKEN = settings.CLOUDFLARE_API_TOKEN
 
 class StreamService:
     """Service for managing video streams"""
@@ -33,7 +37,7 @@ class StreamService:
     @staticmethod
     def enrich_stream_with_tenant(db: Session, stream: Stream) -> Stream:
         """Add tenant name to stream object"""
-        if stream.tenant_id:
+        if stream.tenant_id is not None:
             tenant = db.query(Tenant).filter(Tenant.id == stream.tenant_id).first()
             if tenant:
                 stream.tenant_name = tenant.name
@@ -46,23 +50,26 @@ class StreamService:
     ) -> Stream:
         """Create a new stream""" 
         # Get Input Stream URL and Stream Key using Cloudflare API 
-        ACCOUNT_ID = settings.CLOUDFLARE_ACCOUNT_ID
-        API_TOKEN = settings.CLOUDFLARE_API_TOKEN
-        url = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/stream/live_inputs"
-        headers = {"Authorization": f"Bearer {API_TOKEN}", "Content-Type": "application/json"}
-        data = {"meta": {"name": stream_data.name}, "recording": {"mode": "off"}}
-        res = requests.post(url, headers=headers, json=data)
+        headers = {"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}", "Content-Type": "application/json"}
+        data = {"meta": {"name": stream_data.name}, "recording": {"mode": "automatic"}}
+        res = requests.post(CF_BASE_URL, headers=headers, json=data)
         result = res.json()["result"]
         
-        print("@result#", result)    
+        # print("@result#", result)    
         # Create stream
         stream = Stream(
             name=stream_data.name,
+            input_protocol=stream_data.input_protocol,
+            output_protocol=stream_data.output_protocol,
             input_uid=result["uid"], 
-            input_url=result["webRTC"]["url"], 
-            output_url=result["webRTCPlayback"]["url"],  
+            input_url_rtmp=result["rtmps"]["url"], 
+            input_url_rtmp_streamkey=result["rtmps"]["streamKey"], 
+            input_url_srt=result["srt"]["url"], 
+            input_url_srt_streamid=result["srt"]["streamId"], 
+            input_url_srt_passphrase=result["srt"]["passphrase"], 
+            input_url_webRTC=result["webRTC"]["url"], 
             tenant_id=stream_data.tenant_id,
-            status=0,  # 0 = online
+            status=0,  # 0 = offline
         )
  
         db.add(stream)
@@ -162,7 +169,7 @@ class StreamService:
     @staticmethod
     def get_user_streams(db: Session, user: User) -> List[Stream]:
         """Get all streams for a user's tenant"""
-        streams = db.query(Stream).filter(Stream.tenant_id == user.tenant_id).all()
+        streams = db.query(Stream).filter(Stream.tenant_id == user.tenant_id if user.tenant_id is not None else None).all()
         return [StreamService.enrich_stream_with_tenant(db, stream) for stream in streams]
     
     @staticmethod
@@ -195,4 +202,89 @@ class StreamService:
         return db.query(StreamSession).filter(
             StreamSession.stream_id == stream_id
         ).order_by(StreamSession.started_at.desc()).all()
+
+    # ============================================================
+    # 🔹 Stream watcher logic
+    # ============================================================
+
+    @staticmethod
+    async def watch_stream_and_manage_output(input_uid: str) -> None:
+        """Watch a stream and manage output"""
+        """
+        Watches a Cloudflare Live Input:
+        - Creates output when stream goes live
+        - Deletes output when stream stops (optional)
+        """
+        print(f"🔍 Watching Live Input: {input_uid} ...")
+        output_id: Optional[str] = None
+        was_live = False
+
+        while True:
+            try:
+                result = await get_live_input_status(input_uid)
+                status = result.get("status", {}).get("state")
+                print(f"[{input_uid}] Current status: {status}")
+
+                # When stream starts
+                if status == "connected" and not was_live:
+                    print("✅ Stream is LIVE! Creating RTMP output...")
+                    output_result = await create_output(input_uid) 
+
+                    output_id = output_result["uid"]
+                    output_url_hls = output_result["playback"]["hls"]
+                    output_url_dash = output_result["playback"]["dash"]
+                    was_live = True
+                    print(f"📡 Output created: {output_id}")
+                    break
+
+                # When stream stops
+                elif status == "disconnected" and was_live:
+                    print("⚠️ Stream stopped.")  
+                    break
+
+            except Exception as e:
+                print(f"❌ Error checking input: {e}")
+
+            await asyncio.sleep(5)  # Check every 5 seconds
+
+    @staticmethod
+    def start_watch_background(input_uid: str) -> None:
+        """Sync wrapper to run the async watcher in a background task"""
+        asyncio.run(StreamService.watch_stream_and_manage_output(input_uid))
+ 
+
+
+async def get_live_input_status(input_uid: str):
+    async with httpx.AsyncClient() as client:
+        res = await client.get(
+            f"{CF_BASE_URL}/{input_uid}",
+            headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
+        )
+        res.raise_for_status()
+        return res.json()["result"]
+
+
+async def create_output(input_uid: str, output_url: str, stream_key: str):
+    async with httpx.AsyncClient() as client:
+        res = await client.post(
+            f"{CF_BASE_URL}/{input_uid}/videos",
+            headers={
+                "Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}",
+                "Content-Type": "application/json"
+            } 
+        )
+        res.raise_for_status()
+        return res.json()["result"]
+        
+
+
+async def delete_output(input_uid: str, output_id: str):
+    async with httpx.AsyncClient() as client:
+        res = await client.delete(
+            f"{CF_BASE_URL}/{input_uid}/outputs/{output_id}",
+            headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
+        )
+        res.raise_for_status()
+        return res.json()
+
 

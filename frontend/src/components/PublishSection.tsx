@@ -51,6 +51,69 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
   return (
     <section>
       <div className="row relative" style={{ marginTop: '8px' }}>
+        
+
+        {/* Control section with text and button */}
+        <div
+          style={{ 
+            bottom: '16px',
+            left: '16px',
+            right: '16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}
+        >
+          {/* Text on the left */}
+          <div
+            style={{
+              fontSize: '2rem',
+              fontWeight: '500'
+            }}
+          >
+            WebRTC Streaming
+          </div>
+
+          {/* Button on the right */}
+          <button
+            id="toggle-publish"
+            onClick={isActive() ? handleStopPublish : handleStartPublish}
+            disabled={isPublishing}
+            aria-label={isActive() ? 'Stop publishing' : 'Start publishing'}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: isActive() ? 'rgba(239, 68, 68, 0.9)' : 'rgba(34, 197, 94, 0.9)',
+              color: '#fff',
+              border: '1px solid rgba(255,255,255,0.2)',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
+              cursor: isPublishing ? 'not-allowed' : 'pointer',
+              fontSize: '14px',
+              fontWeight: '500',
+              minWidth: '80px'
+            }}
+          >
+            {isPublishing ? (
+              <>
+                <Loader2 size={16} className="animate-spin mr-2" />
+                Processing...
+              </>
+            ) : isActive() ? (
+              <>
+                <Square size={16} className="mr-2" />
+                Stop
+              </>
+            ) : (
+              <>
+                <Play size={16} className="mr-2" />
+                Start
+              </>
+            )}
+          </button>
+        </div>
         <div style={{ position: 'relative', width: '100%' }}>
           <video
             ref={videoRef}
@@ -58,43 +121,12 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
             autoPlay
             muted
             playsInline
-            style={{ width: '100%', height: 'auto', display: 'block' }}
+            style={{ width: '100%', height: '5rem', display: 'block' }}
           />
         </div>
-        <button
-            id="toggle-publish"
-            onClick={isActive() ? handleStopPublish : handleStartPublish}
-            disabled={isPublishing}
-            aria-label={isActive() ? 'Stop publishing' : 'Start publishing'}
-            style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              width: '64px',
-              height: '64px',
-              borderRadius: '9999px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'rgba(0,0,0,0.55)',
-              color: '#fff',
-              border: '1px solid rgba(255,255,255,0.2)',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
-              cursor: isPublishing ? 'not-allowed' : 'pointer'
-            }}
-          >
-            {isPublishing ? (
-              <Loader2 size={28} className="animate-spin" />
-            ) : isActive() ? (
-              <Square size={28} />
-            ) : (
-              <Play size={28} />
-            )}
-          </button>
       </div>
 
-      {error && <div className="error">{error}</div>}
+      {/* {error && <div className="error">{error}</div>} */}
       {/* {success && <div className="success">{success}</div>} */}
     </section>
   );

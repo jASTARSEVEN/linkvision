@@ -497,20 +497,10 @@ export default function GlobalManagerStreams() {
                       </div>
 
                       <div className="w-full flex flex-col mt-4">
-                        <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
-                          <PublishSection thumbnailUrl={input.input_url} />
-                          <div className="absolute top-2 left-2 bg-black/60 text-white text-sm px-2 py-1 rounded" style={{fontSize: "1.5rem"}}>
-                            {input.name}
-                          </div>
-                          <div className="absolute top-2 right-2 flex gap-1">
-                            <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>                     
+                        {/* <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
+                            
+                        </div>                 */}
+                        <PublishSection thumbnailUrl={input.input_url} />  
                       </div>
                     </CardContent>
                   </Card>

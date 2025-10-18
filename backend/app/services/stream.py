@@ -107,7 +107,24 @@ class StreamService:
     
     @staticmethod
     def delete_stream(db: Session, stream: Stream) -> None:
-        """Delete a stream"""
+        """Delete a stream and related output streams"""
+        # First, delete output streams that reference this stream's input_uid
+        if stream.input_uid:
+            output_streams_to_delete = db.query(OutputStream).filter(
+                OutputStream.input_uid == stream.input_uid
+            ).all()
+            for output_stream in output_streams_to_delete:
+                db.delete(output_stream)
+ 
+            res = requests.delete(
+                f"{CF_BASE_URL}/{stream.input_uid}",
+                headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
+            )
+            res.raise_for_status() 
+            print(f"🔄 Deleted output streams for input_uid: {stream.input_uid}")
+            print(f"🔄 Response: {res.json()}")
+
+        # Then delete the stream itself
         db.delete(stream)
         db.commit()
     
@@ -261,8 +278,7 @@ class StreamService:
                 # When stream starts
                 if status and not was_live:
                     print("✅ Stream is LIVE! Creating RTMP output...")
-                    output_result = await create_output(input_uid)
-                    print(f"🔄 Output result: {output_result}")
+                    output_result = await create_output(input_uid) 
                     # Check if OutputStream record already exists
                     existing_output_stream = db.query(OutputStream).filter(
                         OutputStream.tenant_id == effective_tenant_id,

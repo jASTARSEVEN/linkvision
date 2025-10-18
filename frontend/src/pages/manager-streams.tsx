@@ -8,7 +8,9 @@ import {
   Radio,
   Loader2,
   Search,
-  Copy
+  Copy,
+  Trash2,
+  Edit
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 // import { Badge } from "@/components/ui/badge";
@@ -16,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 // import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api";
+import PublishSection from "@/components/PublishSection";
 
 // Stream Interface
 interface Stream {
@@ -294,6 +297,11 @@ export default function GlobalManagerStreams() {
     }
   };
 
+  const handleDeleteInput = (input: Stream) => {
+    setInputToDelete(input);
+    setIsDeleteDialogOpen(true);
+  };
+
   const handleCancelDelete = () => {
     setIsDeleteDialogOpen(false);
     setInputToDelete(null);
@@ -396,7 +404,16 @@ export default function GlobalManagerStreams() {
                             <span>Ready for streaming</span>
                           </div>
                         </div>
+                        <div className="flex items-center gap-1 ml-4">
+                          <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
+ 
 
                       {/* Streaming URLs Grid */}
                       <div className="grid grid-cols-1 gap-4 mb-4">
@@ -478,6 +495,23 @@ export default function GlobalManagerStreams() {
                           </span>
                         </div>
                       </div>
+
+                      <div className="w-full flex flex-col mt-4">
+                        <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
+                          <PublishSection thumbnailUrl={input.input_url} />
+                          <div className="absolute top-2 left-2 bg-black/60 text-white text-sm px-2 py-1 rounded" style={{fontSize: "1.5rem"}}>
+                            {input.name}
+                          </div>
+                          <div className="absolute top-2 right-2 flex gap-1">
+                            <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>                     
+                      </div>
                     </CardContent>
                   </Card>
                 ))}
@@ -495,7 +529,7 @@ export default function GlobalManagerStreams() {
 
                 {playbackURLs.length === 0 ? (
                   <Card className="shadow-sm">
-                    <CardContent className="p-8 text-center">
+                    <CardContent className="p-6 text-center">
                       <div className="text-gray-400 mb-2">
                         <Radio className="w-12 h-12 mx-auto opacity-20" />
                       </div>
@@ -508,7 +542,7 @@ export default function GlobalManagerStreams() {
                 ) : (
                   <div className="grid grid-cols-1 gap-4">
                     {playbackURLs.map((playbackURL: PlaybackURL) => (
-                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-screen">
+                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-screen mb-2">
                         <CardContent className="p-4 pt-24">
                           <div className="space-y-4">
                             {/* HLS Section */}
@@ -630,7 +664,7 @@ export default function GlobalManagerStreams() {
                     </SelectContent>
                   </Select>
                 </div> 
-              </div> 
+              </div>    
             </div>
           </div>
 

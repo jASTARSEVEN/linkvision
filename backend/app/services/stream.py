@@ -248,16 +248,18 @@ class StreamService:
             output_id: Optional[str] = None
             was_live = False
 
-            while True: 
-                result = await get_live_input_status(input_uid) 
-                # status = result.get("status", {}).get("state")
-                status = result.get("status")
-                print(f"🔄 Result: {result}")
-                # status = None 
-                print(f"[{input_uid}] Current status: {status}")
-            
+            while True:
+                result = await get_live_input_status(input_uid)
+                # Handle case where API call fails and returns None
+                if result is None:
+                    print(f"❌ Failed to get status for input_uid: {input_uid}, retrying...")
+                    await asyncio.sleep(5)  # Wait before retrying
+                    continue
+
+                status = result.get("status") 
+
                 # When stream starts
-                if status != None and not was_live:
+                if status and not was_live:
                     print("✅ Stream is LIVE! Creating RTMP output...")
                     output_result = await create_output(input_uid)
                     print(f"🔄 Output result: {output_result}")
@@ -317,8 +319,8 @@ class StreamService:
                     break
 
                 # When stream stops
-                elif status == None and not was_live:
-                    print("⚠️ Stream stopped.")  
+                elif not status and not was_live:
+                    print("⚠️ Stream stopped or status unavailable.")
 
                 await asyncio.sleep(5)  # Check every 5 seconds
 

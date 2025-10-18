@@ -383,7 +383,7 @@ export default function GlobalManagerStreams() {
                 </div>
 
                 {filteredInputs.map((input) => (
-                  <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200">
+                  <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-screen">
                     <CardContent className="p-6">
                       {/* Stream Header */}
                       <div className="flex items-start justify-between mb-4">
@@ -508,8 +508,8 @@ export default function GlobalManagerStreams() {
                 ) : (
                   <div className="grid grid-cols-1 gap-4">
                     {playbackURLs.map((playbackURL: PlaybackURL) => (
-                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200">
-                        <CardContent className="p-4">
+                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-screen">
+                        <CardContent className="p-4 pt-24">
                           <div className="space-y-4">
                             {/* HLS Section */}
                             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">

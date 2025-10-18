@@ -219,8 +219,8 @@ class StreamService:
     @staticmethod
     async def watch_stream_and_manage_output(input_uid: str, tenant_id: Optional[int] = None) -> None:
         asyncio.create_task(manager.broadcast({
-                            "event": "status_stream_updated"
-                        }))
+            "event": "status_stream_updated"
+        }))
         """Watch a stream and manage output"""
         """
         Watches a Cloudflare Live Input:

@@ -17,6 +17,8 @@ from app.schemas.stream import StreamCreate, StreamUpdate
 from app.config import settings
 from app.models.user import UserRole
 from app.models.assign_manager import AssignManager
+from app.models.output_stream import OutputStream
+from app.websocket import manager
  
 CF_BASE_URL = f"https://api.cloudflare.com/client/v4/accounts/{settings.CLOUDFLARE_ACCOUNT_ID}/stream/live_inputs"
 CLOUDFLARE_API_TOKEN = settings.CLOUDFLARE_API_TOKEN
@@ -54,25 +56,33 @@ class StreamService:
         data = {"meta": {"name": stream_data.name}, "recording": {"mode": "automatic"}}
         res = requests.post(CF_BASE_URL, headers=headers, json=data)
         result = res.json()["result"]
-        
-        # print("@result#", result)    
+         
         # Create stream
         stream = Stream(
             name=stream_data.name,
-            input_protocol=stream_data.input_protocol,
-            output_protocol=stream_data.output_protocol,
-            input_uid=result["uid"], 
-            input_url_rtmp=result["rtmps"]["url"], 
-            input_url_rtmp_streamkey=result["rtmps"]["streamKey"], 
-            input_url_srt=result["srt"]["url"], 
-            input_url_srt_streamid=result["srt"]["streamId"], 
-            input_url_srt_passphrase=result["srt"]["passphrase"], 
-            input_url_webRTC=result["webRTC"]["url"], 
+            input_uid=result["uid"],
+            input_url_rtmp=result["rtmps"]["url"],
+            input_url_rtmp_streamkey=result["rtmps"]["streamKey"],
+            input_url_srt=result["srt"]["url"],
+            input_url_srt_streamid=result["srt"]["streamId"],
+            input_url_srt_passphrase=result["srt"]["passphrase"],
+            input_url_webRTC=result["webRTC"]["url"],
             tenant_id=stream_data.tenant_id,
             status=0,  # 0 = offline
         )
+        
+        output_stream = OutputStream(
+            tenant_id=stream_data.tenant_id,
+            input_uid=result["uid"],
+            protocol="WebRTC",
+            audio_enabled=True,
+            webrtc_playback_url=result["webRTCPlayback"]["url"],
+            hls_playback_url="xxx",
+            dash_playback_url="xxx",
+        )
  
         db.add(stream)
+        db.add(output_stream)
         db.commit()
         db.refresh(stream)
 
@@ -109,7 +119,6 @@ class StreamService:
         
         # Update stream status
         stream.status = 1  # 1 = starting
-        stream.last_live_at = datetime.utcnow()
         
         # Create session
         session = StreamSession(
@@ -208,65 +217,142 @@ class StreamService:
     # ============================================================
 
     @staticmethod
-    async def watch_stream_and_manage_output(input_uid: str) -> None:
+    async def watch_stream_and_manage_output(input_uid: str, tenant_id: Optional[int] = None) -> None:
+        asyncio.create_task(manager.broadcast({
+                            "event": "status_stream_updated"
+                        }))
         """Watch a stream and manage output"""
         """
         Watches a Cloudflare Live Input:
         - Creates output when stream goes live
         - Deletes output when stream stops (optional)
         """
-        print(f"🔍 Watching Live Input: {input_uid} ...")
-        output_id: Optional[str] = None
-        was_live = False
+        print(f"🔍 Watching Live Input: {input_uid} with tenant_id: {tenant_id} ...")
 
-        while True:
-            try:
-                result = await get_live_input_status(input_uid)
-                status = result.get("status", {}).get("state")
+        # Get database session (this is a simplified approach - in production you'd want to handle this better)
+        from app.database import SessionLocal
+        db = SessionLocal()
+
+        try:
+            # Get stream from database using input_uid
+            stream = db.query(Stream).filter(Stream.input_uid == input_uid).first()
+            if not stream:
+                print(f"❌ Stream not found for input_uid: {input_uid}")
+                return
+
+            # Use provided tenant_id or fall back to stream's tenant_id
+            effective_tenant_id = tenant_id if tenant_id is not None else stream.tenant_id
+
+            print(f"📊 Stream found: {stream.name}, tenant_id: {effective_tenant_id}")
+            
+            output_id: Optional[str] = None
+            was_live = False
+
+            while True: 
+                result = await get_live_input_status(input_uid) 
+                # status = result.get("status", {}).get("state")
+                status = result.get("status")
+                print(f"🔄 Result: {result}")
+                # status = None 
                 print(f"[{input_uid}] Current status: {status}")
-
+            
                 # When stream starts
-                if status == "connected" and not was_live:
+                if status != None and not was_live:
                     print("✅ Stream is LIVE! Creating RTMP output...")
-                    output_result = await create_output(input_uid) 
+                    output_result = await create_output(input_uid)
+                    print(f"🔄 Output result: {output_result}")
+                    # Check if OutputStream record already exists
+                    existing_output_stream = db.query(OutputStream).filter(
+                        OutputStream.tenant_id == effective_tenant_id,
+                        OutputStream.input_uid == input_uid
+                    ).first()
 
-                    output_id = output_result["uid"]
-                    output_url_hls = output_result["playback"]["hls"]
-                    output_url_dash = output_result["playback"]["dash"]
-                    was_live = True
-                    print(f"📡 Output created: {output_id}")
+                    if existing_output_stream:
+                        # Update existing record 
+                        existing_output_stream.hls_playback_url = output_result[0]["playback"]["hls"]
+                        existing_output_stream.dash_playback_url = output_result[0]["playback"]["dash"]
+                        print(f"🔄 Updated existing OutputStream for input_uid: {input_uid}")
+
+                        # Send WebSocket signal to frontend
+                        asyncio.create_task(manager.broadcast({
+                            "event": "output_stream_updated",
+                            "tenant_id": effective_tenant_id,
+                            "input_uid": input_uid,
+                            "data": {
+                                "id": input_uid,
+                                "hls_playback_url": output_result[0]["playback"]["hls"],
+                                "dash_playback_url": output_result[0]["playback"]["dash"],
+                                "webrtc_playback_url": result["webRTCPlayback"]["url"]
+                            }
+                        }))
+                    else:
+                        # Create new record if it doesn't exist
+                        output_stream = OutputStream(
+                            tenant_id=effective_tenant_id,
+                            input_uid=input_uid,
+                            protocol="WebRTC",
+                            audio_enabled=True,
+                            webrtc_playback_url=result["webRTCPlayback"]["url"],
+                            hls_playback_url=output_result[0]["playback"]["hls"],
+                            dash_playback_url=output_result[0]["playback"]["dash"],
+                        )
+                        db.add(output_stream)
+                        print(f"✨ Created new OutputStream for input_uid: {input_uid}")
+
+                        # Send WebSocket signal to frontend
+                        asyncio.create_task(manager.broadcast({
+                            "event": "output_stream_created",
+                            "tenant_id": effective_tenant_id,
+                            "input_uid": input_uid,
+                            "data": {
+                                "hls_playback_url": output_result[0]["playback"]["hls"],
+                                "dash_playback_url": output_result[0]["playback"]["dash"],
+                                "webrtc_playback_url": result["webRTCPlayback"]["url"]
+                            }
+                        }))
+
+                    db.commit()
+                    db.refresh(stream) 
+                    was_live = True 
                     break
 
                 # When stream stops
-                elif status == "disconnected" and was_live:
+                elif status == None and not was_live:
                     print("⚠️ Stream stopped.")  
-                    break
 
-            except Exception as e:
-                print(f"❌ Error checking input: {e}")
+                await asyncio.sleep(5)  # Check every 5 seconds
 
-            await asyncio.sleep(5)  # Check every 5 seconds
+        finally:
+            db.close()
 
     @staticmethod
-    def start_watch_background(input_uid: str) -> None:
+    def start_watch_background(input_uid: str, tenant_id: Optional[int] = None) -> None:
         """Sync wrapper to run the async watcher in a background task"""
-        asyncio.run(StreamService.watch_stream_and_manage_output(input_uid))
+        asyncio.run(StreamService.watch_stream_and_manage_output(input_uid, tenant_id))
  
 
 
 async def get_live_input_status(input_uid: str):
+    timeout = httpx.Timeout(30.0, connect=15.0)
+    async with httpx.AsyncClient() as client:
+        try:
+            res = await client.get(
+                f"{CF_BASE_URL}/{input_uid}",
+                headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
+            )
+            res.raise_for_status()
+            return res.json()["result"]
+        except httpx.ConnectTimeout:
+            print("❌ Connection timed out (Cloudflare API not reachable). Retrying...")
+        except httpx.RequestError as e:
+            print(f"❌ Request error: {e}")
+        except Exception as e:
+            print(f"❌ Unexpected error: {e}")
+
+
+async def create_output(input_uid: str):
     async with httpx.AsyncClient() as client:
         res = await client.get(
-            f"{CF_BASE_URL}/{input_uid}",
-            headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
-        )
-        res.raise_for_status()
-        return res.json()["result"]
-
-
-async def create_output(input_uid: str, output_url: str, stream_key: str):
-    async with httpx.AsyncClient() as client:
-        res = await client.post(
             f"{CF_BASE_URL}/{input_uid}/videos",
             headers={
                 "Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}",

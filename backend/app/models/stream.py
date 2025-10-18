@@ -16,9 +16,6 @@ class Stream(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
 
-    # Input/Output protocol configuration (strings)
-    input_protocol = Column(String, nullable=True)
-    output_protocol = Column(String, nullable=True)
 
     # Cloudflare Live Input details (strings)
     input_uid = Column(String, unique=True, index=True, nullable=True)
@@ -35,8 +32,6 @@ class Stream(Base):
     # Tenant (integer id)
     tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True)
 
-    # Optional timestamps related to live sessions
-    last_live_at = Column(DateTime(timezone=True), nullable=True)
 
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())

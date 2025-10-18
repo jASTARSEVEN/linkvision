@@ -96,7 +96,7 @@ export default function UserDashboard() {
 
     fetchStreams();
   }, []);
-
+  console.log("@streams#", streams);
   const filteredStreams = streams.filter(stream =>
     stream.name.toLowerCase().includes(searchQuery.toLowerCase())
   );

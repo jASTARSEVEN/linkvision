@@ -341,9 +341,13 @@ class ApiService {
   /**
    * Watch stream
    */
-  watchStream(input_uid: string)  {
-    console.log("@input_uid#", input_uid);
-    this.fetch(`/streams/watch?input_uid=${encodeURIComponent(input_uid)}`, {
+  watchStream(input_uid: string, tenant_id?: number)  {
+    console.log("@input_uid#", input_uid, "tenant_id:", tenant_id);
+    const params = new URLSearchParams({ input_uid: input_uid });
+    if (tenant_id !== undefined) {
+      params.append('tenant_id', tenant_id.toString());
+    }
+    this.fetch(`/streams/watch?${params.toString()}`, {
       method: 'POST',
     }, true); // Use authentication
   } 
@@ -627,7 +631,16 @@ class ApiService {
       method: 'GET',
     }, true);
   }
-  
+
+  /**
+   * Get output stream by tenant_id and input_uid
+   */
+  async getOutputStreamByTenantInput(tenantId: number, inputUid: string): Promise<any> {
+    return this.fetch(`/output-streams/by-tenant-input/${tenantId}/${inputUid}`, {
+      method: 'GET',
+    }, true);
+  }
+
 
 }
 

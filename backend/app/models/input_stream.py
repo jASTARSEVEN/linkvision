@@ -51,7 +51,6 @@ class InputStream(Base):
     # Relationships
     owner = relationship("User", back_populates="input_streams")
     tenant = relationship("Tenant", back_populates="input_streams")
-    outputs = relationship("OutputStream", back_populates="linked_input", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<InputStream(id={self.id}, name={self.name}, protocol={self.protocol})>"

@@ -27,30 +27,31 @@ class OutputStatus(str, enum.Enum):
 
 class OutputStream(Base):
     """Output Stream configuration model"""
-    
+
     __tablename__ = "output_streams"
-    
+
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, nullable=False)
     protocol = Column(Enum(OutputProtocol), nullable=False, default=OutputProtocol.HLS)
-    linked_input_id = Column(Integer, ForeignKey("input_streams.id"), nullable=False)
-    target_url = Column(String, nullable=False)
-    status = Column(Enum(OutputStatus), default=OutputStatus.INACTIVE, nullable=False)
     audio_enabled = Column(Boolean, default=True, nullable=False)
-    
-    # Owner and tenant
-    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+
+    # Playback URLs
+    webrtc_playback_url = Column(String, nullable=True)
+    hls_playback_url = Column(String, nullable=True)
+    dash_playback_url = Column(String, nullable=True)
+
+    # Tenant
     tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True)
-    
+
+    # Input UID for linking to input stream
+    input_uid = Column(String, nullable=True, unique=True, index=True)
+
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-    
+
     # Relationships
-    owner = relationship("User", back_populates="output_streams")
     tenant = relationship("Tenant", back_populates="output_streams")
-    linked_input = relationship("InputStream", back_populates="outputs")
-    
+
     def __repr__(self):
-        return f"<OutputStream(id={self.id}, name={self.name}, protocol={self.protocol})>"
+        return f"<OutputStream(id={self.id}, protocol={self.protocol})>"
 

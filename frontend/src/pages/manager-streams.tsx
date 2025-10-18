@@ -5,19 +5,17 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
   Plus,
-  Edit,
-  Trash2,
-  Radio, 
+  Radio,
   Loader2,
-  Search
+  Search,
+  Copy
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 // import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 // import { Checkbox } from "@/components/ui/checkbox";
-import { api } from "@/lib/api"; 
-import PublishSection from "@/components/PublishSection.tsx";
+import { api } from "@/lib/api";
 
 // Stream Interface
 interface Stream {
@@ -29,14 +27,25 @@ interface Stream {
   tenant_id?: number;
   created_at?: string;
   updated_at?: string;
+  input_uid?: string; // Unique identifier for the input stream
+  input_url_rtmp: string;
+  input_url_rtmp_streamkey: string;
+  input_url_srt: string;
+  input_url_srt_streamid: string;
+  input_url_srt_passphrase: string;
+  input_url_webRTC: string;
 }
 
-type InputProtocol = "RTMP" | "SRT" | "WEBRTC";
-type OutputProtocol = "HLS" | "DASH" | "WEBRTC";
+// Stream Interface
+interface PlaybackURL {
+  id: number;
+  hls_playback_url: string;
+  dash_playback_url: string;
+  webrtc_playback_url: string;
+}
 
 interface StreamForm extends Partial<Stream> {
-  input_protocol?: InputProtocol;
-  output_protocol?: OutputProtocol;
+  // Additional form-specific fields can be added here
 }
 
 interface TenantOption {
@@ -58,8 +67,6 @@ export default function GlobalManagerStreams() {
     name: "",
     input_url: "",
     output_url: "",
-    input_protocol: "RTMP",
-    output_protocol: "HLS",
   });
   const [tenants, setTenants] = useState<TenantOption[]>([]);
   const [isLoadingTenants, setIsLoadingTenants] = useState<boolean>(false);
@@ -69,11 +76,42 @@ export default function GlobalManagerStreams() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [inputToDelete, setInputToDelete] = useState<Stream | null>(null);
 
+  const [playbackURLs, setPlaybackURLs] = useState<PlaybackURL[]>([]);
+  const [isLoadingPlaybackURLs, setIsLoadingPlaybackURLs] = useState(false);
+
+  useEffect(() => {
+    const ws = new WebSocket("ws://localhost:8000/ws/streams");
+
+    ws.onopen = () => console.log("Connected to stream updates");
+    ws.onmessage = (msg) => {
+      const data = JSON.parse(msg.data);
+      if (data.event === "sstatream_rted") {
+        console.log("🎥 Stream started:", data);
+      } else if (data.event === "stream_stopped") {
+        console.log("🛑 Stream stopped:", data);
+      } else if (data.event === "output_stream_updated") {
+        console.log("🔄 Output stream updated:", data);
+        // Fetch updated output stream data
+        console.log("#datas`=", data);
+        setPlaybackURLs(data.data);
+        // Also reload all output streams to ensure consistency
+        loadOutputStreams();
+      } else if (data.event === "output_stream_created") {
+        console.log("✨ Output stream created:", data);
+        // Fetch new output stream data
+        loadOutputStreams();
+      }
+    };
+    ws.onclose = () => console.log("Disconnected");
+
+    return () => ws.close();
+  }, []);
+  
   // Data Loading Functions
   const loadStreams = useCallback(async () => {
     try {
       setIsLoadingInputs(true);
-      const data = await api.getStreams(); 
+      const data = await api.getStreams();
       setInputs(data);
     } catch (error: any) {
       toast({
@@ -84,12 +122,62 @@ export default function GlobalManagerStreams() {
     } finally {
       setIsLoadingInputs(false);
     }
-  }, [toast]); 
+  }, [toast]);
 
+  // Load output stream data (playback URLs) for all input streams
+  const loadOutputStreams = useCallback(async () => {
+    if (inputs.length === 0) return;
+
+    try {
+      setIsLoadingPlaybackURLs(true);
+      const playbackURLsData: PlaybackURL[] = [];
+
+      // For each input stream, fetch its corresponding output stream data
+      for (const input of inputs) {
+        try {
+          if (input.tenant_id && input.input_uid) {
+            const outputStream = await api.getOutputStreamByTenantInput(input.tenant_id, input.input_uid);
+
+            // Convert output stream data to PlaybackURL format
+            if (outputStream && (outputStream.hls_playback_url || outputStream.dash_playback_url || outputStream.webrtc_playback_url)) {
+              playbackURLsData.push({
+                id: outputStream.id,
+                hls_playback_url: outputStream.hls_playback_url || "",
+                dash_playback_url: outputStream.dash_playback_url || "",
+                webrtc_playback_url: outputStream.webrtc_playback_url || ""
+              });
+            }
+          }
+        } catch {
+          // If output stream doesn't exist for this input, skip it
+          console.log(`No output stream found for input ${input.id}`);
+        }
+      }
+
+      setPlaybackURLs(playbackURLsData);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load playback URLs",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingPlaybackURLs(false);
+    }
+  }, [inputs, toast]); 
+
+  console.log("@inputs#", inputs);
   // Load data on mount
   useEffect(() => {
-    loadStreams(); 
+    loadStreams();
   }, [loadStreams]);
+
+  // Load output streams when inputs are loaded
+  useEffect(() => {
+    if (inputs.length > 0) {
+      loadOutputStreams();
+    }
+  }, [inputs.length, loadOutputStreams]);
 
   // Input Management Functions
   const handleOpenInputDialog = (input?: Stream) => {
@@ -97,18 +185,13 @@ export default function GlobalManagerStreams() {
       setEditingInput(input);
       setInputForm({
         ...input,
-        // Default protocols when editing if not present
-        input_protocol: "RTMP",
-        output_protocol: "HLS",
       });
     } else {
       setEditingInput(null);
       setInputForm({
-        name: "", 
+        name: "",
         input_url: "",
         output_url: "",
-        input_protocol: "RTMP",
-        output_protocol: "HLS",
       });
     }
     setIsInputDialogOpen(true);
@@ -125,7 +208,7 @@ export default function GlobalManagerStreams() {
         if (!editingInput && opts.length > 0) {
           setInputForm((prev) => ({ ...prev, tenant_id: prev?.tenant_id ?? opts[0].id }));
         }
-      } catch (e) {
+      } catch {
         // no toast here to avoid double noise; dialog still usable
       } finally {
         setIsLoadingTenants(false);
@@ -136,12 +219,6 @@ export default function GlobalManagerStreams() {
     }
   }, [isInputDialogOpen, editingInput]);
 
-  const isValidProtocolPair = (inp?: InputProtocol, out?: OutputProtocol) => {
-    if (!inp || !out) return false;
-    if (inp === "WEBRTC") return out === "WEBRTC";
-    // RTMP or SRT
-    return out === "HLS" || out === "DASH";
-  };
 
   const handleSaveInput = async () => {
     if (!inputForm.name) {
@@ -153,23 +230,12 @@ export default function GlobalManagerStreams() {
       return;
     }
 
-    if (!isValidProtocolPair(inputForm.input_protocol, inputForm.output_protocol)) {
-      toast({
-        title: "Invalid Protocol Pair",
-        description: "Input/Output protocol pairing is not allowed.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setIsSavingInput(true);
     try {
       if (editingInput) {
         // Update existing input
         await api.updateStream(editingInput.id, {
-          name: inputForm.name, 
-          input_url: inputForm.input_url,
-          output_url: inputForm.output_url, 
+          name: inputForm.name,  
           tenant_id: inputForm.tenant_id,
         });
         toast({
@@ -179,15 +245,11 @@ export default function GlobalManagerStreams() {
       } else {
         // Create new input
         const stream = await api.createStream({
-          name: inputForm.name, 
-          input_protocol: inputForm.input_protocol, 
-          output_protocol: inputForm.output_protocol,
-          input_url: inputForm.input_url + "xxx",
-          output_url: inputForm.output_url + "xxx", 
+          name: inputForm.name,  
           tenant_id: inputForm.tenant_id,
         });
         console.log("@stream#", stream.input_uid);
-        api.watchStream(stream.input_uid);
+        api.watchStream(stream.input_uid, stream.tenant_id);
         toast({
           title: "Input Created",
           description: `${inputForm.name} has been created successfully`,
@@ -195,6 +257,8 @@ export default function GlobalManagerStreams() {
       }
       setIsInputDialogOpen(false);
       loadStreams();
+      // Reload output streams after stream operations
+      setTimeout(() => loadOutputStreams(), 1000); // Small delay to allow backend processing
     } catch (error: any) {
       toast({
         title: "Error",
@@ -206,10 +270,6 @@ export default function GlobalManagerStreams() {
     }
   };
 
-  const handleDeleteInput = (input: Stream) => {
-    setInputToDelete(input);
-    setIsDeleteDialogOpen(true);
-  };
 
   const handleConfirmDelete = async () => {
     if (!inputToDelete) return;
@@ -223,6 +283,8 @@ export default function GlobalManagerStreams() {
       setIsDeleteDialogOpen(false);
       setInputToDelete(null);
       loadStreams();
+      // Reload output streams after stream deletion
+      setTimeout(() => loadOutputStreams(), 1000); // Small delay to allow backend processing
     } catch (error: any) {
       toast({
         title: "Error",
@@ -236,6 +298,24 @@ export default function GlobalManagerStreams() {
     setIsDeleteDialogOpen(false);
     setInputToDelete(null);
   };
+
+  // Copy functionality for streaming URLs
+  const handleCopyToClipboard = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({
+        title: "Copied!",
+        description: `${label} copied to clipboard`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to copy to clipboard",
+        variant: "destructive",
+      });
+    }
+  };
+ 
  
   const filteredInputs = inputs.filter((input) => {
     const q = searchQuery.toLowerCase();
@@ -245,7 +325,8 @@ export default function GlobalManagerStreams() {
       input.output_url.toLowerCase().includes(q)
     );
   });
- 
+  
+  console.log("@filteredInputs#", inputs);
   return (
     <div className="p-8 space-y-6">
       {/* Page Header */}
@@ -290,55 +371,217 @@ export default function GlobalManagerStreams() {
               </p>
             </div>
           ) : (
-            <div className={`grid grid-cols-1 ${filteredInputs.length === 0 ? 'lg:grid-cols-1' : 'lg:grid-cols-2'} gap-6`}>
-              <div className="space-y-3">
-                {filteredInputs.filter((_, index) => index % 2 === 0).map((input) => (
-                  // <div key={input.id} className="border rounded-lg p-4 space-y-3">
-                  //   <div className="flex items-start justify-between">
-                  //     <div className="w-full" style={{flexDirection: "column"}}>
-                  //       <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
-                  //         <PublishSection thumbnailUrl={input.input_url} />
-                  //         <div className="absolute top-2 left-2 bg-black/60 text-white text-sm px-2 py-1 rounded" style={{fontSize: "1.5rem"}}>
-                  //           {input.name}
-                  //         </div>
-                  //         <div className="absolute top-2 right-2 flex gap-1">
-                  //           <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
-                  //             <Edit className="w-4 h-4" />
-                  //           </Button>
-                  //           <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
-                  //             <Trash2 className="w-4 h-4" />
-                  //           </Button>
-                  //         </div>
-                  //       </div>                     
-                  //     </div>
-                  //   </div>
-                  // </div>
-                  <div>Hello</div>
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 overflow-hidden">
+              {/* Input Streams Column */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-2 w-2 bg-blue-500 rounded-full"></div>
+                  <h3 className="text-lg font-semibold text-gray-800">Input Streams</h3>
+                  <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                    {filteredInputs.length}
+                  </span>
+                </div>
+
+                {filteredInputs.map((input) => (
+                  <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200">
+                    <CardContent className="p-6">
+                      {/* Stream Header */}
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-lg font-semibold text-gray-900 truncate mb-1">
+                            {input.name}
+                          </h4>
+                          <div className="flex items-center gap-2 text-sm text-gray-500">
+                            <div className="h-1.5 w-1.5 bg-green-400 rounded-full"></div>
+                            <span>Ready for streaming</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Streaming URLs Grid */}
+                      <div className="grid grid-cols-1 gap-4 mb-4">
+                        {/* RTMP Section */}
+                        <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Radio className="w-4 h-4 text-orange-600" />
+                            <Label className="text-sm font-semibold text-orange-800">RTMP Configuration</Label>
+                          </div>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex items-start gap-2">
+                              <span className="font-medium text-orange-700 min-w-fit">URL:</span>
+                              <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                {input.input_url_rtmp}
+                              </span>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <span className="font-medium text-orange-700 min-w-fit">Stream Key:</span>
+                              <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                {input.input_url_rtmp_streamkey}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* SRT Section */}
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Radio className="w-4 h-4 text-blue-600" />
+                            <Label className="text-sm font-semibold text-blue-800">SRT Configuration</Label>
+                          </div>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex items-start gap-2">
+                              <span className="font-medium text-blue-700 min-w-fit">URL:</span>
+                              <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                {input.input_url_srt}
+                              </span>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <span className="font-medium text-blue-700 min-w-fit">Stream ID:</span>
+                              <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                {input.input_url_srt_streamid}
+                              </span>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <span className="font-medium text-blue-700 min-w-fit">Passphrase:</span>
+                              <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                {input.input_url_srt_passphrase}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* WebRTC Section */}
+                        <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Radio className="w-4 h-4 text-purple-600" />
+                            <Label className="text-sm font-semibold text-purple-800">WebRTC Configuration</Label>
+                          </div>
+                          <div className="flex items-start gap-2 text-sm">
+                            <span className="font-medium text-purple-700 min-w-fit">URL:</span>
+                            <span className="text-purple-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                              {input.input_url_webRTC}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Status Section */}
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                        <div className="flex items-center gap-2">
+                          <Loader2 className="w-4 h-4 text-gray-400" />
+                          <span className="text-sm text-gray-600">
+                            {isLoadingPlaybackURLs ? (
+                              "Loading playback URLs..."
+                            ) : (
+                              "Playback URLs will be available when streaming starts"
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 ))}
               </div>
-              <div className="space-y-3">
-                {filteredInputs.filter((_, index) => index % 2 === 1).map((input) => (
-                  <div key={input.id} className="border rounded-lg p-4 space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className="w-full" style={{flexDirection: "column"}}>
-                        <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
-                          <PublishSection thumbnailUrl={input.input_url} />
-                          <div className="absolute top-2 left-2 bg-black/60 text-white text-sm px-2 py-1 rounded" style={{fontSize: "1.5rem"}}>
-                            {input.name}
-                          </div>
-                          <div className="absolute top-2 right-2 flex gap-1">
-                            <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>                     
+
+              {/* Playback URLs Column */}
+              <div className="space-y-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-2 w-2 bg-green-500 rounded-full"></div>
+                  <h3 className="text-lg font-semibold text-gray-800">Playback URLs</h3>
+                  <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                    {playbackURLs.length}
+                  </span>
+                </div>
+
+                {playbackURLs.length === 0 ? (
+                  <Card className="shadow-sm">
+                    <CardContent className="p-8 text-center">
+                      <div className="text-gray-400 mb-2">
+                        <Radio className="w-12 h-12 mx-auto opacity-20" />
                       </div>
-                    </div>
+                      <p className="text-gray-500">No active playback URLs</p>
+                      <p className="text-sm text-gray-400 mt-1">
+                        Start streaming to generate playback URLs
+                      </p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {playbackURLs.map((playbackURL: PlaybackURL) => (
+                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200">
+                        <CardContent className="p-4">
+                          <div className="space-y-4">
+                            {/* HLS Section */}
+                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                  <Label className="text-sm font-semibold text-blue-800">HLS Playback</Label>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleCopyToClipboard(playbackURL.hls_playback_url || "", "HLS URL")}
+                                  className="h-7 px-2 text-xs"
+                                >
+                                  <Copy className="w-3 h-3 mr-1" />
+                                  Copy
+                                </Button>
+                              </div>
+                              <div className="text-xs text-blue-600 break-all bg-white p-2 rounded border font-mono">
+                                {playbackURL.hls_playback_url || "Not available"}
+                              </div>
+                            </div>
+
+                            {/* DASH Section */}
+                            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                                  <Label className="text-sm font-semibold text-green-800">DASH Playback</Label>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleCopyToClipboard(playbackURL.dash_playback_url || "", "DASH URL")}
+                                  className="h-7 px-2 text-xs"
+                                >
+                                  <Copy className="w-3 h-3 mr-1" />
+                                  Copy
+                                </Button>
+                              </div>
+                              <div className="text-xs text-green-600 break-all bg-white p-2 rounded border font-mono">
+                                {playbackURL.dash_playback_url || "Not available"}
+                              </div>
+                            </div>
+
+                            {/* WebRTC Section */}
+                            <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                                  <Label className="text-sm font-semibold text-purple-800">WebRTC Playback</Label>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleCopyToClipboard(playbackURL.webrtc_playback_url, "WebRTC URL")}
+                                  className="h-7 px-2 text-xs"
+                                >
+                                  <Copy className="w-3 h-3 mr-1" />
+                                  Copy
+                                </Button>
+                              </div>
+                              <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
+                                {playbackURL.webrtc_playback_url || "Not available"}
+                              </div>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             </div>
           )}
@@ -347,7 +590,7 @@ export default function GlobalManagerStreams() {
  
       {/* Input Form Dialog */}
       <Dialog open={isInputDialogOpen} onOpenChange={setIsInputDialogOpen}>
-        <DialogContent className="sm:max-w-[800px]">
+        <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>{editingInput ? "Edit Stream Source" : "Add New Stream Source"}</DialogTitle>
             <DialogDescription>
@@ -357,7 +600,7 @@ export default function GlobalManagerStreams() {
 
           <div className="flex w-full gap-6">
             <div className="grid gap-4 py-4 flex-1">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="input-name">
                     Name <span className="text-destructive">*</span>
@@ -387,78 +630,6 @@ export default function GlobalManagerStreams() {
                     </SelectContent>
                   </Select>
                 </div> 
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="input-protocol">Input Protocol</Label>
-                  <Select
-                    value={inputForm.input_protocol}
-                    onValueChange={(value: InputProtocol) => {
-                      // Auto-adjust output if pair becomes invalid
-                      const nextInput = value;
-                      let nextOutput = inputForm.output_protocol;
-                      if (nextInput === "WEBRTC") {
-                        nextOutput = "WEBRTC";
-                      } else if (nextOutput === "WEBRTC") {
-                        nextOutput = "HLS";
-                      }
-                      setInputForm({ ...inputForm, input_protocol: nextInput, output_protocol: nextOutput });
-                    }}
-                  >
-                    <SelectTrigger id="input-protocol">
-                      <SelectValue placeholder="Select input protocol" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="RTMP">RTMP</SelectItem>
-                      <SelectItem value="SRT">SRT</SelectItem>
-                      <SelectItem value="WEBRTC">WEBRTC</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="grid gap-2">
-                  <Label htmlFor="output-protocol">Output Protocol</Label>
-                  <Select
-                    value={inputForm.output_protocol}
-                    onValueChange={(value: OutputProtocol) => setInputForm({ ...inputForm, output_protocol: value })}
-                  >
-                    <SelectTrigger id="output-protocol">
-                      <SelectValue placeholder="Select output protocol" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="HLS" disabled={inputForm.input_protocol === "WEBRTC"}>HLS</SelectItem>
-                      <SelectItem value="DASH" disabled={inputForm.input_protocol === "WEBRTC"}>DASH</SelectItem>
-                      <SelectItem value="WEBRTC" disabled={inputForm.input_protocol !== "WEBRTC"}>WEBRTC</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="input-url">
-                  Input URL <span className="text-destructive"></span>
-                </Label>
-                <Input
-                  id="input-url"
-                  placeholder="e.g., https://customer-example.cloudflarestream.com/xxx"
-                  readOnly
-                  value={inputForm.input_url}
-                  onChange={(e) => setInputForm({ ...inputForm, input_url: e.target.value })}
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="output-url">
-                  Target URL <span className="text-destructive"></span>
-                </Label>
-                <Input
-                  id="output-url"
-                  placeholder="e.g., https://customer-example.cloudflarestream.com/xxx"
-                  readOnly
-                  value={inputForm.output_url}
-                  onChange={(e) => setInputForm({ ...inputForm, output_url: e.target.value })}
-                />
               </div> 
             </div>
           </div>
@@ -473,7 +644,7 @@ export default function GlobalManagerStreams() {
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </Dialog> 
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>

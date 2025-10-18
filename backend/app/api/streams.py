@@ -41,6 +41,7 @@ def create_stream(
 @router.post("/watch", status_code=status.HTTP_202_ACCEPTED)
 def watch_stream(
     input_uid: str = Query(...),
+    tenant_id: Optional[int] = Query(None),
     background_tasks: BackgroundTasks = None,
 ):
     """
@@ -50,8 +51,8 @@ def watch_stream(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="BackgroundTasks not provided")
 
     # Run watcher in background using sync wrapper
-    background_tasks.add_task(StreamService.start_watch_background, input_uid)
-    return {"message": "Watcher started for input", "input_uid": input_uid}
+    background_tasks.add_task(StreamService.start_watch_background, input_uid, tenant_id)
+    return {"message": "Watcher started for input", "input_uid": input_uid, "tenant_id": tenant_id}
 
 
 @router.get("/", response_model=List[StreamResponse])

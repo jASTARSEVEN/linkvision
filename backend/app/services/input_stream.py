@@ -91,11 +91,4 @@ class InputStreamService:
         db.refresh(input_stream)
         return input_stream
     
-    @staticmethod
-    def get_linked_outputs_count(db: Session, input_id: int) -> int:
-        """Get count of output streams linked to this input"""
-        from app.models.output_stream import OutputStream
-        return db.query(func.count(OutputStream.id)).filter(
-            OutputStream.linked_input_id == input_id
-        ).scalar()
 

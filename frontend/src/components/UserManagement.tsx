@@ -27,6 +27,7 @@ interface User {
   tenant_id: number | null;
   is_active: boolean;
   mfa_enabled: boolean;
+  tenant_assignments?: { id: number; tenant_id: number; name: string; slug: string; is_active: boolean }[];
 }
 
 export default function UserManagement() {
@@ -84,7 +85,21 @@ export default function UserManagement() {
     try {
       setIsLoading(true);
       const data = await api.getUsers();
-      setUsers(data);
+
+      // Fetch tenant assignments for each user
+      const usersWithTenantAssignments = await Promise.all(
+        data.map(async (user) => {
+          try {
+            const tenantAssignments = await api.getUserTenantAssignments(user.id);
+            return { ...user, tenant_assignments: tenantAssignments };
+          } catch (error) {
+            console.error(`Failed to fetch tenant assignments for user ${user.id}:`, error);
+            return { ...user, tenant_assignments: [] };
+          }
+        })
+      );
+
+      setUsers(usersWithTenantAssignments);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -96,6 +111,7 @@ export default function UserManagement() {
     }
   };
 
+  console.log("@users", users);
   const loadTenants = async () => {
     try {
       const data = await api.getTenants();
@@ -111,7 +127,7 @@ export default function UserManagement() {
 
   const loadAvailableUsers = async () => {
     try {
-      const data = await api.getUsers();
+      const data = await api.getUsers(0, 100, "user");
       setAvailableUsers(data);
     } catch (error: any) {
       toast({
@@ -387,7 +403,7 @@ export default function UserManagement() {
       setIsInviteDialogOpen(false);
 
       // Refresh users to show updated assignments
-      loadUsers();
+      await loadUsers();
     } catch (error: any) {
       toast({
         title: "Error",
@@ -405,6 +421,29 @@ export default function UserManagement() {
       tenant_id: "",
     });
     setIsInviteDialogOpen(false);
+  };
+
+  const handleRemoveTenantAssignment = async (userId: number, tenantId: number, tenantName: string) => {
+    try {
+      setIsSaving(true);
+      await api.removeUserFromTenant(userId, tenantId);
+
+      toast({
+        title: "Success",
+        description: `User removed from tenant "${tenantName}" successfully`,
+      });
+
+      // Refresh users to show updated assignments
+      await loadUsers();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to remove user from tenant",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -444,7 +483,7 @@ export default function UserManagement() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 placeholder="Search users..."
-                value={searchQuery}
+                value={searchQuery} 
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9"
                 data-testid="input-search-users"
@@ -509,24 +548,34 @@ export default function UserManagement() {
                   </div>
                   <div className="flex items-center gap-3 mt-1">
                     <p className="text-sm text-muted-foreground">{user.email}</p>
-                    {user.tenant_id && (
+                    {user.tenant_assignments && user.tenant_assignments.length > 0 && (
                       <>
                         <span className="text-muted-foreground">•</span>
-                        <p className="text-sm text-muted-foreground">Tenant ID: {user.tenant_id}</p>
+                        <div className="flex flex-wrap gap-1">
+                          {user.tenant_assignments.map((assignment, index) => (
+                            <span key={assignment.id} className="inline-flex items-center gap-1">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive hover:border-destructive"
+                                onClick={() => handleRemoveTenantAssignment(user.id, assignment.id, assignment.name)}
+                                disabled={isSaving}
+                              >
+                                {assignment.name}
+                                <span className="ml-1 text-xs">×</span>
+                              </Button>
+                              {index < user.tenant_assignments!.length - 1 && (
+                                <span className="text-muted-foreground"> </span>
+                              )}
+                            </span>
+                          ))}
+                        </div>
                       </>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2"> 
-                  {/* <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => handleOpenEditDialog(user)}
-                    data-testid={`button-edit-${user.id}`}
-                  >
-                    <UserPlus className="w-4 h-4" />
-                  </Button> */}
+                <div className="flex items-center gap-2">  
                   <Button
                     size="icon"
                     variant="ghost"
@@ -780,7 +829,10 @@ export default function UserManagement() {
                 </div>
                 <div className="mt-3 pt-3 border-t">
                   <p className="text-sm text-muted-foreground">
-                    {selectedUser.tenant_id ? `Assigned to tenant ID: ${selectedUser.tenant_id}` : 'Not assigned to any tenant'}
+                    {selectedUser.tenant_assignments && selectedUser.tenant_assignments.length > 0
+                      ? `Assigned to ${selectedUser.tenant_assignments.length} tenant(s): ${selectedUser.tenant_assignments.map(t => t.tenant_id).join(', ')}`
+                      : 'Not assigned to any tenant'
+                    }
                   </p>
                 </div>
               </div>

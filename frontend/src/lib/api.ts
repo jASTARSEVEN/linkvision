@@ -629,6 +629,28 @@ class ApiService {
       body: JSON.stringify(data),
     }, true);
   }
+
+  /**
+   * Get all tenant assignments for a specific user
+   * @param userId - The user ID to get tenant assignments for
+   */
+  async getUserTenantAssignments(userId: number): Promise<{ id: number; tenant_id: number; name: string; slug: string; is_active: boolean }[]> {
+    return this.fetch(`/user-tenants/user/${userId}/tenants`, {
+      method: 'GET',
+    }, true);
+  }
+
+  /**
+   * Remove a user from a tenant (admin only)
+   * @param userId - User ID to remove
+   * @param tenantId - Tenant ID to remove from
+   */
+  async removeUserFromTenant(userId: number, tenantId: number): Promise<any> {
+    return this.fetch('/user-tenants/remove', {
+      method: 'DELETE',
+      body: JSON.stringify({ user_id: userId, tenant_id: tenantId }),
+    }, true);
+  }
  
   // ============================================================================
   // INPUT STREAMS

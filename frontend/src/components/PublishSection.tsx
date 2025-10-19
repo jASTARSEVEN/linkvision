@@ -9,12 +9,10 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
   const { start, stop, isActive } = useWHIPClient();
   const [publishUrl] = useState<string>(thumbnailUrl);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
-  const [error, setError] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
   
   const handleStartPublish = async (): Promise<void> => {
-    setError('');
     setIsPublishing(true);
     try {
       if (videoRef.current) {
@@ -37,14 +35,12 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
   };
 
   const handleStopPublish = async (): Promise<void> => {
-    setError('');
     try {
       if (videoRef.current) {
         await stop(videoRef.current);
       }
     } catch (e: any) {
       console.error(e);
-      setError('Failed to stop publishing: ' + (e?.message ?? String(e)));
     }
   };
 

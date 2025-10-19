@@ -4,17 +4,17 @@ import { Play, Settings } from "lucide-react";
 import PlaySection from "./PlaySection";
 import DashPlay from "./DashPlay";
 import HlsPlay from "./HlsPlay";
-type StreamStatus = "live" | "offline" | "error" | "buffering";
- 
+
 interface StreamCardProps {
   id: string;
-  title: string; 
+  title: string;
+  status?: "live" | "offline" | "error" | "buffering";
   thumbnailUrl?: string;
   hasAudio?: boolean;
   onPlay?: () => void;
   onConfigure?: () => void;
   showControls?: boolean;
-  tenantName?: string; 
+  tenantName?: string;
 }
 
 export default function StreamCard({

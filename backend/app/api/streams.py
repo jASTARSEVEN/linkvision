@@ -68,19 +68,6 @@ def list_streams(
     streams = StreamService.get_live_streams(db, current_user, limit=limit) 
     return streams
 
-
-@router.get("/my", response_model=List[StreamResponse])
-def get_my_streams(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Get current user's streams
-    """
-    streams = StreamService.get_user_streams(db, current_user)
-    return streams
-
-
 @router.get("/{stream_id}", response_model=StreamResponse)
 def get_stream(stream_id: int, db: Session = Depends(get_db)):
     """

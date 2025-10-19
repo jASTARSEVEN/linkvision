@@ -6,6 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.models.output_stream import OutputStream
 from app.schemas.output_stream import OutputStreamCreate, OutputStreamUpdate
+from app.models.user import User
+from app.models.tenant import Tenant
+from app.models.stream import Stream
 
 
 class OutputStreamService:
@@ -48,6 +51,40 @@ class OutputStreamService:
             query = query.filter(OutputStream.tenant_id == tenant_id)
 
         return query.all()
+    
+    @staticmethod
+    def enrich_output_stream_with_tenant(db: Session, output_stream: OutputStream) -> OutputStream:
+        """Add tenant name to output stream object"""
+        if output_stream.tenant_id is not None:
+            tenant = db.query(Tenant).filter(Tenant.id == output_stream.tenant_id).first()
+            if tenant:
+                output_stream.tenant_name = tenant.name
+        return output_stream
+
+    @staticmethod
+    def get_user_output_streams(db: Session, user: User) -> List[OutputStream]:
+        """Get all output streams for a user's tenant with enriched data"""
+        query = db.query(OutputStream).filter(
+            OutputStream.tenant_id == user.tenant_id if user.tenant_id is not None else None
+        )
+
+        output_streams = query.all()
+
+        # Enrich each output stream with tenant name and stream name
+        for output_stream in output_streams:
+            # Add tenant name
+            if output_stream.tenant_id is not None:
+                tenant = db.query(Tenant).filter(Tenant.id == output_stream.tenant_id).first()
+                if tenant:
+                    output_stream.tenant_name = tenant.name
+
+            # Add stream name from stream model using input_uid
+            if output_stream.input_uid is not None:
+                stream = db.query(Stream).filter(Stream.input_uid == output_stream.input_uid).first()
+                if stream:
+                    output_stream.stream_name = stream.name
+
+        return output_streams
 
     @staticmethod
     def update_output_stream(

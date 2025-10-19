@@ -31,6 +31,8 @@ interface Stream {
   created_at?: string;
   updated_at?: string;
   input_uid?: string; // Unique identifier for the input stream
+  input_protocol?: string;
+  output_protocol?: string;
   input_url_rtmp: string;
   input_url_rtmp_streamkey: string;
   input_url_srt: string;
@@ -42,12 +44,15 @@ interface Stream {
 // Stream Interface
 interface PlaybackURL {
   id: number;
+  protocol: string;
   hls_playback_url: string;
   dash_playback_url: string;
   webrtc_playback_url: string;
 }
 
 interface StreamForm extends Partial<Stream> {
+  input_protocol?: string;
+  output_protocol?: string;
   // Additional form-specific fields can be added here
 }
 
@@ -56,8 +61,26 @@ interface TenantOption {
   name: string;
 }
 
+interface ProtocolOption {
+  value: string;
+  label: string;
+}
+
 export default function GlobalManagerStreams() {
   const { toast } = useToast();
+
+  // Protocol options
+  const inputProtocolOptions: ProtocolOption[] = [
+    { value: "RTMP", label: "RTMP" },
+    { value: "SRT", label: "SRT" },
+    { value: "WEBRTC", label: "WebRTC" }
+  ];
+
+  const outputProtocolOptions: ProtocolOption[] = [
+    { value: "HLS", label: "HLS" },
+    { value: "DASH", label: "DASH" },
+    { value: "WEBRTC", label: "WebRTC" }
+  ];
 
   // Input Management State
   const [inputs, setInputs] = useState<Stream[]>([]);
@@ -70,10 +93,13 @@ export default function GlobalManagerStreams() {
     name: "",
     input_url: "",
     output_url: "",
+    input_protocol: "RTMP",
+    output_protocol: "HLS",
   });
   const [tenants, setTenants] = useState<TenantOption[]>([]);
   const [isLoadingTenants, setIsLoadingTenants] = useState<boolean>(false);
   const [isSavingInput, setIsSavingInput] = useState<boolean>(false);
+  const [isDeletingInput, setIsDeletingInput] = useState<boolean>(false);
 
   // Delete confirmation dialog state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -145,6 +171,7 @@ export default function GlobalManagerStreams() {
             if (outputStream && (outputStream.hls_playback_url || outputStream.dash_playback_url || outputStream.webrtc_playback_url)) {
               playbackURLsData.push({
                 id: outputStream.id,
+                protocol: outputStream.protocol || "",
                 hls_playback_url: outputStream.hls_playback_url || "",
                 dash_playback_url: outputStream.dash_playback_url || "",
                 webrtc_playback_url: outputStream.webrtc_playback_url || ""
@@ -169,7 +196,6 @@ export default function GlobalManagerStreams() {
     }
   }, [inputs, toast]); 
 
-  console.log("@inputs#", inputs);
   // Load data on mount
   useEffect(() => {
     loadStreams();
@@ -188,6 +214,8 @@ export default function GlobalManagerStreams() {
       setEditingInput(input);
       setInputForm({
         ...input,
+        input_protocol: input.input_protocol || "RTMP",
+        output_protocol: input.output_protocol || "HLS",
       });
     } else {
       setEditingInput(null);
@@ -195,9 +223,23 @@ export default function GlobalManagerStreams() {
         name: "",
         input_url: "",
         output_url: "",
+        input_protocol: "RTMP",
+        output_protocol: "HLS",
       });
     }
     setIsInputDialogOpen(true);
+  };
+
+  // Get filtered output protocol options based on input protocol
+  const getFilteredOutputOptions = () => {
+    if (!inputForm.input_protocol) return outputProtocolOptions;
+
+    if (inputForm.input_protocol === "WEBRTC") {
+      return outputProtocolOptions.filter(option => option.value === "WEBRTC");
+    } else {
+      // RTMP and SRT can use HLS and DASH
+      return outputProtocolOptions.filter(option => option.value === "HLS" || option.value === "DASH");
+    }
   };
 
   useEffect(() => {
@@ -224,7 +266,7 @@ export default function GlobalManagerStreams() {
 
 
   const handleSaveInput = async () => {
-    if (!inputForm.name) {
+    if (!inputForm.name || !inputForm.input_protocol || !inputForm.output_protocol) {
       toast({
         title: "Validation Error",
         description: "Please fill in all required fields",
@@ -238,8 +280,10 @@ export default function GlobalManagerStreams() {
       if (editingInput) {
         // Update existing input
         await api.updateStream(editingInput.id, {
-          name: inputForm.name,  
+          name: inputForm.name,
           tenant_id: inputForm.tenant_id,
+          input_protocol: inputForm.input_protocol,
+          output_protocol: inputForm.output_protocol,
         });
         toast({
           title: "Input Updated",
@@ -248,11 +292,14 @@ export default function GlobalManagerStreams() {
       } else {
         // Create new input
         const stream = await api.createStream({
-          name: inputForm.name,  
+          name: inputForm.name,
           tenant_id: inputForm.tenant_id,
+          input_protocol: inputForm.input_protocol,
+          output_protocol: inputForm.output_protocol,
         });
-        console.log("@stream#", stream.input_uid);
-        api.watchStream(stream.input_uid, stream.tenant_id);
+        if(inputForm.input_protocol === "RTMP" || inputForm.input_protocol === "SRT") {
+          api.watchStream(stream.input_uid, stream.tenant_id);
+        }   
         toast({
           title: "Input Created",
           description: `${inputForm.name} has been created successfully`,
@@ -277,6 +324,7 @@ export default function GlobalManagerStreams() {
   const handleConfirmDelete = async () => {
     if (!inputToDelete) return;
 
+    setIsDeletingInput(true);
     try {
       await api.deleteStream(inputToDelete.id);
       toast({
@@ -294,6 +342,8 @@ export default function GlobalManagerStreams() {
         description: error.message || "Failed to delete input stream",
         variant: "destructive",
       });
+    } finally {
+      setIsDeletingInput(false);
     }
   };
 
@@ -333,8 +383,7 @@ export default function GlobalManagerStreams() {
       input.output_url.toLowerCase().includes(q)
     );
   });
-  
-  console.log("@filteredInputs#", inputs);
+   
   return (
     <div className="p-8 space-y-6">
       {/* Page Header */}
@@ -391,7 +440,7 @@ export default function GlobalManagerStreams() {
                 </div>
 
                 {filteredInputs.map((input) => (
-                  <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-screen">
+                  <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[35vh]">
                     <CardContent className="p-6">
                       {/* Stream Header */}
                       <div className="flex items-start justify-between mb-4">
@@ -416,58 +465,56 @@ export default function GlobalManagerStreams() {
  
 
                       {/* Streaming URLs Grid */}
-                      <div className="grid grid-cols-1 gap-4 mb-4">
-                        {/* RTMP Section */}
-                        <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Radio className="w-4 h-4 text-orange-600" />
-                            <Label className="text-sm font-semibold text-orange-800">RTMP Configuration</Label>
-                          </div>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex items-start gap-2">
-                              <span className="font-medium text-orange-700 min-w-fit">URL:</span>
-                              <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                {input.input_url_rtmp}
-                              </span>
+                      {input.input_protocol === "RTMP" && (
+                        <div className="grid grid-cols-1 gap-4 mb-4"> 
+                          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Radio className="w-4 h-4 text-orange-600" />
+                              <Label className="text-sm font-semibold text-orange-800">RTMP Configuration</Label>
                             </div>
-                            <div className="flex items-start gap-2">
-                              <span className="font-medium text-orange-700 min-w-fit">Stream Key:</span>
-                              <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                {input.input_url_rtmp_streamkey}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* SRT Section */}
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Radio className="w-4 h-4 text-blue-600" />
-                            <Label className="text-sm font-semibold text-blue-800">SRT Configuration</Label>
-                          </div>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex items-start gap-2">
-                              <span className="font-medium text-blue-700 min-w-fit">URL:</span>
-                              <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                {input.input_url_srt}
-                              </span>
-                            </div>
-                            <div className="flex items-start gap-2">
-                              <span className="font-medium text-blue-700 min-w-fit">Stream ID:</span>
-                              <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                {input.input_url_srt_streamid}
-                              </span>
-                            </div>
-                            <div className="flex items-start gap-2">
-                              <span className="font-medium text-blue-700 min-w-fit">Passphrase:</span>
-                              <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                {input.input_url_srt_passphrase}
-                              </span>
+                            <div className="space-y-2 text-sm">
+                              <div className="flex items-start gap-2">
+                                <span className="font-medium text-orange-700 min-w-fit">URL:</span>
+                                <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                  {input.input_url_rtmp}
+                                </span>
+                              </div>
+                              <div className="flex items-start gap-2">
+                                <span className="font-medium text-orange-700 min-w-fit">Stream Key:</span>
+                                <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                  {input.input_url_rtmp_streamkey}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </div>
-
-                        {/* WebRTC Section */}
+                      )}   
+                      {input.input_protocol === "SRT" && (
+                        <div className="grid grid-cols-1 gap-4 mb-4"> 
+                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Radio className="w-4 h-4 text-blue-600" />
+                              <Label className="text-sm font-semibold text-blue-800">SRT Configuration</Label>
+                            </div>
+                            <div className="space-y-2 text-sm">
+                              <div className="flex items-start gap-2">
+                                <span className="font-medium text-blue-700 min-w-fit">URL:</span>
+                                <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                  {input.input_url_srt}
+                                </span>
+                              </div>
+                            <div className="flex items-start gap-2">
+                                <span className="font-medium text-blue-700 min-w-fit">Stream ID:</span>
+                                <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                  {input.input_url_srt_streamid}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}   
+                      {input.input_protocol === "WEBRTC" && (
+                        <div className="grid grid-cols-1 gap-4 mb-4"> 
                         <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
                           <div className="flex items-center gap-2 mb-2">
                             <Radio className="w-4 h-4 text-purple-600" />
@@ -481,8 +528,9 @@ export default function GlobalManagerStreams() {
                           </div>
                         </div>
                       </div>
-
+                      )}
                       {/* Status Section */}
+                      {(input.input_protocol === "RTMP" || input.input_protocol === "SRT") && (
                       <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
                         <div className="flex items-center gap-2">
                           <Loader2 className="w-4 h-4 text-gray-400" />
@@ -495,13 +543,15 @@ export default function GlobalManagerStreams() {
                           </span>
                         </div>
                       </div>
-
+                      )}
+                      {input.input_protocol === "WEBRTC" && (
                       <div className="w-full flex flex-col mt-4">
                         {/* <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
                             
                         </div>                 */}
                         <PublishSection thumbnailUrl={input.input_url} />  
                       </div>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
@@ -524,7 +574,7 @@ export default function GlobalManagerStreams() {
                         <Radio className="w-12 h-12 mx-auto opacity-20" />
                       </div>
                       <p className="text-gray-500">No active playback URLs</p>
-                      <p className="text-sm text-gray-400 mt-1">
+                      <p className="text-sm text-gray-400 mt-1"> 
                         Start streaming to generate playback URLs
                       </p>
                     </CardContent>
@@ -532,10 +582,11 @@ export default function GlobalManagerStreams() {
                 ) : (
                   <div className="grid grid-cols-1 gap-4">
                     {playbackURLs.map((playbackURL: PlaybackURL) => (
-                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-screen mb-2">
+                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[35vh] mb-2">
                         <CardContent className="p-4 pt-24">
                           <div className="space-y-4">
                             {/* HLS Section */}
+                            {playbackURL.protocol === "HLS" && (
                             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                               <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
@@ -556,8 +607,8 @@ export default function GlobalManagerStreams() {
                                 {playbackURL.hls_playback_url || "Not available"}
                               </div>
                             </div>
-
-                            {/* DASH Section */}
+                            )} 
+                            {playbackURL.protocol === "DASH" && (
                             <div className="bg-green-50 border border-green-200 rounded-lg p-3">
                               <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
@@ -577,9 +628,9 @@ export default function GlobalManagerStreams() {
                               <div className="text-xs text-green-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.dash_playback_url || "Not available"}
                               </div>
-                            </div>
-
-                            {/* WebRTC Section */}
+                            </div> 
+                            )}
+                            {playbackURL.protocol === "WebRTC" && (
                             <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
                               <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
@@ -600,6 +651,7 @@ export default function GlobalManagerStreams() {
                                 {playbackURL.webrtc_playback_url || "Not available"}
                               </div>
                             </div>
+                            )}
                           </div>
                         </CardContent>
                       </Card>
@@ -653,8 +705,67 @@ export default function GlobalManagerStreams() {
                       ))}
                     </SelectContent>
                   </Select>
-                </div> 
-              </div>    
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="input-protocol-select">
+                    Input Protocol <span className="text-destructive">*</span>
+                  </Label>
+                  <Select
+                    value={inputForm.input_protocol}
+                    onValueChange={(value: string) => {
+                      const newInputProtocol = value;
+                      let newOutputProtocol = inputForm.output_protocol;
+
+                      // Auto-adjust output protocol based on input protocol
+                      if (newInputProtocol === "WEBRTC") {
+                        newOutputProtocol = "WEBRTC";
+                      } else if (newInputProtocol === "RTMP" || newInputProtocol === "SRT") {
+                        // If current output protocol is not compatible, switch to HLS
+                        if (newOutputProtocol === "WEBRTC") {
+                          newOutputProtocol = "HLS";
+                        }
+                      }
+
+                      setInputForm({
+                        ...inputForm,
+                        input_protocol: newInputProtocol,
+                        output_protocol: newOutputProtocol
+                      });
+                    }}
+                  >
+                    <SelectTrigger id="input-protocol-select">
+                      <SelectValue placeholder="Select input protocol" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {inputProtocolOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="output-protocol-select">
+                    Output Protocol <span className="text-destructive">*</span>
+                  </Label>
+                  <Select
+                    value={inputForm.output_protocol}
+                    onValueChange={(value: string) => setInputForm({ ...inputForm, output_protocol: value })}
+                  >
+                    <SelectTrigger id="output-protocol-select">
+                      <SelectValue placeholder="Select output protocol" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {getFilteredOutputOptions().map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -682,10 +793,11 @@ export default function GlobalManagerStreams() {
           </DialogHeader>
 
           <DialogFooter>
-            <Button variant="outline" onClick={handleCancelDelete}>
+            <Button variant="outline" onClick={handleCancelDelete} disabled={isDeletingInput}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleConfirmDelete}>
+            <Button variant="destructive" onClick={handleConfirmDelete} disabled={isDeletingInput}>
+              {isDeletingInput && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Delete
             </Button>
           </DialogFooter>

@@ -6,17 +6,14 @@ import { useState, useEffect } from "react";
 import StreamCard from "./StreamCard";
 import { api } from "@/lib/api";
 
-interface Stream {
+interface OutputStream {
   id: number;
-  name: string;
-  status: number; // 0=offline, 1=starting, 2=live, 3=stopping, 4=error
-  input_url: string;
-  output_url: string;
-  input_uid?: string;
+  stream_name: string; 
+  webrtc_playback_url: string;
+  hls_playback_url: string;
+  dash_playback_url: string;
   tenant_id?: number;
   tenant_name?: string;
-  created_at: string;
-  updated_at?: string;
 }
 
 export default function UserDashboard() {
@@ -74,7 +71,7 @@ export default function UserDashboard() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStreams] = useState<number[]>([]);
-  const [streams, setStreams] = useState<Stream[]>([]);
+  const [streams, setStreams] = useState<OutputStream[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,7 +95,7 @@ export default function UserDashboard() {
   }, []);
   console.log("@streams#", streams);
   const filteredStreams = streams.filter(stream =>
-    stream.name.toLowerCase().includes(searchQuery.toLowerCase())
+    stream.stream_name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleWatchSelected = () => {
@@ -172,12 +169,8 @@ export default function UserDashboard() {
                 <div key={stream.id} className="relative"> 
                   <StreamCard
                     id={stream.id.toString()}
-                    title={stream.name}
-                    status={getStatusString(stream.status)}
-                    thumbnailUrl={stream.output_url}
-                    hasAudio={true} // Default to true since we don't have this field in the backend
-                    showControls={false}
-                    onPlay={() => console.log("Play stream", stream.id)}
+                    title={stream.stream_name}
+                    thumbnailUrl={stream.hls_playback_url}
                     tenantName={stream.tenant_name}
                   /> 
                 </div>

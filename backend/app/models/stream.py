@@ -19,6 +19,7 @@ class Stream(Base):
 
     # Cloudflare Live Input details (strings)
     input_uid = Column(String, unique=True, index=True, nullable=True)
+    input_protocol = Column(String, nullable=True)  # Protocol used for input (RTMP, SRT, WebRTC, etc.)
     input_url_rtmp = Column(String, nullable=True)
     input_url_rtmp_streamkey = Column(String, nullable=True)
     input_url_srt = Column(String, nullable=True)

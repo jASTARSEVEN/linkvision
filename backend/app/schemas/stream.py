@@ -10,6 +10,7 @@ class StreamBase(BaseModel):
     """Base stream schema"""
     name: str = Field(..., min_length=1, max_length=200)
     input_uid: Optional[str] = Field(None, max_length=100)
+    input_protocol: Optional[str] = Field(None, max_length=100)
     input_url_rtmp: Optional[str] = Field(None, max_length=500)
     input_url_rtmp_streamkey: Optional[str] = Field(None, max_length=500)
     input_url_srt: Optional[str] = Field(None, max_length=500)
@@ -21,13 +22,15 @@ class StreamBase(BaseModel):
 
 class StreamCreate(StreamBase):
     """Stream creation schema"""
-    pass
+    output_protocol: Optional[str] = Field(None, max_length=100)
 
 
 class StreamUpdate(BaseModel):
     """Stream update schema"""
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     input_uid: Optional[str] = Field(None, max_length=100)
+    input_protocol: Optional[str] = Field(None, max_length=100)
+    output_protocol: Optional[str] = Field(None, max_length=100)
     input_url_rtmp: Optional[str] = Field(None, max_length=500)
     input_url_rtmp_streamkey: Optional[str] = Field(None, max_length=500)
     input_url_srt: Optional[str] = Field(None, max_length=500)
@@ -47,6 +50,7 @@ class StreamResponse(StreamBase):
     tenant_id: Optional[int] = None
     tenant_name: Optional[str] = None
     input_uid: Optional[str] = None
+    input_protocol: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
 

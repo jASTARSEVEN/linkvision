@@ -16,6 +16,17 @@ from app.models.user import User, UserRole
 
 router = APIRouter(prefix="/output-streams", tags=["Output Streams"])
 
+@router.get("/my", response_model=List[OutputStreamResponse])
+def get_my_streams(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Get current user's streams
+    """
+    streams = OutputStreamService.get_user_output_streams(db, current_user)
+    return streams
+
 
 @router.post("/", response_model=OutputStreamResponse, status_code=status.HTTP_201_CREATED)
 def create_output_stream(

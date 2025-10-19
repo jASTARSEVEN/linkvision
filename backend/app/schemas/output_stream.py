@@ -10,6 +10,7 @@ from app.models.output_stream import OutputProtocol, OutputStatus
 class OutputStreamBase(BaseModel):
     """Base output stream schema"""
     protocol: OutputProtocol = OutputProtocol.HLS
+    output_protocol: Optional[str] = None
     audio_enabled: bool = True
     webrtc_playback_url: Optional[str] = None
     hls_playback_url: Optional[str] = None
@@ -25,6 +26,7 @@ class OutputStreamCreate(OutputStreamBase):
 class OutputStreamUpdate(BaseModel):
     """Output stream update schema"""
     protocol: Optional[OutputProtocol] = None
+    output_protocol: Optional[str] = None
     audio_enabled: Optional[bool] = None
     webrtc_playback_url: Optional[str] = None
     hls_playback_url: Optional[str] = None
@@ -37,7 +39,11 @@ class OutputStreamResponse(OutputStreamBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    protocol: OutputProtocol
+    output_protocol: Optional[str] = None
     tenant_id: Optional[int] = None
+    tenant_name: Optional[str] = None
+    stream_name: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
 

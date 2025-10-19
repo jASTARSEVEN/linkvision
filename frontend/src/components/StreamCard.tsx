@@ -6,8 +6,7 @@ type StreamStatus = "live" | "offline" | "error" | "buffering";
  
 interface StreamCardProps {
   id: string;
-  title: string;
-  status: StreamStatus;
+  title: string; 
   thumbnailUrl?: string;
   hasAudio?: boolean;
   onPlay?: () => void;

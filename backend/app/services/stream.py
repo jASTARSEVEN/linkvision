@@ -17,7 +17,7 @@ from app.schemas.stream import StreamCreate, StreamUpdate
 from app.config import settings
 from app.models.user import UserRole
 from app.models.assign_manager import AssignManager
-from app.models.output_stream import OutputStream
+from app.models.output_stream import OutputStream, OutputProtocol
 from app.websocket import manager
  
 CF_BASE_URL = f"https://api.cloudflare.com/client/v4/accounts/{settings.CLOUDFLARE_ACCOUNT_ID}/stream/live_inputs"
@@ -60,6 +60,7 @@ class StreamService:
         # Create stream
         stream = Stream(
             name=stream_data.name,
+            input_protocol=stream_data.input_protocol,
             input_uid=result["uid"],
             input_url_rtmp=result["rtmps"]["url"],
             input_url_rtmp_streamkey=result["rtmps"]["streamKey"],
@@ -70,11 +71,11 @@ class StreamService:
             tenant_id=stream_data.tenant_id,
             status=0,  # 0 = offline
         )
-        
+         
         output_stream = OutputStream(
+            protocol=stream_data.output_protocol,
             tenant_id=stream_data.tenant_id,
             input_uid=result["uid"],
-            protocol="WebRTC",
             audio_enabled=True,
             webrtc_playback_url=result["webRTCPlayback"]["url"],
             hls_playback_url="xxx",
@@ -191,12 +192,6 @@ class StreamService:
             active_session.peak_viewers = count
 
         db.commit()
-    
-    @staticmethod
-    def get_user_streams(db: Session, user: User) -> List[Stream]:
-        """Get all streams for a user's tenant"""
-        streams = db.query(Stream).filter(Stream.tenant_id == user.tenant_id if user.tenant_id is not None else None).all()
-        return [StreamService.enrich_stream_with_tenant(db, stream) for stream in streams]
     
     @staticmethod
     def get_live_streams(db: Session, current_user: User, limit: int = 50) -> List[Stream]:

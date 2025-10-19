@@ -374,7 +374,7 @@ class ApiService {
    * Get user's streams
    */
   async getMyStreams(): Promise<any[]> {
-    return this.fetch('/streams/my', {
+    return this.fetch('/output-streams/my', {
       method: 'GET',
     }, true); // Use authentication
   }

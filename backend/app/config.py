@@ -25,9 +25,9 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     
-    # Database
-    database_url: str = "postgresql://postgres:root@localhost:5432/ligstream_db"
-    database_echo: bool = False
+    # Database - Using SQLite for development
+    database_url: str = "sqlite:///./ligstream.db"
+    database_echo: bool = True
     
     # Redis
     redis_url: str = "redis://localhost:6379/0"

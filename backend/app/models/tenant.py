@@ -35,6 +35,7 @@ class Tenant(Base):
     
     # Relationships
     users = relationship("User", back_populates="tenant")
+    user_tenants = relationship("UserTenant", back_populates="tenant", cascade="all, delete-orphan")
     input_streams = relationship("InputStream", back_populates="tenant")
     output_streams = relationship("OutputStream", back_populates="tenant")
     

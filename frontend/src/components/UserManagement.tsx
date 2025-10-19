@@ -42,6 +42,7 @@ export default function UserManagement() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   // Form state for new user
@@ -62,14 +63,26 @@ export default function UserManagement() {
     role: "user" as string,
   });
 
+  // Form state for inviting user
+  const [inviteData, setInviteData] = useState({
+    user_id: "",
+    tenant_id: "",
+  });
+
+  // Additional state for tenants and available users
+  const [tenants, setTenants] = useState<any[]>([]);
+  const [availableUsers, setAvailableUsers] = useState<User[]>([]);
+
   // Load users on mount
   useEffect(() => {
     loadUsers();
+    loadTenants();
+    loadAvailableUsers();
   }, []);
 
   const loadUsers = async () => {
     try {
-      setIsLoading(true); 
+      setIsLoading(true);
       const data = await api.getUsers();
       setUsers(data);
     } catch (error: any) {
@@ -80,6 +93,32 @@ export default function UserManagement() {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadTenants = async () => {
+    try {
+      const data = await api.getTenants();
+      setTenants(data);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load tenants",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const loadAvailableUsers = async () => {
+    try {
+      const data = await api.getUsers();
+      setAvailableUsers(data);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to load available users",
+        variant: "destructive",
+      });
     }
   };
 
@@ -310,6 +349,64 @@ export default function UserManagement() {
     setIsDeleteDialogOpen(false);
   };
 
+  const handleOpenInviteDialog = () => {
+    setInviteData({
+      user_id: "",
+      tenant_id: "",
+    });
+    setIsInviteDialogOpen(true);
+  };
+
+  const handleInviteUser = async () => {
+    if (!inviteData.user_id || !inviteData.tenant_id) {
+      toast({
+        title: "Validation Error",
+        description: "Please select both a user and a tenant",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      await api.inviteUserToTenant({
+        user_id: parseInt(inviteData.user_id),
+        tenant_id: parseInt(inviteData.tenant_id),
+      });
+
+      toast({
+        title: "Success",
+        description: "User successfully invited to tenant",
+      });
+
+      // Reset form and close dialog
+      setInviteData({
+        user_id: "",
+        tenant_id: "",
+      });
+      setIsInviteDialogOpen(false);
+
+      // Refresh users to show updated assignments
+      loadUsers();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to invite user to tenant",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCancelInvite = () => {
+    setInviteData({
+      user_id: "",
+      tenant_id: "",
+    });
+    setIsInviteDialogOpen(false);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -317,10 +414,16 @@ export default function UserManagement() {
           <h2 className="text-2xl font-bold">User Management</h2>
           <p className="text-muted-foreground mt-1">Manage users and permissions across tenants</p>
         </div>
-        <Button data-testid="button-add-user" onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          Add User
-        </Button>
+        <div className="flex gap-2">
+          <Button data-testid="button-add-user" onClick={() => setIsAddDialogOpen(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Add User
+          </Button>
+          <Button data-testid="button-invite-user" variant="outline" onClick={handleOpenInviteDialog}>
+            <Shield className="w-4 h-4 mr-2" />
+            Invite User
+          </Button>
+        </div>
       </div>
 
       {impersonating && (
@@ -655,7 +758,7 @@ export default function UserManagement() {
               Are you sure you want to delete this user? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
-          
+
           {selectedUser && (
             <div className="py-4">
               <div className="bg-muted p-4 rounded-lg">
@@ -683,22 +786,99 @@ export default function UserManagement() {
               </div>
             </div>
           )}
-          
+
           <DialogFooter>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={handleCancelDelete}
               disabled={isSaving}
             >
               Cancel
             </Button>
-            <Button 
+            <Button
               variant="destructive"
               onClick={handleConfirmDelete}
               disabled={isSaving}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {isSaving ? "Deleting..." : "Delete User"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Invite User Dialog */}
+      <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Invite User to Tenant</DialogTitle>
+            <DialogDescription>
+              Select a user and tenant to create an assignment. This will allow the user to access the tenant's resources.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="invite-user">
+                User <span className="text-destructive">*</span>
+              </Label>
+              <Select
+                value={inviteData.user_id}
+                onValueChange={(value: string) =>
+                  setInviteData({ ...inviteData, user_id: value })
+                }
+              >
+                <SelectTrigger id="invite-user">
+                  <SelectValue placeholder="Select a user" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableUsers.map((user) => (
+                    <SelectItem key={user.id} value={user.id.toString()}>
+                      {user.full_name || user.username} ({user.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="invite-tenant">
+                Tenant <span className="text-destructive">*</span>
+              </Label>
+              <Select
+                value={inviteData.tenant_id}
+                onValueChange={(value: string) =>
+                  setInviteData({ ...inviteData, tenant_id: value })
+                }
+              >
+                <SelectTrigger id="invite-tenant">
+                  <SelectValue placeholder="Select a tenant" />
+                </SelectTrigger>
+                <SelectContent>
+                  {tenants.map((tenant) => (
+                    <SelectItem key={tenant.id} value={tenant.id.toString()}>
+                      {tenant.name} 
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={handleCancelInvite}
+              disabled={isSaving}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleInviteUser}
+              disabled={isSaving || !inviteData.user_id || !inviteData.tenant_id}
+            >
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {isSaving ? "Inviting..." : "Invite User"}
             </Button>
           </DialogFooter>
         </DialogContent>

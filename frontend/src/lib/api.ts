@@ -618,6 +618,17 @@ class ApiService {
       method: 'GET',
     }, true);
   }
+
+  /**
+   * Invite a user to a tenant (admin only)
+   * @param data - Object containing user_id and tenant_id
+   */
+  async inviteUserToTenant(data: { user_id: number; tenant_id: number }): Promise<any> {
+    return this.fetch('/user-tenants/invite', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, true);
+  }
  
   // ============================================================================
   // INPUT STREAMS

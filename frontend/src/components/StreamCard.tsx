@@ -2,6 +2,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Play, Settings } from "lucide-react";
 import PlaySection from "./PlaySection";
+import DashPlay from "./DashPlay";
+import HlsPlay from "./HlsPlay";
 type StreamStatus = "live" | "offline" | "error" | "buffering";
  
 interface StreamCardProps {
@@ -26,7 +28,11 @@ export default function StreamCard({
   return (
     <Card className="overflow-hidden group" data-testid={`card-stream-${id}`}>
       <div className="relative aspect-video bg-black">
-        {thumbnailUrl ? (
+        {thumbnailUrl?.includes("m3u8") ? (
+          <HlsPlay thumbnailUrl={thumbnailUrl} /> 
+        ) : thumbnailUrl?.includes("mpd") ? (
+          <DashPlay thumbnailUrl={thumbnailUrl} /> 
+        ) : thumbnailUrl?.includes("webRTC") ? (
           <PlaySection thumbnailUrl={thumbnailUrl} /> 
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-accent">

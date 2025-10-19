@@ -120,11 +120,34 @@ export default function GlobalManagerStreams() {
         console.log("🛑 Stream stopped:", data);
       } else if (data.event === "output_stream_updated") {
         console.log("🔄 Output stream updated:", data);
-        // Fetch updated output stream data
-        console.log("#datas`=", data);
-        setPlaybackURLs(data.data);
-        // Also reload all output streams to ensure consistency
-        loadOutputStreams();
+        // Update playbackURLs state directly with the new data
+        if (data.output_stream) {
+          setPlaybackURLs(prevURLs => {
+            // Remove existing entry for this output stream if it exists
+            const filteredURLs = prevURLs.filter(url => url.id === data.output_stream.id);
+            console.log("🔄 filteredURLs#prevURLs", filteredURLs, prevURLs);
+            // Add the updated output stream data
+            if (data.output_stream.hls_playback_url || data.output_stream.dash_playback_url || data.output_stream.webrtc_playback_url) {
+              const updatedPlaybackURL: PlaybackURL = {
+                id: data.output_stream.id,
+                protocol: data.output_stream.protocol || filteredURLs[0].protocol,
+                hls_playback_url: data.output_stream.hls_playback_url || "",
+                dash_playback_url: data.output_stream.dash_playback_url || "",
+                webrtc_playback_url: data.output_stream.webrtc_playback_url || ""
+              };
+              return [...filteredURLs, updatedPlaybackURL];
+            }
+
+            return filteredURLs;
+          });
+        }
+
+        toast({
+          title: "Streaming Configuration Updated",
+          description: `Playback URLs Updated`,
+        });
+
+        window.location.reload();
       } else if (data.event === "output_stream_created") {
         console.log("✨ Output stream created:", data);
         // Fetch new output stream data
@@ -170,7 +193,7 @@ export default function GlobalManagerStreams() {
             // Convert output stream data to PlaybackURL format
             if (outputStream && (outputStream.hls_playback_url || outputStream.dash_playback_url || outputStream.webrtc_playback_url)) {
               playbackURLsData.push({
-                id: outputStream.id,
+                id: outputStream.input_uid,
                 protocol: outputStream.protocol || "",
                 hls_playback_url: outputStream.hls_playback_url || "",
                 dash_playback_url: outputStream.dash_playback_url || "",
@@ -383,7 +406,8 @@ export default function GlobalManagerStreams() {
       input.output_url.toLowerCase().includes(q)
     );
   });
-   
+  
+  console.log("@filteredInputs#playbackURLs", playbackURLs, playbackURLs.length);
   return (
     <div className="p-8 space-y-6">
       {/* Page Header */}

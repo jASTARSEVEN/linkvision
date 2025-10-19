@@ -318,8 +318,8 @@ class StreamService:
                             "event": "output_stream_updated",
                             "tenant_id": effective_tenant_id,
                             "input_uid": input_uid,
-                            "data": {
-                                "id": input_uid,
+                            "output_stream": {
+                                "id": input_uid, 
                                 "hls_playback_url": output_result[0]["playback"]["hls"],
                                 "dash_playback_url": output_result[0]["playback"]["dash"],
                                 "webrtc_playback_url": result["webRTCPlayback"]["url"]

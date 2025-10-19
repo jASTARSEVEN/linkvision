@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 
 interface OutputStream {
   id: number;
+  protocol: string;
   stream_name: string; 
   webrtc_playback_url: string;
   hls_playback_url: string;
@@ -102,18 +103,6 @@ export default function UserDashboard() {
     console.log("Watch selected streams:", selectedStreams);
   };
 
-  // Helper function to map status numbers to status strings
-  const getStatusString = (status: number): "live" | "offline" | "error" | "buffering" => {
-    switch (status) {
-      case 0: return "offline";
-      case 1: return "buffering";
-      case 2: return "live";
-      case 3: return "buffering";
-      case 4: return "error";
-      default: return "offline";
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -170,7 +159,7 @@ export default function UserDashboard() {
                   <StreamCard
                     id={stream.id.toString()}
                     title={stream.stream_name}
-                    thumbnailUrl={stream.hls_playback_url}
+                    thumbnailUrl={stream.protocol === "HLS" ? stream.hls_playback_url : (stream.protocol === "DASH" ? stream.dash_playback_url : stream.webrtc_playback_url)}
                     tenantName={stream.tenant_name}
                   /> 
                 </div>

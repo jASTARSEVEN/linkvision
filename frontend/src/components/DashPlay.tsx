@@ -1,64 +1,31 @@
-import { useState, useRef, useEffect } from 'react';
-import { useWHEPClient } from '@/hooks/useWHEPClient';
-import { useToast } from '@/hooks/use-toast';
+import React, { useEffect, useRef } from 'react'
+import * as dashjs from 'dashjs'
 
-interface PlaySectionProps {
+interface DashPlayProps {
   thumbnailUrl?: string;
 }
 
-const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
-  const [playUrl] = useState<string>(thumbnailUrl || '');
-  const [error, setError] = useState<string>('');
-  const [success, setSuccess] = useState<string>('');
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const { start, stop } = useWHEPClient();
-  const { toast } = useToast();
-
-  const handleStartPlay = async (): Promise<void> => {
-    const url = playUrl.trim();
-    if (!url) {
-      setError('Paste your playback (webRTCPlayback) URL from Cloudflare live input.');
-      return;
-    }
-
-    setError('');
-    setSuccess('');
-
-    try {
-      await start(url, videoRef.current);
-      toast({
-        title: 'Success',
-        description: 'Playback started successfully!',
-      });
-    } catch (e: any) {
-      console.error(e);
-      toast({
-        title: 'Error',
-        description: 'Play failed: ' + (e?.message ?? String(e)),
-        variant: 'destructive',
-      });
-    }
-  };
+const DashPlay: React.FC<DashPlayProps> = ({ thumbnailUrl }) => {
+    const videoRef = useRef<HTMLVideoElement | null>(null)
 
   useEffect(() => {
-    const initPlayback = async () => {
-      try {
-        // Clean up any stale session from previous connection
-        await stop(videoRef.current);
-        // Start fresh playback
-        await handleStartPlay();
-      } catch (err) {
-        console.error('Init playback failed', err);
-      }
-    };
+    if (!videoRef.current) return
+    const player = dashjs.MediaPlayer().create()
+    player.initialize(videoRef.current, thumbnailUrl, true)
 
-    initPlayback();
+    player.on(dashjs.MediaPlayer.events.ERROR, (e) => {
+      // eslint-disable-next-line no-console
+      console.error('DASH error:', e)
+    })
 
-    // Properly close connection when leaving / refreshing
     return () => {
-      stop(videoRef.current);
-    };
-  }, []);
+      try {
+        player.reset()
+      } catch (err) {
+        // ignore
+      }
+    }
+  }, [])
 
   return (
     <section className="flex flex-1 h-full">
@@ -79,12 +46,9 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
             }}
           />
         </div>
-      </div>
-
-      {error && <div className="error text-red-500 text-sm mt-2">{error}</div>}
-      {success && <div className="success text-green-500 text-sm mt-2">{success}</div>}
+      </div> 
     </section>
   );
 };
 
-export default PlaySection;
+export default DashPlay;

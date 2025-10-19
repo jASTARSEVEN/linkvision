@@ -98,7 +98,7 @@ def update_stream(
     """
     Update stream
     """
-    print("###_update_###")
+    print("###_update_###", stream_data)
     stream = db.query(Stream).filter(Stream.id == stream_id).first()
     
     if not stream:

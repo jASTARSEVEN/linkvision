@@ -286,7 +286,7 @@ export default function GlobalManagerStreams() {
           output_protocol: inputForm.output_protocol,
         });
         toast({
-          title: "Input Updated",
+          title: "Streaming Configuration Updated",
           description: `${inputForm.name} has been updated successfully`,
         });
       } else {

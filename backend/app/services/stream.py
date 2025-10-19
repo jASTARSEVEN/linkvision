@@ -97,13 +97,40 @@ class StreamService:
     ) -> Stream:
         """Update a stream"""
         update_data = stream_data.model_dump(exclude_unset=True)
-        
+
+        # Handle output_protocol update for related OutputStream
+        if 'output_protocol' in update_data:
+            output_protocol = update_data.pop('output_protocol')  # Remove from stream update data
+
+            # Find related OutputStream using input_uid
+            output_stream = db.query(OutputStream).filter(
+                OutputStream.input_uid == stream.input_uid
+            ).first()
+
+            if output_stream:
+                # Update the OutputStream protocol field
+                # Convert string to enum if needed
+                if output_protocol:
+                    try:
+                        # Try to convert string to OutputProtocol enum
+                        output_stream.protocol = output_protocol
+                    except ValueError:
+                        # If conversion fails, keep existing protocol or use default
+                        print(f"⚠️ Invalid output_protocol value: {output_protocol}. Keeping existing protocol.")
+                else:
+                    # Set default protocol if None/empty
+                    output_stream.protocol = OutputProtocol.HLS
+
+                output_stream.updated_at = datetime.now()
+                print(f"🔄 Updated OutputStream protocol for input_uid: {stream.input_uid}")
+
+        # Update stream fields
         for field, value in update_data.items():
             setattr(stream, field, value)
-        
+
         db.commit()
         db.refresh(stream)
-        
+
         return stream
     
     @staticmethod
@@ -142,7 +169,7 @@ class StreamService:
         session = StreamSession(
             stream_id=stream.id,
             session_id=StreamService.generate_session_id(),
-            started_at=datetime.utcnow()
+            started_at=datetime.now()
         )
         
         db.add(session)

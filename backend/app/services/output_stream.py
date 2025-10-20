@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.models.output_stream import OutputStream
 from app.schemas.output_stream import OutputStreamCreate, OutputStreamUpdate
 from app.models.user import User
+from app.models.user_tenant import UserTenant
 from app.models.tenant import Tenant
 from app.models.stream import Stream
 
@@ -64,9 +65,14 @@ class OutputStreamService:
     @staticmethod
     def get_user_output_streams(db: Session, user: User) -> List[OutputStream]:
         """Get all output streams for a user's tenant with enriched data"""
-        query = db.query(OutputStream).filter(
-            OutputStream.tenant_id == user.tenant_id if user.tenant_id is not None else None
-        )
+        # Resolve tenant_ids assigned to the user via user_tenants
+        user_tenant_rows = db.query(UserTenant).filter(UserTenant.user_id == user.id).all()
+        tenant_ids = [row.tenant_id for row in user_tenant_rows]
+
+        if not tenant_ids:
+            return []
+
+        query = db.query(OutputStream).filter(OutputStream.tenant_id.in_(tenant_ids))
 
         output_streams = query.all()
 

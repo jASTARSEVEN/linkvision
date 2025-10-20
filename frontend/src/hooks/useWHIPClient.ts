@@ -66,10 +66,12 @@ export const useWHIPClient = () => {
     }
 
     if (!pcRef.current) return;
-    
+
+    console.log('Starting WHIP stream with URL:', whipUrl);
     const offer = await pcRef.current.createOffer();
     await pcRef.current.setLocalDescription(offer);
 
+    console.log('Sending WHIP POST request to:', whipUrl);
     const resp = await fetch(whipUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/sdp' },
@@ -95,10 +97,14 @@ export const useWHIPClient = () => {
   const stop = useCallback(async (videoElement: HTMLVideoElement) => {
     try {
       if (locationRef.current) {
+        console.log('Stopping WHIP stream at location:', locationRef.current);
         await fetch(locationRef.current, { method: 'DELETE' });
+        console.log('Successfully sent DELETE request to stop stream');
+      } else {
+        console.warn('No location header available - stream may not have been started properly');
       }
     } catch (e) {
-      console.warn('failed to tell server to stop:', e);
+      console.warn('Failed to tell server to stop:', e);
     }
 
     if (pcRef.current) {

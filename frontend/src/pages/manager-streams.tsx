@@ -571,9 +571,9 @@ export default function GlobalManagerStreams() {
                       {input.input_protocol === "WEBRTC" && (
                       <div className="w-full flex flex-col mt-4">
                         {/* <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
-                            
+
                         </div>                 */}
-                        <PublishSection thumbnailUrl={input.input_url} />  
+                        <PublishSection thumbnailUrl={input.input_url_webRTC} />
                       </div>
                       )}
                     </CardContent>

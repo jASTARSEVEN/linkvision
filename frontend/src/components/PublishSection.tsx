@@ -11,8 +11,21 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
+
+  // Debug logging
+  console.log('PublishSection rendered with thumbnailUrl:', thumbnailUrl);
+  console.log('publishUrl state:', publishUrl);
   
   const handleStartPublish = async (): Promise<void> => {
+    if (!publishUrl) {
+      toast({
+        title: "Error",
+        description: "WebRTC URL is not available. Please check your stream configuration.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsPublishing(true);
     try {
       if (videoRef.current) {
@@ -28,7 +41,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
         title: "Error",
         description: 'Publish failed: ' + (e?.message ?? String(e)),
         variant: "destructive",
-      }); 
+      });
     } finally {
       setIsPublishing(false);
     }

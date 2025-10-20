@@ -61,8 +61,7 @@ export default function PageLayout({ children }: PageLayoutProps) {
     } else if (userRole === "tenant_admin") {
       return [
         { title: "Streams", path: "/manager/streams", icon: Video },
-        { title: "Users", path: "/manager/users", icon: Users },
-        { title: "Invite Users", path: "/manager/invite", icon: UserPlus },
+        { title: "Users", path: "/manager/users", icon: Users }, 
       ];
     }
     // Default fallback

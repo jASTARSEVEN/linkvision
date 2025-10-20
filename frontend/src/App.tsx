@@ -75,13 +75,13 @@ function Router() {
           </PageLayout>
         </ProtectedRoute>
       </Route>
-      <Route path="/manager/invite">
+      {/* <Route path="/manager/invite">
         <ProtectedRoute>
           <PageLayout>
             <GlobalManagerInvite />
           </PageLayout>
         </ProtectedRoute>
-      </Route>
+      </Route> */}
 
       {/* User Routes - Protected */}
       <Route path="/dashboard">

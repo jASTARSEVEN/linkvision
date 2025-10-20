@@ -1,11 +1,12 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Play, Video, Loader2 } from "lucide-react";
+import { Search, Play, Video, Loader2, LayoutGrid } from "lucide-react";
 import { useState, useEffect } from "react";
 import StreamCard from "./StreamCard";
 import { api } from "@/lib/api";
-// import { useLocation } from "wouter";
+
+import { useLocation } from "wouter";
 
 interface OutputStream {
   id: number;
@@ -76,7 +77,7 @@ export default function UserDashboard() {
   const [streams, setStreams] = useState<OutputStream[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // const [, setLocation] = useLocation();
+  const [, setLocation] = useLocation();
 
   // Fetch streams data
   useEffect(() => {
@@ -112,15 +113,14 @@ export default function UserDashboard() {
           <h2 className="text-2xl font-bold">Available Streams</h2>
           <p className="text-muted-foreground mt-1">Select streams to watch</p>
         </div>
-        {/* <Button
+        <Button
           onClick={() => setLocation("/viewer")}
           className="shadow-lg"
           size="sm"
           data-testid="button-open-viewer"
         >
           <LayoutGrid className="w-4 h-4 mr-2" />
-          Open Viewer
-        </Button> */}
+          View Mode        </Button>
         {selectedStreams.length > 0 && (
           <Button onClick={handleWatchSelected} data-testid="button-watch-selected">
             <Play className="w-4 h-4 mr-2" />

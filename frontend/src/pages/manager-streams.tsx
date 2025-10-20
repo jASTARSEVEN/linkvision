@@ -561,7 +561,7 @@ export default function GlobalManagerStreams() {
                               <div className="flex items-start gap-2"> 
                                 <span className="font-medium text-blue-700 min-w-fit">SRT Input URL:</span>
                                 <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                  {input.input_url_srt+'?'+input.input_url_srt_streamid+'&'+input.input_url_srt_passphrase}
+                                  {input.input_url_srt+'?passphrase='+input.input_url_srt_streamid+'&streamid='+input.input_url_srt_passphrase}
                                 </span> 
                               </div>
                             </div>

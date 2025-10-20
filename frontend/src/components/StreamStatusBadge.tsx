@@ -36,13 +36,13 @@ export default function StreamStatusBadge({ status, className }: StreamStatusBad
     },
   };
 
-  const config = statusConfig[status];
+  const config = statusConfig["offline"];
   const Icon = config.icon;
 
   return (
-    <Badge variant="outline" className={`${config.className} ${className}`} data-testid={`badge-stream-${status}`}>
-      <Icon className={`w-3 h-3 mr-1.5 ${config.iconClassName}`} />
-      {config.label}
-    </Badge>
+      <Badge variant="outline" className={`${config.className} ${className}`} data-testid={`badge-stream-${status}`}>
+        <Icon className={`w-3 h-3 mr-1.5 ${config.iconClassName}`} />
+        {config.label}
+      </Badge>
   );
 }

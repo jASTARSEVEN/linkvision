@@ -4,6 +4,7 @@ import { Play, Settings } from "lucide-react";
 import PlaySection from "./PlaySection";
 import DashPlay from "./DashPlay";
 import HlsPlay from "./HlsPlay";
+import StreamStatusBadge from "./StreamStatusBadge";
 
 interface StreamCardProps {
   id: string;
@@ -20,6 +21,7 @@ interface StreamCardProps {
 export default function StreamCard({
   id,
   title,
+  status,
   thumbnailUrl,
   onConfigure,
   tenantName,
@@ -40,9 +42,9 @@ export default function StreamCard({
           </div>
         )}
         
-        {/* <div className="absolute top-2 left-2 flex justify-between w-[96%]">
-          <StreamStatusBadge status={status} /> 
-        </div>  */}
+        <div className="absolute top-2 left-2 flex justify-between w-[96%]">
+          <StreamStatusBadge status={status || "offline"} /> 
+        </div>
 
         {/* {showControls && (
           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 opacity-0 group-hover:opacity-100 transition-opacity">

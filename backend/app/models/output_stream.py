@@ -39,6 +39,8 @@ class OutputStream(Base):
     webrtc_playback_url = Column(String, nullable=True)
     hls_playback_url = Column(String, nullable=True)
     dash_playback_url = Column(String, nullable=True)
+    srt_playback_url = Column(String, nullable=True)
+    rtmp_playback_url = Column(String, nullable=True)
 
     # Tenant
     tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True)

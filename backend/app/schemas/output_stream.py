@@ -15,6 +15,8 @@ class OutputStreamBase(BaseModel):
     webrtc_playback_url: Optional[str] = None
     hls_playback_url: Optional[str] = None
     dash_playback_url: Optional[str] = None
+    srt_playback_url: Optional[str] = None
+    rtmp_playback_url: Optional[str] = None
     input_uid: Optional[str] = None
 
 
@@ -31,6 +33,8 @@ class OutputStreamUpdate(BaseModel):
     webrtc_playback_url: Optional[str] = None
     hls_playback_url: Optional[str] = None
     dash_playback_url: Optional[str] = None
+    srt_playback_url: Optional[str] = None
+    rtmp_playback_url: Optional[str] = None
     input_uid: Optional[str] = None
 
 

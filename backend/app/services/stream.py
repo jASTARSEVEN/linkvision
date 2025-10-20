@@ -78,7 +78,9 @@ class StreamService:
             protocol=stream_data.output_protocol,
             tenant_id=stream_data.tenant_id,
             input_uid=result["uid"],
-            audio_enabled=True,
+            audio_enabled=True, 
+            rtmp_playback_url=result["rtmpsPlayback"]["url"]+result["rtmpsPlayback"]["streamKey"],
+            srt_playback_url=result["srtPlayback"]["url"]+'?'+result["srtPlayback"]["streamId"]+'&'+result["srtPlayback"]["passphrase"],
             webrtc_playback_url=result["webRTCPlayback"]["url"],
             hls_playback_url="xxx",
             dash_playback_url="xxx",
@@ -325,7 +327,9 @@ class StreamService:
                                 "id": input_uid, 
                                 "hls_playback_url": output_result[0]["playback"]["hls"],
                                 "dash_playback_url": output_result[0]["playback"]["dash"],
-                                "webrtc_playback_url": result["webRTCPlayback"]["url"]
+                                "webrtc_playback_url": result["webRTCPlayback"]["url"],
+                                "rtmp_playback_url": result["rtmpsPlayback"]["url"]+result["rtmpsPlayback"]["streamKey"],
+                                "srt_playback_url": result["srtPlayback"]["url"]+'?'+result["srtPlayback"]["streamId"]+'&'+result["srtPlayback"]["passphrase"]
                             }
                         }))
                     else:

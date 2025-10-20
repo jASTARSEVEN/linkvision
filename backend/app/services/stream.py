@@ -80,7 +80,7 @@ class StreamService:
             input_uid=result["uid"],
             audio_enabled=True, 
             rtmp_playback_url=result["rtmpsPlayback"]["url"]+result["rtmpsPlayback"]["streamKey"],
-            srt_playback_url=result["srtPlayback"]["url"]+'?passphrase='+result["srtPlayback"]["streamId"]+'&streamid='+result["srtPlayback"]["passphrase"],
+            srt_playback_url=result["srtPlayback"]["url"]+'?passphrase='+result["srtPlayback"]["passphrase"]+'&streamid='+result["srtPlayback"]["streamId"],
             webrtc_playback_url=result["webRTCPlayback"]["url"],
             hls_playback_url="xxx",
             dash_playback_url="xxx",
@@ -329,7 +329,7 @@ class StreamService:
                                 "dash_playback_url": output_result[0]["playback"]["dash"],
                                 "webrtc_playback_url": result["webRTCPlayback"]["url"],
                                 "rtmp_playback_url": result["rtmpsPlayback"]["url"]+result["rtmpsPlayback"]["streamKey"],
-                                "srt_playback_url": result["srtPlayback"]["url"]+'?passphrase='+result["srtPlayback"]["streamId"]+'&streamid='+result["srtPlayback"]["passphrase"]
+                                "srt_playback_url": result["srtPlayback"]["url"]+'?passphrase='+result["srtPlayback"]["passphrase"]+'&streamid='+result["srtPlayback"]["streamId"]
                             }
                         }))
                     else:

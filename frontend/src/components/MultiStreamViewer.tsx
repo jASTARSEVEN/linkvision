@@ -287,7 +287,7 @@ export default function MultiStreamViewer({
             <p className="text-sm text-blue-300">Check back later for live content</p>
           </div>
         ) : (
-          displayStreams.map((stream, index) => (
+          displayStreams.map((stream) => (
             <div 
               key={stream.id} 
               className="transform transition-all duration-300 ease-in-out hover:scale-[1.02] hover:z-10"

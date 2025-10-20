@@ -9,6 +9,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
   const { start, stop, isActive } = useWHIPClient();
   const [publishUrl] = useState<string>(thumbnailUrl);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
+  const [isStopping, setIsStopping] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
 
@@ -48,12 +49,24 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
   };
 
   const handleStopPublish = async (): Promise<void> => {
+    setIsStopping(true);
     try {
       if (videoRef.current) {
         await stop(videoRef.current);
+        toast({
+          title: "Success",
+          description: "Publishing stopped successfully!",
+        });
       }
     } catch (e: any) {
       console.error(e);
+      toast({
+        title: "Error",
+        description: 'Stop failed: ' + (e?.message ?? String(e)),
+        variant: "destructive",
+      });
+    } finally {
+      setIsStopping(false);
     }
   };
 
@@ -87,7 +100,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
           <button
             id="toggle-publish"
             onClick={isActive() ? handleStopPublish : handleStartPublish}
-            disabled={isPublishing}
+            disabled={isPublishing || isStopping}
             aria-label={isActive() ? 'Stop publishing' : 'Start publishing'}
             style={{
               padding: '8px 16px',
@@ -99,7 +112,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
               color: '#fff',
               border: '1px solid rgba(255,255,255,0.2)',
               boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
-              cursor: isPublishing ? 'not-allowed' : 'pointer',
+              cursor: (isPublishing || isStopping) ? 'not-allowed' : 'pointer',
               fontSize: '14px',
               fontWeight: '500',
               minWidth: '80px'
@@ -109,6 +122,11 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
               <>
                 <Loader2 size={16} className="animate-spin mr-2" />
                 Processing...
+              </>
+            ) : isStopping ? (
+              <>
+                <Loader2 size={16} className="animate-spin mr-2" />
+                Stopping...
               </>
             ) : isActive() ? (
               <>

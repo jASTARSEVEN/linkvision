@@ -41,86 +41,103 @@ export default function MultiStreamViewer({
   const displayStreams = mockStreams.slice(0, maxStreams);
 
   const gridClasses = {
-    single: "grid-cols-1",
-    quad: "grid-cols-2 gap-2",
-    nine: "grid-cols-3 gap-1",
+    single: "grid-cols-1 gap-4",
+    quad: "grid-cols-1 sm:grid-cols-2 gap-4",
+    nine: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4",
   };
 
   return (
-    <div className="h-screen flex flex-col bg-black">
-      <div className="bg-background border-b p-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h2 className="font-semibold text-sm">Multi-Stream Viewer</h2>
-          <span className="text-xs text-muted-foreground">
-            {displayStreams.filter(s => s.status === "live").length} of {displayStreams.length} live
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-muted p-1 rounded-lg">
-            <Button
-              size="icon"
-              variant={layout === "single" ? "default" : "ghost"}
-              className="h-7 w-7"
-              onClick={() => {
-                setLayout("single");
-                console.log("Layout changed to single");
-              }}
-              data-testid="button-layout-single"
-            >
-              <Square className="w-4 h-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant={layout === "quad" ? "default" : "ghost"}
-              className="h-7 w-7"
-              onClick={() => {
-                setLayout("quad");
-                console.log("Layout changed to quad");
-              }}
-              data-testid="button-layout-quad"
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant={layout === "nine" ? "default" : "ghost"}
-              className="h-7 w-7"
-              onClick={() => {
-                setLayout("nine");
-                console.log("Layout changed to nine");
-              }}
-              data-testid="button-layout-nine"
-            >
-              <Grid3x3 className="w-4 h-4" />
-            </Button>
+    <div className="h-screen flex flex-col bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+      {/* Enhanced Header */}
+      <div className="bg-slate-800/90 backdrop-blur-sm border-b border-slate-700/50 shadow-lg">
+        <div className="px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+              <h2 className="font-bold text-lg text-white">Multi-Stream Viewer</h2>
+            </div>
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-slate-700/50 rounded-full">
+              <span className="text-sm text-slate-300">
+                {displayStreams.filter(s => s.status === "live").length} of {displayStreams.length} live
+              </span>
+            </div>
           </div>
 
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8"
-            onClick={() => {
-              console.log("Fullscreen toggled");
-              document.documentElement.requestFullscreen?.();
-            }}
-            data-testid="button-fullscreen-viewer"
-          >
-            <Maximize2 className="w-4 h-4" />
-          </Button>
+          <div className="flex items-center gap-3">
+            {/* Layout Controls */}
+            <div className="flex items-center gap-1 bg-slate-700/50 p-1 rounded-xl border border-slate-600/50">
+              <Button
+                size="icon"
+                variant={layout === "single" ? "default" : "ghost"}
+                className="h-8 w-8 transition-all duration-200 hover:scale-105"
+                onClick={() => {
+                  setLayout("single");
+                  console.log("Layout changed to single");
+                }}
+                data-testid="button-layout-single"
+              >
+                <Square className="w-4 h-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant={layout === "quad" ? "default" : "ghost"}
+                className="h-8 w-8 transition-all duration-200 hover:scale-105"
+                onClick={() => {
+                  setLayout("quad");
+                  console.log("Layout changed to quad");
+                }}
+                data-testid="button-layout-quad"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant={layout === "nine" ? "default" : "ghost"}
+                className="h-8 w-8 transition-all duration-200 hover:scale-105"
+                onClick={() => {
+                  setLayout("nine");
+                  console.log("Layout changed to nine");
+                }}
+                data-testid="button-layout-nine"
+              >
+                <Grid3x3 className="w-4 h-4" />
+              </Button>
+            </div>
+
+            {/* Fullscreen Button */}
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-9 w-9 text-slate-300 hover:text-white hover:bg-slate-700/50 transition-all duration-200 hover:scale-105"
+              onClick={() => {
+                console.log("Fullscreen toggled");
+                document.documentElement.requestFullscreen?.();
+              }}
+              data-testid="button-fullscreen-viewer"
+            >
+              <Maximize2 className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className={`flex-1 p-2 grid ${gridClasses[layout]} overflow-auto`}>
-        {displayStreams.map((stream) => (
-          <div key={stream.id} className="min-h-0">
-            <StreamCard
-              id={stream.id}
-              title={stream.title}
-              status={stream.status}
-              hasAudio={stream.hasAudio}
-              showControls={true}
-            />
+      {/* Enhanced Stream Grid */}
+      <div className={`flex-1 p-6 grid ${gridClasses[layout]} overflow-auto transition-all duration-300 ease-in-out`}>
+        {displayStreams.map((stream, index) => (
+          <div 
+            key={stream.id} 
+            className="min-h-0 transform transition-all duration-300 ease-in-out hover:scale-[1.02] hover:z-10"
+            style={{ animationDelay: `${index * 100}ms` }}
+          >
+            <div className="h-full bg-slate-800/30 backdrop-blur-sm rounded-xl border border-slate-700/50 shadow-lg hover:shadow-xl hover:shadow-slate-900/50 transition-all duration-300 overflow-hidden">
+              <StreamCard
+                id={stream.id}
+                title={stream.title}
+                status={stream.status}
+                hasAudio={stream.hasAudio}
+                showControls={true}
+              />
+            </div>
           </div>
         ))}
       </div>

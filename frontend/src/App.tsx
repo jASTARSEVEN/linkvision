@@ -12,7 +12,7 @@ import MFASetupPage from "@/pages/mfa-setup";
 import MFAVerify from "@/pages/mfa-verify";
 import UserSettings from "@/pages/user-settings";
 import GlobalManagerUsers from "@/pages/manager-users";
-import GlobalManagerInvite from "@/pages/manager-invite";
+// import GlobalManagerInvite from "@/pages/manager-invite";
 import GlobalManagerStreams from "@/pages/manager-streams";
 
 import PageLayout from "@/layouts/PageLayout"; 

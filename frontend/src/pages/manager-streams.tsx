@@ -48,6 +48,8 @@ interface PlaybackURL {
   hls_playback_url: string;
   dash_playback_url: string;
   webrtc_playback_url: string;
+  rtmp_playback_url: string;
+  srt_playback_url: string;
 }
 
 interface StreamForm extends Partial<Stream> {
@@ -79,6 +81,8 @@ export default function GlobalManagerStreams() {
   const outputProtocolOptions: ProtocolOption[] = [
     { value: "HLS", label: "HLS" },
     { value: "DASH", label: "DASH" },
+    { value: "RTMP", label: "RTMP" },
+    { value: "SRT", label: "SRT" },
     { value: "WEBRTC", label: "WebRTC" }
   ];
 
@@ -127,13 +131,15 @@ export default function GlobalManagerStreams() {
             const filteredURLs = prevURLs.filter(url => url.id === data.output_stream.id);
             console.log("🔄 filteredURLs#prevURLs", filteredURLs, prevURLs);
             // Add the updated output stream data
-            if (data.output_stream.hls_playback_url || data.output_stream.dash_playback_url || data.output_stream.webrtc_playback_url) {
+            if (data.output_stream.hls_playback_url || data.output_stream.dash_playback_url || data.output_stream.webrtc_playback_url || data.output_stream.rtmp_playback_url || data.output_stream.srt_playback_url) {
               const updatedPlaybackURL: PlaybackURL = {
                 id: data.output_stream.id,
                 protocol: data.output_stream.protocol || filteredURLs[0].protocol,
                 hls_playback_url: data.output_stream.hls_playback_url || "",
                 dash_playback_url: data.output_stream.dash_playback_url || "",
-                webrtc_playback_url: data.output_stream.webrtc_playback_url || ""
+                webrtc_playback_url: data.output_stream.webrtc_playback_url || "",
+                rtmp_playback_url: data.output_stream.rtmp_playback_url || "",
+                srt_playback_url: data.output_stream.srt_playback_url || ""
               };
               return [...filteredURLs, updatedPlaybackURL];
             }
@@ -164,6 +170,7 @@ export default function GlobalManagerStreams() {
     try {
       setIsLoadingInputs(true);
       const data = await api.getStreams();
+      console.log("@data#", data);
       setInputs(data);
     } catch (error: any) {
       toast({
@@ -197,7 +204,9 @@ export default function GlobalManagerStreams() {
                 protocol: outputStream.protocol || "",
                 hls_playback_url: outputStream.hls_playback_url || "",
                 dash_playback_url: outputStream.dash_playback_url || "",
-                webrtc_playback_url: outputStream.webrtc_playback_url || ""
+                webrtc_playback_url: outputStream.webrtc_playback_url || "",
+                rtmp_playback_url: outputStream.rtmp_playback_url || "",
+                srt_playback_url: outputStream.srt_playback_url || ""
               });
             }
           }
@@ -259,10 +268,14 @@ export default function GlobalManagerStreams() {
 
     if (inputForm.input_protocol === "WEBRTC") {
       return outputProtocolOptions.filter(option => option.value === "WEBRTC");
-    } else {
-      // RTMP and SRT can use HLS and DASH
-      return outputProtocolOptions.filter(option => option.value === "HLS" || option.value === "DASH");
+    } else if (inputForm.input_protocol === "RTMP" ) {
+      return outputProtocolOptions.filter(option => option.value === "HLS" || option.value === "DASH" || option.value === "RTMP");
+    } else if (inputForm.input_protocol === "SRT") {
+      return outputProtocolOptions.filter(option => option.value === "HLS" || option.value === "DASH" || option.value === "SRT");
     }
+    
+    // Default fallback
+    return outputProtocolOptions;
   };
 
   useEffect(() => {
@@ -320,7 +333,7 @@ export default function GlobalManagerStreams() {
           input_protocol: inputForm.input_protocol,
           output_protocol: inputForm.output_protocol,
         });
-        if(inputForm.input_protocol === "RTMP" || inputForm.input_protocol === "SRT") {
+        if(inputForm.output_protocol === "HLS" || inputForm.output_protocol === "DASH") {
           api.watchStream(stream.input_uid, stream.tenant_id);
         }   
         toast({
@@ -464,7 +477,7 @@ export default function GlobalManagerStreams() {
                 </div>
 
                 {filteredInputs.map((input) => (
-                  <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[35vh]">
+                  <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[45vh]">
                     <CardContent className="p-6">
                       {/* Stream Header */}
                       <div className="flex items-start justify-between mb-4">
@@ -509,6 +522,12 @@ export default function GlobalManagerStreams() {
                                   {input.input_url_rtmp_streamkey}
                                 </span>
                               </div>
+                              <div className="flex items-start gap-2">
+                                <span className="font-medium text-orange-700 min-w-fit">RTMP Input URL:</span>
+                                <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                  {input.input_url_rtmp+input.input_url_rtmp_streamkey}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -527,11 +546,23 @@ export default function GlobalManagerStreams() {
                                   {input.input_url_srt}
                                 </span>
                               </div>
-                            <div className="flex items-start gap-2">
+                              <div className="flex items-start gap-2">
                                 <span className="font-medium text-blue-700 min-w-fit">Stream ID:</span>
                                 <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
                                   {input.input_url_srt_streamid}
                                 </span>
+                              </div> 
+                              <div className="flex items-start gap-2"> 
+                                <span className="font-medium text-blue-700 min-w-fit">Passphrase:</span>
+                                <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                  {input.input_url_srt_passphrase}
+                                </span> 
+                              </div> 
+                              <div className="flex items-start gap-2"> 
+                                <span className="font-medium text-blue-700 min-w-fit">SRT Input URL:</span>
+                                <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
+                                  {input.input_url_srt+'?'+input.input_url_srt_streamid+'&'+input.input_url_srt_passphrase}
+                                </span> 
                               </div>
                             </div>
                           </div>
@@ -606,7 +637,7 @@ export default function GlobalManagerStreams() {
                 ) : (
                   <div className="grid grid-cols-1 gap-4">
                     {playbackURLs.map((playbackURL: PlaybackURL) => (
-                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[35vh] mb-2">
+                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[45vh] mb-2">
                         <CardContent className="p-4 pt-24">
                           <div className="space-y-4">
                             {/* HLS Section */}
@@ -675,6 +706,50 @@ export default function GlobalManagerStreams() {
                                 {playbackURL.webrtc_playback_url || "Not available"}
                               </div>
                             </div>
+                            )}
+                            {playbackURL.protocol === "RTMP" && (
+                              <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                                  <Label className="text-sm font-semibold text-purple-800">RTMP Playback</Label>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleCopyToClipboard(playbackURL.rtmp_playback_url, "RTMP Playback URL")}
+                                  className="h-7 px-2 text-xs"
+                                >
+                                  <Copy className="w-3 h-3 mr-1" />
+                                  Copy
+                                </Button>
+                              </div>
+                              <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
+                                {playbackURL.rtmp_playback_url || "Not available"}
+                              </div>
+                              </div>
+                            )}
+                            {playbackURL.protocol === "SRT" && (
+                              <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                                  <Label className="text-sm font-semibold text-purple-800">SRT Playback</Label>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleCopyToClipboard(playbackURL.srt_playback_url, "SRT Playback URL")}
+                                  className="h-7 px-2 text-xs"
+                                >
+                                  <Copy className="w-3 h-3 mr-1" />
+                                  Copy
+                                </Button>
+                              </div>
+                              <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
+                                {playbackURL.srt_playback_url || "Not available"}
+                              </div>
+                              </div>
                             )}
                           </div>
                         </CardContent>

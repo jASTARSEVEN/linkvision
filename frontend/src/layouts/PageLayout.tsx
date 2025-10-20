@@ -5,7 +5,6 @@ import {
   Moon, 
   Sun, 
   Users, 
-  UserPlus, 
   Video,
   Shield 
 } from "lucide-react";

@@ -357,10 +357,10 @@ export default function TenantManagement() {
                         <p className="text-sm text-muted-foreground">
                           {tenant.user_count} users
                         </p>
-                        <span className="text-muted-foreground">•</span>
+                        {/* <span className="text-muted-foreground">•</span>
                         <p className="text-sm text-muted-foreground">
                           {tenant.stream_count} streams
-                        </p>
+                        </p> */}
                       </div>
                     </div>
 
@@ -592,7 +592,7 @@ export default function TenantManagement() {
           <DialogHeader>
             <DialogTitle>Delete Tenant</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this tenant? This action cannot be undone.
+              Are you sure you want to delete this tenant? This action delete stream data which is related by this tenant and cannot be undone.
             </DialogDescription>
           </DialogHeader>
           

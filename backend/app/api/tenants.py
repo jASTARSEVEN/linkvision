@@ -48,26 +48,7 @@ def list_tenants(
 ):
     """
     List all tenants (super admin only)
-    """
-    # tenants = TenantService.get_tenants_with_user_counts(db)
-    # return [
-    #     TenantResponse.from_tenant_individual(
-    #         tenant.id,
-    #         tenant.name,
-    #         tenant.slug,
-    #         tenant.description,
-    #         tenant.is_active,
-    #         tenant.max_users,
-    #         tenant.max_streams,
-    #         tenant.max_concurrent_streams,
-    #         tenant.settings,
-    #         tenant.created_at,
-    #         tenant.updated_at,
-    #         tenant.user_count,
-    #         tenant.stream_count
-    #     ) 
-    #     for tenant in tenants
-    # ]
+    """ 
     tenants = TenantService.get_tenants(db, skip=skip, limit=limit)
     return [TenantResponse.from_tenant(tenant) for tenant in tenants] 
 

@@ -366,9 +366,9 @@ class StreamService:
             db.close()
 
     @staticmethod
-    def start_watch_background(input_uid: str, tenant_id: Optional[int] = None) -> None:
-        """Sync wrapper to run the async watcher in a background task"""
-        asyncio.run(StreamService.watch_stream_and_manage_output(input_uid, tenant_id))
+    async def start_watch_background(input_uid: str, tenant_id: Optional[int] = None) -> None:
+        """Async wrapper to run the watcher in a background task"""
+        await StreamService.watch_stream_and_manage_output(input_uid, tenant_id)
  
 
 

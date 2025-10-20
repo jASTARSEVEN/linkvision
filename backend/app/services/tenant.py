@@ -10,6 +10,7 @@ from app.schemas.tenant import TenantCreate, TenantUpdate
 from app.models.assign_manager import AssignManager
 from app.models.user import User 
 from app.models.stream import Stream
+from app.models.output_stream import OutputStream
 
 
 class TenantService:
@@ -119,16 +120,21 @@ class TenantService:
         for stream in streams:
             db.delete(stream)
 
-        # 2) Remove manager assignments for this tenant
+        # 2) Delete output streams belonging to this tenant
+        output_streams = db.query(OutputStream).filter(OutputStream.tenant_id == tenant.id).all()
+        for output_stream in output_streams:
+            db.delete(output_stream)
+
+        # 3) Remove manager assignments for this tenant
         for assignManager in assignManagers:
             db.delete(assignManager)
 
-        # 3) Detach users from this tenant (set tenant_id to NULL)
+        # 4) Detach users from this tenant (set tenant_id to NULL)
         users = db.query(User).filter(User.tenant_id == tenant.id).all()
         for user in users:
             user.tenant_id = None
 
-        # 4) Finally delete the tenant
+        # 5) Finally delete the tenant
         db.delete(tenant)
 
         db.commit()

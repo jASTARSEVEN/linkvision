@@ -11,6 +11,7 @@ from app.models.assign_manager import AssignManager
 from app.models.user import User 
 from app.models.stream import Stream
 from app.models.output_stream import OutputStream
+from app.services.stream import StreamService
 
 
 class TenantService:
@@ -118,7 +119,12 @@ class TenantService:
         # 1) Delete streams belonging to this tenant (will cascade to sessions)
         streams = db.query(Stream).filter(Stream.tenant_id == tenant.id).all()
         for stream in streams:
-            db.delete(stream)
+            # Use StreamService to also remove Cloudflare live inputs and related output streams
+            try:
+                StreamService.delete_stream(db, stream)
+            except Exception as e:
+                # If Cloudflare deletion fails, continue cleanup but log the error
+                print(f"⚠️ Failed to delete stream {stream.id} (input_uid={stream.input_uid}) from Cloudflare: {e}")
 
         # 2) Delete output streams belonging to this tenant
         output_streams = db.query(OutputStream).filter(OutputStream.tenant_id == tenant.id).all()

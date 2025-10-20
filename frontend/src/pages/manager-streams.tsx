@@ -289,10 +289,10 @@ export default function GlobalManagerStreams() {
 
 
   const handleSaveInput = async () => {
-    if (!inputForm.name || !inputForm.input_protocol || !inputForm.output_protocol) {
+    if (!inputForm.name || !inputForm.input_protocol || !inputForm.output_protocol || !inputForm.tenant_id) {
       toast({
         title: "Validation Error",
-        description: "Please fill in all required fields",
+        description: "Please fill in all required fields: Name, Tenant",
         variant: "destructive",
       });
       return;
@@ -713,7 +713,7 @@ export default function GlobalManagerStreams() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="tenant-select">Tenant</Label>
+                  <Label htmlFor="tenant-select">Tenant <span className="text-destructive">*</span></Label>
                   <Select
                     value={inputForm.tenant_id ? String(inputForm.tenant_id) : undefined}
                     onValueChange={(value: string) => setInputForm({ ...inputForm, tenant_id: Number(value) })}
@@ -732,7 +732,7 @@ export default function GlobalManagerStreams() {
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="input-protocol-select">
-                    Input Protocol <span className="text-destructive">*</span>
+                    Input Protocol  
                   </Label>
                   <Select
                     value={inputForm.input_protocol}
@@ -771,7 +771,7 @@ export default function GlobalManagerStreams() {
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="output-protocol-select">
-                    Output Protocol <span className="text-destructive">*</span>
+                    Output Protocol  
                   </Label>
                   <Select
                     value={inputForm.output_protocol}

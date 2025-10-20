@@ -22,6 +22,8 @@ from app.websocket import manager
  
 CF_BASE_URL = f"https://api.cloudflare.com/client/v4/accounts/{settings.CLOUDFLARE_ACCOUNT_ID}/stream/live_inputs"
 CLOUDFLARE_API_TOKEN = settings.CLOUDFLARE_API_TOKEN
+# Shared HTTP timeout for Cloudflare API calls to avoid blocking other actions
+HTTPX_TIMEOUT = httpx.Timeout(30.0, connect=15.0)
 
 class StreamService:
     """Service for managing video streams"""
@@ -54,7 +56,7 @@ class StreamService:
         # Get Input Stream URL and Stream Key using Cloudflare API 
         headers = {"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}", "Content-Type": "application/json"}
         data = {"meta": {"name": stream_data.name}, "recording": {"mode": "automatic"}}
-        res = requests.post(CF_BASE_URL, headers=headers, json=data)
+        res = requests.post(CF_BASE_URL, headers=headers, json=data, timeout=15)
         result = res.json()["result"]
          
         # Create stream
@@ -146,7 +148,8 @@ class StreamService:
  
             res = requests.delete(
                 f"{CF_BASE_URL}/{stream.input_uid}",
-                headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
+                headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"},
+                timeout=15
             )
             res.raise_for_status() 
             print(f"🔄 Deleted output streams for input_uid: {stream.input_uid}")
@@ -368,13 +371,14 @@ class StreamService:
     @staticmethod
     async def start_watch_background(input_uid: str, tenant_id: Optional[int] = None) -> None:
         """Async wrapper to run the watcher in a background task"""
-        await StreamService.watch_stream_and_manage_output(input_uid, tenant_id)
+        asyncio.create_task(
+            StreamService.watch_stream_and_manage_output(input_uid, tenant_id)
+        )
  
 
 
 async def get_live_input_status(input_uid: str):
-    timeout = httpx.Timeout(30.0, connect=15.0)
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=HTTPX_TIMEOUT) as client:
         try:
             res = await client.get(
                 f"{CF_BASE_URL}/{input_uid}",
@@ -388,10 +392,11 @@ async def get_live_input_status(input_uid: str):
             print(f"❌ Request error: {e}")
         except Exception as e:
             print(f"❌ Unexpected error: {e}")
+            raise e
 
 
 async def create_output(input_uid: str):
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=HTTPX_TIMEOUT) as client:
         res = await client.get(
             f"{CF_BASE_URL}/{input_uid}/videos",
             headers={
@@ -405,7 +410,7 @@ async def create_output(input_uid: str):
 
 
 async def delete_output(input_uid: str, output_id: str):
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=HTTPX_TIMEOUT) as client:
         res = await client.delete(
             f"{CF_BASE_URL}/{input_uid}/outputs/{output_id}",
             headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}

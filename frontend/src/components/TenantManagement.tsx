@@ -353,10 +353,10 @@ export default function TenantManagement() {
                         <p className="text-sm text-muted-foreground font-mono">
                           {tenant.subdomain}.ligstream.com
                         </p>
-                        <span className="text-muted-foreground">•</span>
+                        {/* <span className="text-muted-foreground">•</span>
                         <p className="text-sm text-muted-foreground">
                           {tenant.user_count} users
-                        </p>
+                        </p> */}
                         {/* <span className="text-muted-foreground">•</span>
                         <p className="text-sm text-muted-foreground">
                           {tenant.stream_count} streams
@@ -612,7 +612,7 @@ export default function TenantManagement() {
                 </div>
                 <div className="mt-3 pt-3 border-t">
                   <p className="text-sm text-muted-foreground">
-                    This will delete {selectedTenant.user_count} users and {selectedTenant.stream_count} streams.
+                    This will delete all users and streams.
                   </p>
                 </div>
               </div>

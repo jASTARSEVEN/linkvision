@@ -16,14 +16,14 @@ export default function ImpersonationBanner({
   onStopImpersonation,
 }: ImpersonationBannerProps) {
   return (
-    <Alert className="rounded-none border-x-0 border-t-0 bg-amber-500/10 border-amber-500/20">
+    <Alert className="border-x-0 border-t-0">
       <UserCheck className="h-4 w-4 text-amber-600" />
       <AlertDescription className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="font-medium text-amber-900 dark:text-amber-100">
+          <span className="font-bold">
             Impersonating User:
           </span>
-          <span className="text-amber-800 dark:text-amber-200">
+          <span className="font-bold">
             {impersonatedUser.name} ({impersonatedUser.email})
           </span>
         </div>

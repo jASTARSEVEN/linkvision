@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Plus, Search, Edit, Trash2, Shield, Loader2 } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Shield, Loader2, UserCheck } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import ImpersonationBanner from "./ImpersonationBanner";
@@ -34,6 +34,7 @@ export default function UserManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [impersonating, setImpersonating] = useState<User | null>(null);
+  const [impersonationWindow, setImpersonationWindow] = useState<Window | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -423,6 +424,61 @@ export default function UserManagement() {
     setIsInviteDialogOpen(false);
   };
 
+  const handleImpersonateUser = async (user: User) => {
+    try {
+      setIsSaving(true);
+      
+      // Create impersonation token
+      const response = await api.createImpersonationToken(user.id);
+      
+      // Open new Chrome window with impersonation token
+      const impersonationUrl = `${window.location.origin}?impersonation_token=${response.impersonation_token}&original_user=${encodeURIComponent(JSON.stringify({
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        full_name: user.full_name,
+        role: user.role
+      }))}`;
+      const newWindow = window.open(impersonationUrl, '_blank', 'width=1200,height=800');
+      
+      if (newWindow) {
+        setImpersonationWindow(newWindow);
+        setImpersonating(user);
+        
+        toast({
+          title: "Impersonation Started",
+          description: `Now impersonating ${user.full_name || user.username}`,
+        });
+      } else {
+        throw new Error("Failed to open new window. Please check your popup blocker settings.");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to start impersonation",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleStopImpersonation = () => {
+    // Close the impersonation window if it exists
+    if (impersonationWindow && !impersonationWindow.closed) {
+      impersonationWindow.close();
+    }
+    
+    // Clear impersonation state
+    setImpersonationWindow(null);
+    setImpersonating(null);
+    
+    toast({
+      title: "Impersonation Stopped",
+      description: "Impersonation session ended",
+    });
+  };
+
   const handleRemoveTenantAssignment = async (userId: number, tenantId: number, tenantName: string) => {
     try {
       setIsSaving(true);
@@ -472,7 +528,7 @@ export default function UserManagement() {
             name: impersonating.full_name || impersonating.username,
             email: impersonating.email
           }}
-          onStopImpersonation={() => setImpersonating(null)}
+          onStopImpersonation={handleStopImpersonation}
         />
       )}
 
@@ -576,6 +632,16 @@ export default function UserManagement() {
                 </div>
 
                 <div className="flex items-center gap-2">  
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => handleImpersonateUser(user)}
+                    data-testid={`button-impersonate-${user.id}`}
+                    disabled={isSaving || !user.is_active}
+                    title="Impersonate User"
+                  >
+                    <UserCheck className="w-4 h-4" />
+                  </Button>
                   <Button
                     size="icon"
                     variant="ghost"

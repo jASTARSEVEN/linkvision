@@ -70,3 +70,21 @@ class TokenData(BaseModel):
     email: Optional[str] = None
     role: Optional[UserRole] = None
 
+
+# Impersonation schemas
+class ImpersonationTokenRequest(BaseModel):
+    """Request to create impersonation token"""
+    target_user_id: int
+
+
+class ImpersonationTokenResponse(BaseModel):
+    """Response with impersonation token"""
+    impersonation_token: str
+    target_user: UserResponse
+    expires_at: datetime
+
+
+class ImpersonationLoginRequest(BaseModel):
+    """Request to login with impersonation token"""
+    impersonation_token: str
+

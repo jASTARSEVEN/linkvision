@@ -22,10 +22,11 @@ import ImpersonationBanner from "@/components/ImpersonationBanner";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect } from "react";
 import { AuthManager } from "@/lib/auth";
+import { api } from "@/lib/api";
 import type { UserResponse } from "@/lib/api";
 
 function Router() { 
-  const { isImpersonating, originalUser, stopImpersonation, user } = useAuth();
+  const { isImpersonating, stopImpersonation, user } = useAuth();
 
   // Handle impersonation URL parameters
   useEffect(() => {
@@ -34,21 +35,38 @@ function Router() {
     const originalUserParam = urlParams.get('original_user');
 
     if (impersonationToken && originalUserParam) {
-      try {
-        const originalUserData: UserResponse = JSON.parse(decodeURIComponent(originalUserParam));
-        
-        // Store impersonation data
-        AuthManager.startImpersonation(impersonationToken, originalUserData);
-        
-        // Clear URL parameters
-        const newUrl = window.location.origin + window.location.pathname;
-        window.history.replaceState({}, document.title, newUrl);
-        
-        // Refresh the page to apply impersonation token
-        window.location.reload();
-      } catch (error) {
-        console.error('Failed to parse impersonation parameters:', error);
-      }
+      const handleImpersonationLogin = async () => {
+        try {
+          const originalUserData: UserResponse = JSON.parse(decodeURIComponent(originalUserParam));
+          
+          // Store impersonation data
+          AuthManager.startImpersonation(impersonationToken, originalUserData);
+          
+          // Login with impersonation token
+          const tokenResponse = await api.loginWithImpersonationToken(impersonationToken);
+          
+          // Store the tokens
+          AuthManager.setAuthTokens(tokenResponse.access_token, tokenResponse.refresh_token, originalUserData);
+          
+          // Get user info
+          const user = await api.getCurrentUser();
+          AuthManager.updateUser(user);
+          
+          // Clear URL parameters
+          const newUrl = window.location.origin + window.location.pathname;
+          window.history.replaceState({}, document.title, newUrl);
+          
+          // Refresh the page to apply impersonation
+          window.location.reload();
+        } catch (error) {
+          console.error('Failed to handle impersonation login:', error);
+          // Clear URL parameters on error
+          const newUrl = window.location.origin + window.location.pathname;
+          window.history.replaceState({}, document.title, newUrl);
+        }
+      };
+
+      handleImpersonationLogin();
     }
   }, []);
 

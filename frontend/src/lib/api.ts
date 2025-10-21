@@ -40,6 +40,20 @@ export interface UserResponse {
   last_login: string | null;
 }
 
+export interface ImpersonationTokenRequest {
+  target_user_id: number;
+}
+
+export interface ImpersonationTokenResponse {
+  impersonation_token: string;
+  target_user: UserResponse;
+  expires_at: string;
+}
+
+export interface ImpersonationLoginRequest {
+  impersonation_token: string;
+}
+
 export interface ApiError {
   detail: string | Array<{
     loc: string[];
@@ -672,6 +686,30 @@ class ApiService {
     return this.fetch(`/output-streams/by-tenant-input/${tenantId}/${inputUid}`, {
       method: 'GET',
     }, true);
+  }
+
+  // ============================================================================
+  // IMPERSONATION
+  // ============================================================================
+
+  /**
+   * Create impersonation token for a target user
+   */
+  async createImpersonationToken(targetUserId: number): Promise<ImpersonationTokenResponse> {
+    return this.fetch<ImpersonationTokenResponse>('/auth/impersonate', {
+      method: 'POST',
+      body: JSON.stringify({ target_user_id: targetUserId }),
+    }, true); // Use authentication
+  }
+
+  /**
+   * Login with impersonation token
+   */
+  async loginWithImpersonationToken(impersonationToken: string): Promise<TokenResponse> {
+    return this.fetch<TokenResponse>('/auth/impersonate-login', {
+      method: 'POST',
+      body: JSON.stringify({ impersonation_token: impersonationToken }),
+    }, false); // No auth needed for impersonation login
   }
 
 

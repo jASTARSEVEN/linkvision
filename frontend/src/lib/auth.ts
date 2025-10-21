@@ -7,6 +7,8 @@ import type { UserResponse, TokenResponse } from './api';
 const TOKEN_KEY = 'ligstream_access_token';
 const REFRESH_TOKEN_KEY = 'ligstream_refresh_token';
 const USER_KEY = 'ligstream_user';
+const IMPERSONATION_TOKEN_KEY = 'ligstream_impersonation_token';
+const ORIGINAL_USER_KEY = 'ligstream_original_user';
 
 export class AuthManager {
   /**
@@ -82,6 +84,59 @@ export class AuthManager {
    * Update user data
    */
   static updateUser(user: UserResponse) {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  }
+
+  /**
+   * Start impersonation session
+   */
+  static startImpersonation(impersonationToken: string, originalUser: UserResponse) {
+    localStorage.setItem(IMPERSONATION_TOKEN_KEY, impersonationToken);
+    localStorage.setItem(ORIGINAL_USER_KEY, JSON.stringify(originalUser));
+  }
+
+  /**
+   * Stop impersonation session
+   */
+  static stopImpersonation() {
+    localStorage.removeItem(IMPERSONATION_TOKEN_KEY);
+    localStorage.removeItem(ORIGINAL_USER_KEY);
+  }
+
+  /**
+   * Check if currently impersonating
+   */
+  static isImpersonating(): boolean {
+    return !!localStorage.getItem(IMPERSONATION_TOKEN_KEY);
+  }
+
+  /**
+   * Get impersonation token
+   */
+  static getImpersonationToken(): string | null {
+    return localStorage.getItem(IMPERSONATION_TOKEN_KEY);
+  }
+
+  /**
+   * Get original user data
+   */
+  static getOriginalUser(): UserResponse | null {
+    const userData = localStorage.getItem(ORIGINAL_USER_KEY);
+    if (!userData) return null;
+    
+    try {
+      return JSON.parse(userData);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Set auth with separate tokens and user
+   */
+  static setAuthTokens(accessToken: string, refreshToken: string, user: UserResponse) {
+    localStorage.setItem(TOKEN_KEY, accessToken);
+    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
   }
 }

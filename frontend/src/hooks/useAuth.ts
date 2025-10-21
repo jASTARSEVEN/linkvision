@@ -11,6 +11,8 @@ import type { UserResponse } from '@/lib/api';
 export function useAuth() {
   const [user, setUser] = useState<UserResponse | null>(AuthManager.getUser());
   const [isAuthenticated, setIsAuthenticated] = useState(AuthManager.isAuthenticated());
+  const [isImpersonating, setIsImpersonating] = useState(AuthManager.isImpersonating());
+  const [originalUser, setOriginalUser] = useState<UserResponse | null>(AuthManager.getOriginalUser());
   const [, setLocation] = useLocation();
 
   // Sync with localStorage changes
@@ -18,6 +20,8 @@ export function useAuth() {
     const checkAuth = () => {
       setIsAuthenticated(AuthManager.isAuthenticated());
       setUser(AuthManager.getUser());
+      setIsImpersonating(AuthManager.isImpersonating());
+      setOriginalUser(AuthManager.getOriginalUser());
     };
 
     // Check auth on mount
@@ -105,9 +109,20 @@ export function useAuth() {
     return AuthManager.getAccessToken();
   };
 
+  /**
+   * Stop impersonation
+   */
+  const stopImpersonation = () => {
+    AuthManager.stopImpersonation();
+    setIsImpersonating(false);
+    setOriginalUser(null);
+  };
+
   return {
     user,
     isAuthenticated,
+    isImpersonating,
+    originalUser,
     isAdmin,
     isSuperAdmin,
     hasRole,
@@ -115,6 +130,7 @@ export function useAuth() {
     forceLogout,
     refreshUser,
     getAccessToken,
+    stopImpersonation,
   };
 }
 

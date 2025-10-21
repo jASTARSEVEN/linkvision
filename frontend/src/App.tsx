@@ -6,8 +6,7 @@ import Login from "@/pages/login";
 // import SignUp from "@/pages/signup";
 import Dashboard from "@/pages/dashboard"; 
 import AdminTenants from "@/pages/admin-tenants";
-import AdminUsers from "@/pages/admin-users";
-import Viewer from "@/pages/viewer";
+import AdminUsers from "@/pages/admin-users"; 
 import MFASetupPage from "@/pages/mfa-setup";
 import MFAVerify from "@/pages/mfa-verify";
 import UserSettings from "@/pages/user-settings";
@@ -19,10 +18,53 @@ import PageLayout from "@/layouts/PageLayout";
 import UserLayout from "@/layouts/UserLayout"; 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import GuestRoute from "@/components/GuestRoute";
+import ImpersonationBanner from "@/components/ImpersonationBanner";
+import { useAuth } from "@/hooks/useAuth";
+import { useEffect } from "react";
+import { AuthManager } from "@/lib/auth";
+import type { UserResponse } from "@/lib/api";
 
 function Router() { 
+  const { isImpersonating, originalUser, stopImpersonation, user } = useAuth();
+
+  // Handle impersonation URL parameters
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const impersonationToken = urlParams.get('impersonation_token');
+    const originalUserParam = urlParams.get('original_user');
+
+    if (impersonationToken && originalUserParam) {
+      try {
+        const originalUserData: UserResponse = JSON.parse(decodeURIComponent(originalUserParam));
+        
+        // Store impersonation data
+        AuthManager.startImpersonation(impersonationToken, originalUserData);
+        
+        // Clear URL parameters
+        const newUrl = window.location.origin + window.location.pathname;
+        window.history.replaceState({}, document.title, newUrl);
+        
+        // Refresh the page to apply impersonation token
+        window.location.reload();
+      } catch (error) {
+        console.error('Failed to parse impersonation parameters:', error);
+      }
+    }
+  }, []);
+
   return (
-    <Switch>
+    <>
+      {isImpersonating && user && (
+        <ImpersonationBanner
+          impersonatedUser={{
+            id: user.id.toString(),
+            name: user.full_name || user.username,
+            email: user.email
+          }}
+          onStopImpersonation={stopImpersonation}
+        />
+      )}
+      <Switch>
       {/* Guest Routes - Redirect to dashboard if already logged in */}
       <Route path="/">
         <GuestRoute>
@@ -90,14 +132,7 @@ function Router() {
             <Dashboard />
           </UserLayout>
         </ProtectedRoute>
-      </Route>
-      <Route path="/viewer">
-        <ProtectedRoute>
-          <UserLayout>
-            <Viewer />
-          </UserLayout>
-        </ProtectedRoute>
-      </Route>
+      </Route> 
       <Route path="/settings">
         <ProtectedRoute>
           <UserLayout>
@@ -116,6 +151,7 @@ function Router() {
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>
+    </>
   );
 }
 

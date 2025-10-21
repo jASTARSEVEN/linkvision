@@ -1,12 +1,10 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Play, Video, Loader2, LayoutGrid } from "lucide-react";
+import { Search, Play, Video, Loader2, LayoutGrid, Square, Grid3X3, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import StreamCard from "./StreamCard";
 import { api } from "@/lib/api";
-
-import { useLocation } from "wouter";
 
 interface OutputStream {
   id: number;
@@ -77,7 +75,13 @@ export default function UserDashboard() {
   const [streams, setStreams] = useState<OutputStream[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [, setLocation] = useLocation();
+  
+  // Layout mode state
+  const [layoutMode, setLayoutMode] = useState<'single' | 'quad' | 'nine'>('single');
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(9); // Default for nine view
 
   // Fetch streams data
   useEffect(() => {
@@ -97,13 +101,47 @@ export default function UserDashboard() {
 
     fetchStreams();
   }, []);
+
+  // Reset pagination when search query changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
   console.log("@streams#", streams);
   const filteredStreams = streams.filter(stream =>
     stream.stream_name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  // Handle layout mode change
+  const handleLayoutModeChange = (mode: 'single' | 'quad' | 'nine') => {
+    setLayoutMode(mode);
+    setCurrentPage(1); // Reset to first page when changing layout
+    
+    // Update items per page based on layout mode
+    switch (mode) {
+      case 'single':
+        setItemsPerPage(1);
+        break;
+      case 'quad':
+        setItemsPerPage(4);
+        break;
+      case 'nine':
+        setItemsPerPage(9);
+        break;
+    }
+  };
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredStreams.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedStreams = filteredStreams.slice(startIndex, endIndex);
+
   const handleWatchSelected = () => {
     console.log("Watch selected streams:", selectedStreams);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   return (
@@ -113,20 +151,43 @@ export default function UserDashboard() {
           <h2 className="text-2xl font-bold">Available Streams</h2>
           <p className="text-muted-foreground mt-1">Select streams to watch</p>
         </div>
-        <Button
-          onClick={() => setLocation("/viewer")}
-          className="shadow-lg"
-          size="sm"
-          data-testid="button-open-viewer"
-        >
-          <LayoutGrid className="w-4 h-4 mr-2" />
-          View Mode        </Button>
-        {selectedStreams.length > 0 && (
-          <Button onClick={handleWatchSelected} data-testid="button-watch-selected">
-            <Play className="w-4 h-4 mr-2" />
-            Watch {selectedStreams.length} Stream{selectedStreams.length !== 1 ? 's' : ''}
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
+            <Button
+              onClick={() => handleLayoutModeChange('single')}
+              variant={layoutMode === 'single' ? 'default' : 'ghost'}
+              size="sm"
+              className="h-8 w-8 p-0"
+              data-testid="button-single-view"
+            >
+              <Square className="w-4 h-4" />
+            </Button>
+            <Button
+              onClick={() => handleLayoutModeChange('quad')}
+              variant={layoutMode === 'quad' ? 'default' : 'ghost'}
+              size="sm"
+              className="h-8 w-8 p-0"
+              data-testid="button-quad-view"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </Button>
+            <Button
+              onClick={() => handleLayoutModeChange('nine')}
+              variant={layoutMode === 'nine' ? 'default' : 'ghost'}
+              size="sm"
+              className="h-8 w-8 p-0"
+              data-testid="button-nine-view"
+            >
+              <Grid3X3 className="w-4 h-4" />
+            </Button>
+          </div>
+          {selectedStreams.length > 0 && (
+            <Button onClick={handleWatchSelected} data-testid="button-watch-selected">
+              <Play className="w-4 h-4 mr-2" />
+              Watch {selectedStreams.length} Stream{selectedStreams.length !== 1 ? 's' : ''}
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card>
@@ -164,18 +225,66 @@ export default function UserDashboard() {
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredStreams.map((stream) => (
-                <div key={stream.id} className="relative"> 
-                  <StreamCard
-                    id={stream.id.toString()}
-                    title={stream.stream_name}
-                    thumbnailUrl={stream.protocol === "HLS" ? stream.hls_playback_url : (stream.protocol === "DASH" ? stream.dash_playback_url : stream.webrtc_playback_url)}
-                    tenantName={stream.tenant_name}
-                  /> 
+            <>
+              <div className={`grid gap-4 ${
+                layoutMode === 'single' ? 'grid-cols-1' :
+                layoutMode === 'quad' ? 'grid-cols-1 md:grid-cols-2' :
+                'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+              }`}>
+                {paginatedStreams.map((stream) => (
+                  <div key={stream.id} className="relative"> 
+                    <StreamCard
+                      id={stream.id.toString()}
+                      title={stream.stream_name}
+                      thumbnailUrl={stream.protocol === "HLS" ? stream.hls_playback_url : (stream.protocol === "DASH" ? stream.dash_playback_url : stream.webrtc_playback_url)}
+                      tenantName={stream.tenant_name}
+                    /> 
+                  </div>
+                ))}
+              </div>
+              
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-6">
+                  <Button
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    variant="outline"
+                    size="sm"
+                    data-testid="button-prev-page"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    Previous
+                  </Button>
+                  
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <Button
+                        key={page}
+                        onClick={() => handlePageChange(page)}
+                        variant={currentPage === page ? 'default' : 'outline'}
+                        size="sm"
+                        className="w-8 h-8 p-0"
+                        data-testid={`button-page-${page}`}
+                      >
+                        {page}
+                      </Button>
+                    ))}
+                  </div>
+                  
+                  <Button
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                    variant="outline"
+                    size="sm"
+                    data-testid="button-next-page"
+                  >
+                    Next
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
 
           {!loading && !error && filteredStreams.length === 0 && (

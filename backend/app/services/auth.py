@@ -110,8 +110,12 @@ class AuthService:
             user_id_str = payload.get("sub")
             email: str = payload.get("email")
             role: str = payload.get("role")
+            if "impersonator_id" in payload:
+                impersonator_id = payload.get("impersonator_id")
+            else:
+                impersonator_id = None
             
-            print(f"👤 Extracted data (raw) - user_id: {user_id_str}, email: {email}, role: {role}")
+            print(f"👤 Extracted data (raw) - user_id: {user_id_str}, email: {email}, role: {role} impersonator_id: {impersonator_id}")
             
             if user_id_str is None:
                 print("❌ user_id (sub) is None in token payload")
@@ -125,7 +129,7 @@ class AuthService:
                 print(f"❌ Failed to convert user_id to int: {e}")
                 return None
             
-            token_data = TokenData(user_id=user_id, email=email, role=role)
+            token_data = TokenData(user_id=user_id, email=email, role=role, impersonator_id=impersonator_id)
             print(f"✅ TokenData created: {token_data}")
             return token_data
             

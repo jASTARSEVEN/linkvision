@@ -57,6 +57,8 @@ def get_current_user(
             )
         
         logger.info(f"✅ User authenticated: {user.id} ({user.email})")
+        if token_data.impersonator_id:
+            user.impersonator_id = token_data.impersonator_id
         return user
     except HTTPException:
         raise

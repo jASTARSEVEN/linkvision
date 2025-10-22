@@ -109,7 +109,7 @@ def create_impersonation_token(
     print(f"🎭 Impersonation request from user {current_user.id} for user {request.target_user_id}")
     
     # Check if current user has permission to impersonate
-    if current_user.role not in ["super_admin", "tenant_admin"]:
+    if current_user.role not in ["super_admin"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only administrators can impersonate users"
@@ -132,11 +132,11 @@ def create_impersonation_token(
     # For tenant_admin, check if they can impersonate this user
     if current_user.role == "tenant_admin":
         # Tenant admin can only impersonate users in their tenant
-        if target_user.tenant_id != current_user.tenant_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Cannot impersonate users from other tenants"
-            )
+        # if target_user.tenant_id != current_user.tenant_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot impersonate users from other tenants"
+        )
     
     # Create impersonation token
     role_value = target_user.role.value if hasattr(target_user.role, 'value') else str(target_user.role)

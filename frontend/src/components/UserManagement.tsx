@@ -17,6 +17,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { AuthManager } from "@/lib/auth";
+import { useAuth } from "@/hooks/useAuth";
 
 interface User {
   id: number;
@@ -34,11 +36,11 @@ export default function UserManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [impersonating, setImpersonating] = useState<User | null>(null);
-  const [impersonationWindow, setImpersonationWindow] = useState<Window | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
+  const { user: currentUser, realUser, stopImpersonation } = useAuth();
   
   // Dialog states
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -431,27 +433,24 @@ export default function UserManagement() {
       // Create impersonation token
       const response = await api.createImpersonationToken(user.id);
       
-      // Open new Chrome window with impersonation token
-      const impersonationUrl = `${window.location.origin}?impersonation_token=${response.impersonation_token}&original_user=${encodeURIComponent(JSON.stringify({
-        id: user.id,
-        email: user.email,
-        username: user.username,
-        full_name: user.full_name,
-        role: user.role
-      }))}`;
-      const newWindow = window.open(impersonationUrl, '_blank', 'width=1200,height=800');
+      // Store impersonation token in localStorage and update context
+      AuthManager.startImpersonation(
+        response.impersonation_token,
+        realUser || currentUser!, // Store current admin user as original
+        response.target_user // Store impersonated user
+      );
       
-      if (newWindow) {
-        setImpersonationWindow(newWindow);
-        setImpersonating(user);
-        
-        toast({
-          title: "Impersonation Started",
-          description: `Now impersonating ${user.full_name || user.username}`,
-        });
-      } else {
-        throw new Error("Failed to open new window. Please check your popup blocker settings.");
-      }
+      // Update local state
+      setImpersonating(user);
+      
+      toast({
+        title: "Impersonation Started",
+        description: `Now impersonating ${user.full_name || user.username}`,
+      });
+      
+      // Refresh the page to update the auth context
+      window.location.reload();
+      
     } catch (error: any) {
       toast({
         title: "Error",
@@ -464,19 +463,19 @@ export default function UserManagement() {
   };
 
   const handleStopImpersonation = () => {
-    // Close the impersonation window if it exists
-    if (impersonationWindow && !impersonationWindow.closed) {
-      impersonationWindow.close();
-    }
+    // Stop impersonation using AuthManager
+    stopImpersonation();
     
-    // Clear impersonation state
-    setImpersonationWindow(null);
+    // Clear local state
     setImpersonating(null);
     
     toast({
       title: "Impersonation Stopped",
       description: "Impersonation session ended",
     });
+    
+    // Refresh the page to update the auth context
+    window.location.reload();
   };
 
   const handleRemoveTenantAssignment = async (userId: number, tenantId: number, tenantName: string) => {

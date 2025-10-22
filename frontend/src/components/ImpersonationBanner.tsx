@@ -16,7 +16,7 @@ export default function ImpersonationBanner({
   onStopImpersonation,
 }: ImpersonationBannerProps) {
   return (
-    <Alert className="border-x-0 border-t-0">
+    <Alert className="border-x-0 border-t-0 bg-sky-300">
       <UserCheck className="h-4 w-4 text-amber-600" />
       <AlertDescription className="flex items-center justify-between">
         <div className="flex items-center gap-2">

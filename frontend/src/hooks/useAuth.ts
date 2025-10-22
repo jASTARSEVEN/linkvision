@@ -13,6 +13,7 @@ export function useAuth() {
   const [isAuthenticated, setIsAuthenticated] = useState(AuthManager.isAuthenticated());
   const [isImpersonating, setIsImpersonating] = useState(AuthManager.isImpersonating());
   const [originalUser, setOriginalUser] = useState<UserResponse | null>(AuthManager.getOriginalUser());
+  const [realUser, setRealUser] = useState<UserResponse | null>(AuthManager.getRealUser());
   const [, setLocation] = useLocation();
 
   // Sync with localStorage changes
@@ -22,6 +23,7 @@ export function useAuth() {
       setUser(AuthManager.getUser());
       setIsImpersonating(AuthManager.isImpersonating());
       setOriginalUser(AuthManager.getOriginalUser());
+      setRealUser(AuthManager.getRealUser());
     };
 
     // Check auth on mount
@@ -116,6 +118,8 @@ export function useAuth() {
     AuthManager.stopImpersonation();
     setIsImpersonating(false);
     setOriginalUser(null);
+    setRealUser(AuthManager.getRealUser());
+    setUser(AuthManager.getUser());
   };
 
   return {
@@ -123,6 +127,7 @@ export function useAuth() {
     isAuthenticated,
     isImpersonating,
     originalUser,
+    realUser,
     isAdmin,
     isSuperAdmin,
     hasRole,

@@ -90,15 +90,27 @@ export class AuthManager {
   /**
    * Start impersonation session
    */
-  static startImpersonation(impersonationToken: string, originalUser: UserResponse) {
+  static startImpersonation(impersonationToken: string, originalUser: UserResponse, impersonatedUser: UserResponse) {
+    // Store impersonation token
     localStorage.setItem(IMPERSONATION_TOKEN_KEY, impersonationToken);
+    // Store original user (admin) data
     localStorage.setItem(ORIGINAL_USER_KEY, JSON.stringify(originalUser));
+    // Update current user context to impersonated user
+    localStorage.setItem(USER_KEY, JSON.stringify(impersonatedUser));
   }
 
   /**
    * Stop impersonation session
    */
   static stopImpersonation() {
+    // Get original user data
+    const originalUser = this.getOriginalUser();
+    if (originalUser) {
+      // Restore original user context
+      localStorage.setItem(USER_KEY, JSON.stringify(originalUser));
+    }
+    
+    // Clear impersonation data
     localStorage.removeItem(IMPERSONATION_TOKEN_KEY);
     localStorage.removeItem(ORIGINAL_USER_KEY);
   }
@@ -129,6 +141,16 @@ export class AuthManager {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Get real user (admin) when impersonating, otherwise current user
+   */
+  static getRealUser(): UserResponse | null {
+    if (this.isImpersonating()) {
+      return this.getOriginalUser();
+    }
+    return this.getUser();
   }
 
   /**

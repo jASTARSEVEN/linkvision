@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Play, Video, Loader2, LayoutGrid, Square, Grid3X3, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Video, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import StreamCard from "./StreamCard";
 import { api } from "@/lib/api";
@@ -71,16 +71,19 @@ export default function UserDashboard() {
   // }, [clientId]);
 
   const [searchQuery, setSearchQuery] = useState("");
+  // @ts-ignore - prepared for multi-select feature
   const [selectedStreams] = useState<number[]>([]);
   const [streams, setStreams] = useState<OutputStream[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
-  // Layout mode state
+
+  // Layout mode state - prepared for layout switching feature
+  // @ts-ignore - prepared for layout switching feature
   const [layoutMode, setLayoutMode] = useState<'single' | 'quad' | 'nine'>('single');
-  
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
+  // @ts-ignore - prepared for dynamic items per page
   const [itemsPerPage, setItemsPerPage] = useState(9); // Default for nine view
 
   // Fetch streams data
@@ -111,24 +114,6 @@ export default function UserDashboard() {
     stream.stream_name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Handle layout mode change
-  const handleLayoutModeChange = (mode: 'single' | 'quad' | 'nine') => {
-    setLayoutMode(mode);
-    setCurrentPage(1); // Reset to first page when changing layout
-    
-    // Update items per page based on layout mode
-    switch (mode) {
-      case 'single':
-        setItemsPerPage(1);
-        break;
-      case 'quad':
-        setItemsPerPage(4);
-        break;
-      case 'nine':
-        setItemsPerPage(9);
-        break;
-    }
-  };
 
   // Pagination calculations
   const totalPages = Math.ceil(filteredStreams.length / itemsPerPage);
@@ -136,9 +121,6 @@ export default function UserDashboard() {
   const endIndex = startIndex + itemsPerPage;
   const paginatedStreams = filteredStreams.slice(startIndex, endIndex);
 
-  const handleWatchSelected = () => {
-    console.log("Watch selected streams:", selectedStreams);
-  };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);

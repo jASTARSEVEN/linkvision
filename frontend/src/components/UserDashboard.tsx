@@ -151,7 +151,7 @@ export default function UserDashboard() {
           <h2 className="text-2xl font-bold">Available Streams</h2>
           <p className="text-muted-foreground mt-1">Select streams to watch</p>
         </div>
-        <div className="flex items-center gap-2">
+        {/* <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
             <Button
               onClick={() => handleLayoutModeChange('single')}
@@ -187,7 +187,7 @@ export default function UserDashboard() {
               Watch {selectedStreams.length} Stream{selectedStreams.length !== 1 ? 's' : ''}
             </Button>
           )}
-        </div>
+        </div> */}
       </div>
 
       <Card>

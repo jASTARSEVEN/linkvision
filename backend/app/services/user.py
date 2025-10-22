@@ -6,9 +6,12 @@ from typing import List, Optional
 from sqlalchemy.orm import Session
 
 from app.models.user import User, UserRole
+from app.models.user_tenant import UserTenant
 from app.models.assign_manager import AssignManager
 from app.schemas.user import UserCreate, UserUpdate
 from app.services.auth import AuthService
+from app.services.user_tenant import UserTenantService
+from app.services.tenant import TenantService
 
 
 class UserService:
@@ -21,15 +24,21 @@ class UserService:
         existing_user = db.query(User).filter(User.email == user_data.email).first()
         if existing_user:
             raise ValueError("Email already registered")
-        
+
         # Check if username already exists
         existing_username = db.query(User).filter(User.username == user_data.username).first()
         if existing_username:
             raise ValueError("Username already taken")
-        
+
+        # Validate tenant exists if tenant_id is provided
+        if user_data.tenant_id:
+            tenant = TenantService.get_tenant_by_id(db, user_data.tenant_id)
+            if not tenant:
+                raise ValueError(f"Tenant with ID {user_data.tenant_id} not found")
+
         # Hash password
         hashed_password = AuthService.get_password_hash(user_data.password)
-        
+
         # Create user
         user = User(
             email=user_data.email,
@@ -37,13 +46,24 @@ class UserService:
             full_name=user_data.full_name,
             hashed_password=hashed_password,
             role=user_data.role if user_data.role else UserRole.USER,
-            tenant_id=user_data.tenant_id
+            tenant_id=user_data.tenant_id,
         )
-        
+
         db.add(user)
-        db.commit() 
+        db.commit()
         db.refresh(user)
-        
+
+        # Create UserTenant assignment if tenant_id is provided
+        if user_data.tenant_id:
+            try:
+                UserTenantService.invite_user_to_tenant(db, user.id, user_data.tenant_id)
+            except ValueError as e:
+                # If UserTenant creation fails, rollback and delete the user
+                db.rollback()
+                db.delete(user)
+                db.commit()
+                raise ValueError(f"Failed to assign user to tenant: {str(e)}")
+
         return user
     
     @staticmethod

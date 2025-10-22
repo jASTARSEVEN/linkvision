@@ -51,7 +51,7 @@ export default function Login() {
       }
     } catch (error) {
       console.error('❌ Login error:', error);
-      
+      setLocation("/");
       // Clear any partial auth data on error
       AuthManager.clearAuth();
       

@@ -632,7 +632,7 @@ export default function UserManagement() {
                 </div>
 
                 <div className="flex items-center gap-2">  
-                  <Button
+                  {/* <Button
                     size="icon"
                     variant="ghost"
                     onClick={() => handleImpersonateUser(user)}
@@ -641,7 +641,7 @@ export default function UserManagement() {
                     title="Impersonate User"
                   >
                     <UserCheck className="w-4 h-4" />
-                  </Button>
+                  </Button> */}
                   <Button
                     size="icon"
                     variant="ghost"

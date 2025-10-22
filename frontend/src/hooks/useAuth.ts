@@ -120,6 +120,7 @@ export function useAuth() {
     setOriginalUser(null);
     setRealUser(AuthManager.getRealUser());
     setUser(AuthManager.getUser());
+    setLocation('/admin/users');
   };
 
   return {

@@ -39,18 +39,17 @@ function Router() {
         try {
           const originalUserData: UserResponse = JSON.parse(decodeURIComponent(originalUserParam));
           
-          // Store impersonation data
-          AuthManager.startImpersonation(impersonationToken, originalUserData);
-          
-          // Login with impersonation token
+          // Login with impersonation token first to get the impersonated user
           const tokenResponse = await api.loginWithImpersonationToken(impersonationToken);
           
-          // Store the tokens
-          AuthManager.setAuthTokens(tokenResponse.access_token, tokenResponse.refresh_token, originalUserData);
+          // Get impersonated user info
+          const impersonatedUser = await api.getCurrentUser();
           
-          // Get user info
-          const user = await api.getCurrentUser();
-          AuthManager.updateUser(user);
+          // Store impersonation data with all required parameters
+          AuthManager.startImpersonation(impersonationToken, originalUserData, impersonatedUser);
+          
+          // Store the tokens
+          AuthManager.setAuthTokens(tokenResponse.access_token, tokenResponse.refresh_token, impersonatedUser);
           
           // Clear URL parameters
           const newUrl = window.location.origin + window.location.pathname;

@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { AuthManager } from "@/lib/auth";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useAuth"; 
 
 interface User {
   id: number;
@@ -33,7 +33,7 @@ interface User {
 }
 
 export default function UserManagement() {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(""); 
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [impersonating, setImpersonating] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -114,7 +114,6 @@ export default function UserManagement() {
     }
   };
 
-  console.log("@users", users);
   const loadTenants = async () => {
     try {
       const data = await api.getTenants();
@@ -450,7 +449,6 @@ export default function UserManagement() {
       
       // Refresh the page to update the auth context
       window.location.reload();
-      
     } catch (error: any) {
       toast({
         title: "Error",

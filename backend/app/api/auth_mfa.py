@@ -118,23 +118,35 @@ def mfa_verify(data: VerifyMFARequest, current_user: User = Depends(get_current_
     return {"message": "MFA enabled", "recovery_codes": recovery_codes}
 
 @router.post("/disable")
-def disable_mfa(data: DisableMFARequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    code = data.code
-
+def disable_mfa(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)): 
+    print("####MFA@@@ disable_mfa")
     user = db.query(User).get(current_user.id)
     if not user or not user.mfa_enabled:
-        raise HTTPException(400, "MFA not enabled")
-
-    secret = decrypt_secret(user.mfa_secret)
-    totp = pyotp.TOTP(secret)
-    ok = totp.verify(code, valid_window=1)
-    if not ok:
-        ok = check_and_use_recovery_code(user.id, code, db)
-
-    if not ok:
-        raise HTTPException(401, "Invalid code")
-
+        raise HTTPException(400, "MFA not enabled") 
+        
     delete_mfa_secret(user.id, db)
     db.query(MFARecoveryCode).filter_by(user_id=user.id).delete()
     db.commit()
     return {"message": "MFA disabled"}
+
+# @router.post("/disable")
+# def disable_mfa(data: DisableMFARequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+#     code = data.code
+
+#     user = db.query(User).get(current_user.id)
+#     if not user or not user.mfa_enabled:
+#         raise HTTPException(400, "MFA not enabled")
+
+#     secret = decrypt_secret(user.mfa_secret)
+#     totp = pyotp.TOTP(secret)
+#     ok = totp.verify(code, valid_window=1)
+#     if not ok:
+#         ok = check_and_use_recovery_code(user.id, code, db)
+
+#     if not ok:
+#         raise HTTPException(401, "Invalid code")
+
+#     delete_mfa_secret(user.id, db)
+#     db.query(MFARecoveryCode).filter_by(user_id=user.id).delete()
+#     db.commit()
+#     return {"message": "MFA disabled"}

@@ -10,7 +10,8 @@ import { api } from "@/lib/api";
 import QRCode from "qrcode";
 
 export default function UserSettings() {
-
+  const [mfaEnabled, setMfaEnabled] = useState(false);
+  
   useEffect(() => {
     const getQRcodeDatta = async () => {
       const tokens = await api.getQRcodeDatta();
@@ -20,19 +21,40 @@ export default function UserSettings() {
     }
     getQRcodeDatta();
   }, []);
-  
-  const [mfaEnabled, setMfaEnabled] = useState(false);
+
+  useEffect(() => {
+    const getUserMfaStatus = async () => {
+      try {
+        const user = await api.getCurrentUser();
+        setMfaEnabled(user.mfa_enabled);
+      } catch (error) {
+        console.error("Failed to get user MFA status:", error);
+      }
+    }
+    getUserMfaStatus();
+  }, []);
   const [showMfaSetup, setShowMfaSetup] = useState(false);
   const [verificationCode, setVerificationCode] = useState(""); 
   const [otpauth, setOtpauth] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null); // Store secret for potential future use
 
-  const handleMfaToggle = (checked: boolean) => {
+  const handleMfaToggle = async (checked: boolean) => {
+    console.log("####MFA@@@ toggle", checked);
     if (checked) {
       setShowMfaSetup(true);
     } else {
-      setMfaEnabled(false);
-      setShowMfaSetup(false);
+      try {
+        // Disable MFA by updating the user's mfa_enabled field
+        if(mfaEnabled) {
+          await api.disableMFARequest();
+        }  
+        // await api.updateCurrentUser({ mfa_enabled: false });
+        setMfaEnabled(false);
+        setShowMfaSetup(false);
+      } catch (error) {
+        console.error("Failed to disable MFA:", error);
+        alert("Failed to disable MFA. Please try again.");
+      }
     }
   };
 

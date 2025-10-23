@@ -736,6 +736,14 @@ class ApiService {
     }, true); // Use authentication
   }
 
+  /**
+   * Disable MFA
+   */
+  async disableMFARequest(): Promise<any> {
+    return this.fetch('/mfa/disable', {
+      method: 'POST',
+    }, true); // Use authentication
+  }
 }
 
 export const api = new ApiService(API_BASE_URL);

@@ -168,11 +168,17 @@ class UserService:
         """Update a user"""
         update_data = user_data.model_dump(exclude_unset=True)
         
+        print("####MFA@@@ update_user update_data", update_data);
         # Handle password separately
         if "password" in update_data:
             update_data["hashed_password"] = AuthService.get_password_hash(
                 update_data.pop("password")
             )
+        if "mfa_enabled" in update_data:
+            if update_data["mfa_enabled"] is False: 
+                user.mfa_enabled = False
+                user.mfa_registered_at = None
+                user.mfa_secret = None 
         
         for field, value in update_data.items():
             setattr(user, field, value)

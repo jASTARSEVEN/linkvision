@@ -54,6 +54,11 @@ export interface ImpersonationLoginRequest {
   impersonation_token: string;
 }
 
+export interface VerifyMFARequest {
+  code: string;
+}
+
+
 export interface ApiError {
   detail: string | Array<{
     loc: string[];
@@ -712,6 +717,24 @@ class ApiService {
     }, false); // No auth needed for impersonation login
   }
 
+  /**
+   * Get QR code data
+   */
+  async getQRcodeDatta(): Promise<any> {
+    return this.fetch('/mfa/setup', {
+      method: 'POST',
+    }, true); // Use authentication
+  }
+
+  /**
+   * Verify MFA
+   */
+  async verifyMFA(code: string): Promise<any> {
+    return this.fetch('/mfa/verify', {
+      method: 'POST',
+      body: JSON.stringify({ code: code }),
+    }, true); // Use authentication
+  }
 
 }
 

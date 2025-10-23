@@ -8,6 +8,7 @@ from .input_stream import InputStream
 from .output_stream import OutputStream
 from .assign_manager import AssignManager
 from .user_tenant import UserTenant
+from .mfa_recovery_code import MFARecoveryCode
 
-__all__ = ["User", "Tenant", "Stream", "StreamSession", "InputStream", "OutputStream", "AssignManager", "UserTenant"]
+__all__ = ["User", "Tenant", "Stream", "StreamSession", "InputStream", "OutputStream", "AssignManager", "UserTenant", "MFARecoveryCode"]
 

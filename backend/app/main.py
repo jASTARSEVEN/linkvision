@@ -14,7 +14,7 @@ from datetime import datetime
 from app.config import settings
 from app.database import init_db
 from app.migrations import run_migrations
-from app.api import auth, users, streams, tenants, input_streams, output_streams, user_tenants
+from app.api import auth, users, streams, tenants, input_streams, output_streams, user_tenants, auth_mfa
 from app.websocket import manager
  
 
@@ -121,6 +121,7 @@ app.include_router(tenants.router, prefix="/api/v1")
 app.include_router(input_streams.router, prefix="/api/v1")
 app.include_router(output_streams.router, prefix="/api/v1")
 app.include_router(user_tenants.router, prefix="/api/v1")
+app.include_router(auth_mfa.router, prefix="/api/v1")
 
 
 # test url
@@ -177,6 +178,7 @@ async def api_info():
             "users": "/api/v1/users",
             "streams": "/api/v1/streams",
             "tenants": "/api/v1/tenants",
+            "mfa": "/api/v1/mfa",
             "input_streams": "/api/v1/input-streams",
             "output_streams": "/api/v1/output-streams",
             "user_tenants": "/api/v1/user-tenants"

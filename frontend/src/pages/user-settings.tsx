@@ -2,18 +2,30 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
-import { Shield, User, Bell, Download } from "lucide-react";
-import { useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Switch } from "@/components/ui/switch"; 
+import { Shield } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert"; 
+import { api } from "@/lib/api";
+import QRCode from "qrcode";
 
 export default function UserSettings() {
+
+  useEffect(() => {
+    const getQRcodeDatta = async () => {
+      const tokens = await api.getQRcodeDatta();
+      QRCode.toDataURL(tokens.otpauth_url).then(setOtpauth);
+      // Store secret for potential future use (e.g., displaying in UI)
+      setSecret(tokens.secret);
+    }
+    getQRcodeDatta();
+  }, []);
+  
   const [mfaEnabled, setMfaEnabled] = useState(false);
   const [showMfaSetup, setShowMfaSetup] = useState(false);
-  const [verificationCode, setVerificationCode] = useState("");
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [streamAlerts, setStreamAlerts] = useState(true);
+  const [verificationCode, setVerificationCode] = useState(""); 
+  const [otpauth, setOtpauth] = useState<string | null>(null);
+  const [secret, setSecret] = useState<string | null>(null); // Store secret for potential future use
 
   const handleMfaToggle = (checked: boolean) => {
     if (checked) {
@@ -24,21 +36,35 @@ export default function UserSettings() {
     }
   };
 
-  const handleMfaVerify = () => {
-    console.log("MFA verified:", verificationCode);
-    setMfaEnabled(true);
-    setShowMfaSetup(false);
-    setVerificationCode("");
+  const handleMfaVerify = async (code: string) => {
+    try {
+      const response = await api.verifyMFA(code);
+      console.log("MFA verified:", response);
+      
+      if (response && response.recovery_codes) {
+        // Store recovery codes for later display
+        console.log("Recovery codes:", response.recovery_codes);
+        // TODO: Show recovery codes to user in a modal or alert
+      }
+      
+      setMfaEnabled(true);
+      setShowMfaSetup(false);
+      setVerificationCode("");
+    } catch (error) {
+      console.error("MFA verification failed:", error);
+      // TODO: Show error message to user
+      alert("MFA verification failed. Please try again.");
+    }
   };
 
-  const mockBackupCodes = [
-    "ABCD-1234-EFGH",
-    "IJKL-5678-MNOP",
-    "QRST-9012-UVWX",
-    "YZAB-3456-CDEF",
-    "GHIJ-7890-KLMN",
-    "OPQR-1234-STUV",
-  ];
+  // const mockBackupCodes = [
+  //   "ABCD-1234-EFGH",
+  //   "IJKL-5678-MNOP",
+  //   "QRST-9012-UVWX",
+  //   "YZAB-3456-CDEF",
+  //   "GHIJ-7890-KLMN",
+  //   "OPQR-1234-STUV",
+  // ];
 
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-6">
@@ -46,38 +72,7 @@ export default function UserSettings() {
         <h2 className="text-2xl font-bold">Account Settings</h2>
         <p className="text-muted-foreground mt-1">Manage your account preferences and security</p>
       </div>
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-              <User className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <CardTitle>Profile Information</CardTitle>
-              <CardDescription>Update your personal details</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="first-name">First Name</Label>
-              <Input id="first-name" defaultValue="John" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="last-name">Last Name</Label>
-              <Input id="last-name" defaultValue="Doe" />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email Address</Label>
-            <Input id="email" type="email" defaultValue="john.doe@example.com" />
-          </div>
-          <Button size="sm">Update Profile</Button>
-        </CardContent>
-      </Card>
-
+ 
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
@@ -119,8 +114,8 @@ export default function UserSettings() {
                 </div>
                 
                 <div className="flex justify-center p-6 bg-white rounded-lg">
-                  <div className="w-48 h-48 bg-muted flex items-center justify-center text-muted-foreground text-xs">
-                    QR Code Placeholder
+                  <div className="w-48 h-48 bg-muted flex items-center justify-center text-muted-foreground text-xs">  
+                    {otpauth && <img src={otpauth} alt="QR Code" />}
                   </div>
                 </div>
 
@@ -133,7 +128,7 @@ export default function UserSettings() {
                       inputMode="numeric"
                       placeholder="000000"
                       value={verificationCode}
-                      onChange={(e) => {
+                      onChange={(e) => { 
                         const value = e.target.value.replace(/\D/g, '').slice(0, 6);
                         setVerificationCode(value);
                       }}
@@ -142,7 +137,7 @@ export default function UserSettings() {
                       data-testid="input-mfa-setup-code"
                     />
                     <Button 
-                      onClick={handleMfaVerify} 
+                      onClick={() => handleMfaVerify(verificationCode)} 
                       disabled={verificationCode.length !== 6}
                       data-testid="button-verify-mfa-setup"
                     >
@@ -154,7 +149,7 @@ export default function UserSettings() {
             </Alert>
           )}
 
-          {mfaEnabled && (
+          {/* {mfaEnabled && (
             <Alert>
               <Shield className="h-4 w-4" />
               <AlertDescription className="space-y-4">
@@ -184,62 +179,9 @@ export default function UserSettings() {
                 </div>
               </AlertDescription>
             </Alert>
-          )}
-
-          <Separator />
-
-          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); console.log("Update password"); }}>
-            <Label htmlFor="current-password">Change Password</Label>
-            <Input id="current-password" type="password" placeholder="Current password" autoComplete="current-password" />
-            <Input id="new-password" type="password" placeholder="New password" autoComplete="new-password" />
-            <Input id="confirm-password" type="password" placeholder="Confirm new password" autoComplete="new-password" />
-            <Button size="sm" type="submit">Update Password</Button>
-          </form>
+          )}  */}
         </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
-              <Bell className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <CardTitle>Notification Preferences</CardTitle>
-              <CardDescription>Choose what updates you want to receive</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <div className="font-medium">Email Notifications</div>
-              <div className="text-sm text-muted-foreground">
-                Receive email updates about your streams
-              </div>
-            </div>
-            <Switch
-              checked={emailNotifications}
-              onCheckedChange={setEmailNotifications}
-            />
-          </div>
-
-          <Separator />
-
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <div className="font-medium">Stream Status Alerts</div>
-              <div className="text-sm text-muted-foreground">
-                Get notified when streams go offline
-              </div>
-            </div>
-            <Switch
-              checked={streamAlerts}
-              onCheckedChange={setStreamAlerts}
-            />
-          </div>
-        </CardContent>
-      </Card>
+      </Card> 
     </div>
   );
 }

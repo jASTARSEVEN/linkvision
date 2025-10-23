@@ -22,7 +22,7 @@ class User(Base):
     __tablename__ = "users"
     
     id = Column(Integer, primary_key=True, index=True)
-    email = Column(String, unique=True, index=True, nullable=False)
+    email = Column(String, unique=True, index=True, nullable=False) 
     username = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     full_name = Column(String, nullable=True)
@@ -35,6 +35,8 @@ class User(Base):
     # MFA
     mfa_enabled = Column(Boolean, default=False, nullable=False)
     mfa_secret = Column(String, nullable=True)
+    mfa_registered_at = Column(DateTime(timezone=True), nullable=True)
+    mfa_type = Column(String, default='totp', nullable=False)
     
     # Multi-tenancy
     tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True)
@@ -49,6 +51,7 @@ class User(Base):
     user_tenants = relationship("UserTenant", back_populates="user", cascade="all, delete-orphan")
     # Relationship to streams removed due to dropping owner_id from Stream
     input_streams = relationship("InputStream", back_populates="owner", cascade="all, delete-orphan")
+    mfa_recovery_codes = relationship("MFARecoveryCode", back_populates="user", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<User(id={self.id}, email={self.email}, role={self.role})>"

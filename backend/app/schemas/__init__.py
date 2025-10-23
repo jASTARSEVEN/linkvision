@@ -13,6 +13,10 @@ from .stream import (
 from .assign_manager import (
     AssignManagerBase, AssignManagerCreate, AssignManagerResponse, AssignManagerDetail
 )
+from .mfa_recovery_code import (
+    MFARecoveryCodeBase, MFARecoveryCodeCreate, MFARecoveryCodeUpdate,
+    MFARecoveryCodeResponse, MFARecoveryCodeGenerate
+)
 
 __all__ = [
     "UserBase", "UserCreate", "UserUpdate", "UserResponse", "UserLogin",
@@ -20,6 +24,8 @@ __all__ = [
     "TenantBase", "TenantCreate", "TenantUpdate", "TenantResponse",
     "StreamBase", "StreamCreate", "StreamUpdate", "StreamResponse",
     "StreamSessionResponse", "StreamStats",
-    "AssignManagerBase", "AssignManagerCreate", "AssignManagerResponse", "AssignManagerDetail"
+    "AssignManagerBase", "AssignManagerCreate", "AssignManagerResponse", "AssignManagerDetail",
+    "MFARecoveryCodeBase", "MFARecoveryCodeCreate", "MFARecoveryCodeUpdate",
+    "MFARecoveryCodeResponse", "MFARecoveryCodeGenerate"
 ]
 

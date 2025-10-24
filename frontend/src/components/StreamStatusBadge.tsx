@@ -36,7 +36,7 @@ export default function StreamStatusBadge({ status, className }: StreamStatusBad
     },
   };
 
-  const config = statusConfig["offline"];
+  const config = statusConfig[status];
   const Icon = config.icon;
 
   return (

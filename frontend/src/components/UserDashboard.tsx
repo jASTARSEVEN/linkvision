@@ -86,7 +86,7 @@ export default function UserDashboard() {
             console.log("✅ Streams refreshed after status change");
             toast({
               title: "Success",
-              description: "Manager assigned successfully",
+              description: "Live stream status updated",
             });
           } catch (err) {
             console.error("Failed to refresh streams:", err);

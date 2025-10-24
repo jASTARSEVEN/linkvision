@@ -112,8 +112,19 @@ export default function GlobalManagerStreams() {
   const [playbackURLs, setPlaybackURLs] = useState<PlaybackURL[]>([]);
   const [isLoadingPlaybackURLs, setIsLoadingPlaybackURLs] = useState(false);
 
+  
   useEffect(() => {
-    const ws = new WebSocket("wss://${window.location.host}/ws/streams");
+    // Derive WebSocket URL from API base URL or use env variable
+    const getWebSocketUrl = () => {
+      if (import.meta.env.VITE_WS_URL) {
+        return import.meta.env.VITE_WS_URL;
+      }
+      const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
+      // Convert http:// to ws:// and remove /api/v1
+      const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
+      return `${wsUrl}/ws/streams`;
+    }; 
+    const ws = new WebSocket(getWebSocketUrl());
 
     ws.onopen = () => console.log("Connected to stream updates");
     ws.onmessage = (msg) => {

@@ -34,7 +34,7 @@ class OutputStream(Base):
     protocol = Column(Enum(OutputProtocol), nullable=False, default=OutputProtocol.HLS)
     output_protocol = Column(String, nullable=True)  # Additional protocol specification for output
     audio_enabled = Column(Boolean, default=True, nullable=False)
-    status = Column(Boolean, default=True, nullable=False)
+    status = Column(Boolean, default=False, nullable=False)
 
     # Playback URLs
     webrtc_playback_url = Column(String, nullable=True)

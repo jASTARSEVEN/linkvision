@@ -5,6 +5,7 @@ import { Search, Play, Video, Loader2, LayoutGrid, Square, Grid3X3, ChevronLeft,
 import { useState, useEffect } from "react";
 import StreamCard from "./StreamCard";
 import { api } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 interface OutputStream {
   id: number;
@@ -25,6 +26,7 @@ export default function UserDashboard() {
   const [streams, setStreams] = useState<OutputStream[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
   
   // Layout mode state
   const [layoutMode, setLayoutMode] = useState<'single' | 'quad' | 'nine'>('single');
@@ -82,6 +84,10 @@ export default function UserDashboard() {
             const streamsData = await api.getMyStreams();
             setStreams(streamsData);
             console.log("✅ Streams refreshed after status change");
+            toast({
+              title: "Success",
+              description: "Manager assigned successfully",
+            });
           } catch (err) {
             console.error("Failed to refresh streams:", err);
           }

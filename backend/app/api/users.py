@@ -2,8 +2,8 @@
 User API routes
 """
 from re import A
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List 
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 import logging
 
@@ -515,3 +515,33 @@ def get_my_managed_users(
     logger.info(f"Found {len(users)} users across {len(managed_tenant_ids)} managed tenants")
     return users
 
+# cloudflare webhook endpoint
+@router.post("/webhook/cloudflare")
+async def cloudflare_webhook(request: Request):
+    payload = await request.json()
+
+    print(f"Webhook received: {payload}")
+    # event_type = payload.get("type")
+    # uid = payload.get("uid")
+    # timestamp = payload.get("timestamp")
+
+    # print(f"Webhook received: {event_type} for {uid}")
+
+    # conn = await get_connection()
+
+    # if event_type == "live_input.connected":
+    #     await conn.execute(
+    #         "INSERT INTO stream_status (uid, status, updated_at) VALUES ($1, $2, NOW()) "
+    #         "ON CONFLICT (uid) DO UPDATE SET status = $2, updated_at = NOW();",
+    #         uid,
+    #         "online"
+    #     )
+    # elif event_type == "live_input.disconnected":
+    #     await conn.execute(
+    #         "INSERT INTO stream_status (uid, status, updated_at) VALUES ($1, $2, NOW()) "
+    #         "ON CONFLICT (uid) DO UPDATE SET status = $2, updated_at = NOW();",
+    #         uid,
+    #         "offline"
+    #     )
+    # await conn.close()
+    return {"success": True}

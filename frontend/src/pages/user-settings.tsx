@@ -36,7 +36,7 @@ export default function UserSettings() {
   const [showMfaSetup, setShowMfaSetup] = useState(false);
   const [verificationCode, setVerificationCode] = useState(""); 
   const [otpauth, setOtpauth] = useState<string | null>(null);
-  const [secret, setSecret] = useState<string | null>(null); // Store secret for potential future use
+  const [_secret, setSecret] = useState<string | null>(null); // Store secret for potential future use
 
   const handleMfaToggle = async (checked: boolean) => {
     console.log("####MFA@@@ toggle", checked);

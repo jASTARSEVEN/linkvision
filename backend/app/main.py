@@ -165,7 +165,6 @@ async def health_check():
     
     return health_status
 
-
 @app.get("/api/v1")
 async def api_info():
     """

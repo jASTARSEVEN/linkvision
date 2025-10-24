@@ -82,6 +82,13 @@ class ApiService {
   }
 
   /**
+   * Get impersonation access token from localStorage
+   */
+  private getImpersonationAccessToken(): string | null {
+    return localStorage.getItem('ligstream_impersonation_token');
+  }
+
+  /**
    * Handle authentication errors by clearing auth data and dispatching logout event
    */
   private handleAuthError(): void {
@@ -119,9 +126,16 @@ class ApiService {
 
     // Automatically add Authorization header if useAuth is true
     if (useAuth) {
-      const token = this.getAccessToken();
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
+      if (AuthManager.isImpersonating()) {
+        const token = this.getImpersonationAccessToken();
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+      } else {
+        const token = this.getAccessToken();
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
       }
     }
 

@@ -4,7 +4,7 @@
 
 import type { UserResponse, TokenResponse } from './api';
 
-const TOKEN_KEY = 'ligstream_access_token';
+const TOKEN_KEY = 'ligstream_access_token'; 
 const REFRESH_TOKEN_KEY = 'ligstream_refresh_token';
 const USER_KEY = 'ligstream_user';
 const IMPERSONATION_TOKEN_KEY = 'ligstream_impersonation_token';
@@ -25,6 +25,13 @@ export class AuthManager {
    */
   static getAccessToken(): string | null {
     return localStorage.getItem(TOKEN_KEY);
+  }
+
+   /**
+   * Get impersonation token
+   */
+   static getImpersonationAccessToken(): string | null {
+    return localStorage.getItem(IMPERSONATION_TOKEN_KEY);
   }
 
   /**

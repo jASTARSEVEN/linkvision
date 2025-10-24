@@ -26,8 +26,18 @@ export default function Login() {
       
       // Step 3: Get full user data using the access token
       console.log('👤 Step 2: Fetching user data...');
+      // api.getCurrentUser().then((user) => {
+      //   if(user.mfa_enabled) {
+      //     console.log('🔐 MFA enabled, redirecting to MFA setup');
+      //     setLocation("/mfa-setup");
+      //   }
+      // });
       const user = await api.getCurrentUser();
-      console.log('✅ User data retrieved:', user);
+      // if(user.mfa_enabled) {
+      //   console.log('🔐 MFA enabled, redirecting to MFA setup');
+      //   setLocation("/mfa-setup");
+      // }
+      // console.log('✅ User data retrieved:', user.mfa_enabled);
       
       // Step 4: Store complete user info
       AuthManager.setAuth(tokens, user);
@@ -44,10 +54,21 @@ export default function Login() {
         console.log('🔀 Redirecting to admin panel...');
         setLocation("/admin/tenants");
       } else if (user.role === 'tenant_admin') {
-      setLocation("/manager/users");      
+        setLocation("/manager/users");      
       } else {
         console.log('🔀 Redirecting to dashboard...');
-        setLocation("/dashboard");
+        if(user.mfa_enabled) { 
+          sessionStorage.setItem("temp_token", tokens.access_token);
+          sessionStorage.setItem("temp_refresh_token", tokens.refresh_token);
+          localStorage.removeItem('ligstream_access_token');
+          localStorage.removeItem('ligstream_refresh_token');
+          console.log('🔐 MFA enabled, redirecting to MFA setup');
+          setLocation("/mfa-verify");
+        } else {
+          console.log('🔀 Redirecting to dashboard...');
+          setLocation("/dashboard");
+        }
+        // setLocation("/dashboard");
       }
     } catch (error) {
       console.error('❌ Login error:', error);

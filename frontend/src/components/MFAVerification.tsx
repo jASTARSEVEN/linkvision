@@ -98,17 +98,7 @@ export default function MFAVerification({
                 >
                   {isVerifying ? "Verifying..." : "Verify"}
                 </Button>
-
-                <div className="text-center">
-                  <Button
-                    variant="ghost"
-                    onClick={() => setShowBackupCode(true)}
-                    className="text-sm"
-                    data-testid="button-use-backup-code"
-                  >
-                    Use backup code instead
-                  </Button>
-                </div>
+ 
               </>
             ) : (
               <>

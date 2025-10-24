@@ -92,8 +92,12 @@ function Router() {
         <GuestRoute>
           <SignUp />
         </GuestRoute>
-      </Route> */}
-      <Route path="/mfa-verify" component={MFAVerify} />
+      </Route> */} 
+      <Route path="/mfa-verify">
+        <GuestRoute> 
+          <MFAVerify /> 
+        </GuestRoute>
+      </Route>
       
       {/* Admin Routes - Protected */}
       <Route path="/admin/tenants">

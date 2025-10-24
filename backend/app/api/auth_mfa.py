@@ -72,8 +72,8 @@ def mfa_setup(current_user: User = Depends(get_current_user), db: Session = Depe
     if not user:
         raise HTTPException(404, "User not found")
     
-    if user.mfa_enabled:
-        raise HTTPException(400, "MFA is already enabled")
+    # if user.mfa_enabled:
+    #     raise HTTPException(400, "MFA is already enabled")
     
     secret = pyotp.random_base32()
     issuer = "MyApp"
@@ -98,7 +98,15 @@ def mfa_verify(data: VerifyMFARequest, current_user: User = Depends(get_current_
     if user.mfa_enabled:
         raise HTTPException(400, "MFA is already enabled")
     
-    secret = decrypt_secret(user.mfa_secret)
+    try:
+        secret = decrypt_secret(user.mfa_secret)
+    except Exception as e:
+        # If decryption fails, clear the invalid secret and ask user to set up again
+        print(f"####MFA@@@ decrypt error: {e}")
+        user.mfa_secret = None
+        db.commit()
+        raise HTTPException(400, "MFA secret is invalid. Please set up MFA again.")
+    
     print("####MFA@@@ verify secret", user.mfa_secret, secret)
 
     print("####MFA@@@ verify", data.code)
@@ -116,6 +124,39 @@ def mfa_verify(data: VerifyMFARequest, current_user: User = Depends(get_current_
     store_hashed_recovery_codes(current_user.id, recovery_codes, db)
 
     return {"message": "MFA enabled", "recovery_codes": recovery_codes}
+
+@router.post("/confirm")
+def mfa_confirm(data: VerifyMFARequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    # Get secret from User model
+    user = db.query(User).filter(User.id == current_user.id).first()
+    if not user or not user.mfa_secret:
+        raise HTTPException(400, "No MFA setup in progress")
+    
+    print("####MFA@@@ confirm user", user.mfa_secret)
+    try:
+        secret = decrypt_secret(user.mfa_secret)
+    except Exception as e:
+        # If decryption fails, clear the invalid secret and ask user to set up again
+        print(f"####MFA@@@ decrypt error: {e}")
+        user.mfa_secret = None
+        db.commit()
+        raise HTTPException(400, "MFA secret is invalid. Please set up MFA again.") 
+
+    code = data.code
+    totp = pyotp.TOTP(secret)
+    if not totp.verify(code, valid_window=1):
+        raise HTTPException(400, "Invalid code")
+    else:
+        return {"message": "Success"}
+
+    # # Enable MFA permanently
+    # user.mfa_enabled = True
+    # user.mfa_registered_at = datetime.utcnow()
+    # db.commit()
+    
+    # recovery_codes = generate_recovery_codes()
+    # store_hashed_recovery_codes(current_user.id, recovery_codes, db)
+
 
 @router.post("/disable")
 def disable_mfa(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)): 

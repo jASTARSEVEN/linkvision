@@ -737,6 +737,53 @@ class ApiService {
   }
 
   /**
+   * confirm MFA
+   */
+  async confirmMFA(code: string): Promise<any> {
+    const url = `${this.baseUrl}/mfa/confirm`;
+    const tempToken = sessionStorage.getItem("temp_token");
+    
+    console.log(`🌐 API Request: POST ${url}`);
+    console.log(`🔑 Using temp token: ${tempToken ? tempToken.substring(0, 20) + '...' : 'NONE'}`);
+    
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    
+    if (tempToken) {
+      headers['Authorization'] = `Bearer ${tempToken}`;
+    }
+    
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: headers as HeadersInit,
+      body: JSON.stringify({ code: code }),
+    });
+    
+    console.log(`📥 Response status: ${response.status} ${response.statusText, response}`);
+    
+    if (response.status !== 200) {
+      let errorMessage = 'An error occurred';
+      try {
+        const error: ApiError = await response.json();
+        errorMessage = typeof error.detail === 'string'
+          ? error.detail
+          : error.detail[0]?.msg || 'An error occurred';
+      } catch (e) {
+        errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+      }
+      console.error(`❌ API Error (${response.status}):`, errorMessage);
+      throw new Error(errorMessage);
+    }
+    
+    const data = await response.json();
+    console.log(`✅ API Success:`, data);
+    return data;
+  }
+
+  
+
+  /**
    * Disable MFA
    */
   async disableMFARequest(): Promise<any> {

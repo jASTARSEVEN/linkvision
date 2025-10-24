@@ -70,7 +70,7 @@ class Settings(BaseSettings):
     CLOUDFLARE_ACCOUNT_ID: str = "6b4c63392e4ac7d41ed7c119590f9023"
     CLOUDFLARE_API_TOKEN: str = "b8FUKYg1P_kyGdUHO2a_G1Lsyq-Az24721ijNkhK"  
 
-    MFA_ENCRYPTION_KEY: str = "ligstream mfa key"
+    MFA_ENCRYPTION_KEY: str = "8EDzF6YITqjOCbU3i2wT0D2gFfqlRWkJvdt0A7gElVg="
 
     @property
     def is_production(self) -> bool:

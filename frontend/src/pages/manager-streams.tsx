@@ -113,7 +113,7 @@ export default function GlobalManagerStreams() {
   const [isLoadingPlaybackURLs, setIsLoadingPlaybackURLs] = useState(false);
 
   useEffect(() => {
-    const ws = new WebSocket("ws://localhost:8000/ws/streams");
+    const ws = new WebSocket("wss://${window.location.host}/ws/streams");
 
     ws.onopen = () => console.log("Connected to stream updates");
     ws.onmessage = (msg) => {

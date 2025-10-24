@@ -9,7 +9,7 @@ import StreamStatusBadge from "./StreamStatusBadge";
 interface StreamCardProps {
   id: string;
   title: string;
-  status?: "live" | "offline" | "error" | "buffering";
+  status: boolean;
   thumbnailUrl?: string;
   hasAudio?: boolean;
   onPlay?: () => void;
@@ -24,7 +24,7 @@ export default function StreamCard({
   status,
   thumbnailUrl,
   onConfigure,
-  tenantName,
+  tenantName, 
 }: StreamCardProps) {
   console.log("tenantName", thumbnailUrl);
   return (
@@ -43,7 +43,7 @@ export default function StreamCard({
         )}
         
         <div className="absolute top-2 left-2 flex justify-between w-[96%]">
-          <StreamStatusBadge status={status || "offline"} /> 
+          <StreamStatusBadge status={status ? "live" : "offline"} /> 
         </div>
 
         {/* {showControls && (

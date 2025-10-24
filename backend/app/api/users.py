@@ -6,6 +6,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 import logging
+import asyncio
 
 from app.database import get_db
 from app.schemas.user import UserResponse, UserUpdate, UserCreate
@@ -13,6 +14,8 @@ from app.services.user import UserService
 from app.services.assign_manager import AssignManagerService
 from app.dependencies import get_current_user, require_admin
 from app.models.user import User
+from app.models.output_stream import OutputStream
+from app.websocket import manager
 
 logger = logging.getLogger(__name__)
 
@@ -516,32 +519,70 @@ def get_my_managed_users(
     return users
 
 # cloudflare webhook endpoint
+# {
+# 	'name': 'ligstream-webhook', 
+# 	'text': 'Notification type: Stream Live Input\nInput ID: 99b36e6cd8d86987e5643558df0928b1\nEvent type: live_input.disconnected\nUpdated at: 2025-10-24T13:41:58.719612102Z', 
+# 	'data': {
+# 		'event_type': 'live_input.disconnected', 
+# 		'input_id': '99b36e6cd8d86987e5643558df0928b1', 
+# 		'notification_name': 'Stream Live Input', 
+# 		'updated_at': '2025-10-24T13:41:58.719612102Z'
+# 	}, 
+# 	'ts': 1761313320, 
+# 	'policy_id': '0d36e1e1478b4753810ad434f9c8d045', 
+# 	'policy_name': 'ligstream-webhook', 
+# 	'alert_type': 'stream_live_notifications'
+# }
+
 @router.post("/webhook/cloudflare")
-async def cloudflare_webhook(request: Request):
-    payload = await request.json()
-
-    print(f"Webhook received: {payload}")
-    # event_type = payload.get("type")
-    # uid = payload.get("uid")
-    # timestamp = payload.get("timestamp")
-
-    # print(f"Webhook received: {event_type} for {uid}")
-
-    # conn = await get_connection()
-
-    # if event_type == "live_input.connected":
-    #     await conn.execute(
-    #         "INSERT INTO stream_status (uid, status, updated_at) VALUES ($1, $2, NOW()) "
-    #         "ON CONFLICT (uid) DO UPDATE SET status = $2, updated_at = NOW();",
-    #         uid,
-    #         "online"
-    #     )
-    # elif event_type == "live_input.disconnected":
-    #     await conn.execute(
-    #         "INSERT INTO stream_status (uid, status, updated_at) VALUES ($1, $2, NOW()) "
-    #         "ON CONFLICT (uid) DO UPDATE SET status = $2, updated_at = NOW();",
-    #         uid,
-    #         "offline"
-    #     )
-    # await conn.close()
-    return {"success": True}
+async def cloudflare_webhook(request: Request, db: Session = Depends(get_db)):
+    try:
+        payload = await request.json()
+        input_id = payload.data.input_id
+        event_type = payload.data.event_type 
+        
+        logger.info(f"Webhook received: {payload}")
+        
+        if not input_id or not event_type:
+            logger.error(f"Missing required fields in webhook payload: input_id={input_id}, event_type={event_type}")
+            raise HTTPException(status_code=400, detail="Missing required fields")
+        
+        # Find the output stream by input_uid
+        output_stream = db.query(OutputStream).filter(OutputStream.input_uid == input_id).first()
+        
+        if not output_stream:
+            logger.warning(f"Output stream not found for input_id: {input_id}")
+            return {"success": False, "message": "Output stream not found"}
+        
+        # Update status based on event type
+        if event_type == "live_input.connected":
+            output_stream.status = True
+            logger.info(f"Updated output stream {output_stream.id} status to True (connected)")
+        elif event_type == "live_input.disconnected":
+            output_stream.status = False
+            logger.info(f"Updated output stream {output_stream.id} status to False (disconnected)")
+        else:
+            logger.warning(f"Unknown event type: {event_type}")
+            return {"success": False, "message": f"Unknown event type: {event_type}"}
+        
+        db.commit()
+        db.refresh(output_stream)
+        
+        # Broadcast status change via WebSocket
+        asyncio.create_task(manager.broadcast({
+            "event": "stream_status_changed",
+            "stream_id": output_stream.id,
+            "status": output_stream.status,
+            "tenant_id": output_stream.tenant_id,
+            "stream_name": output_stream.stream_name
+        }))
+        logger.info(f"Broadcasted stream status change via WebSocket for stream {output_stream.id}")
+        
+        return {"success": True, "message": f"Updated output stream {output_stream.id} status"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error processing webhook: {e}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))

@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 
 interface OutputStream {
   id: number;
+  status: boolean;
   protocol: string;
   stream_name: string; 
   webrtc_playback_url: string;
@@ -17,58 +18,7 @@ interface OutputStream {
   tenant_name?: string;
 }
 
-export default function UserDashboard() {
-  // WebSocket connection state - prepared for real-time features
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  // const [websckt, setWebsckt] = useState<WebSocket | null>(null);
-  // // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  // const [isConnected, setIsConnected] = useState<boolean>(false);
-
-  // const clientId = AuthManager.getUser()?.id;
-  // useEffect(() => {
-  //   if (!clientId) {
-  //     console.warn("No client ID available for WebSocket connection");
-  //     return;
-  //   }
-
-  //   const url = `ws://localhost:8000/ws/${clientId}`;
-  //   console.log(`Attempting to connect to WebSocket: ${url}`);
-
-  //   const ws = new WebSocket(url);
-
-  //   ws.onopen = () => {
-  //     console.log("WebSocket connected successfully");
-  //     setIsConnected(true);
-  //     ws.send("Connect");
-  //   };
-
-  //   ws.onmessage = (e) => {
-  //     try {
-  //       const message = JSON.parse(e.data);
-  //       console.log("Received WebSocket message:", message);
-  //     } catch (error) {
-  //       console.error("Failed to parse WebSocket message:", error);
-  //     }
-  //   };
-
-  //   ws.onerror = (error) => {
-  //     console.error("WebSocket error:", error);
-  //     setIsConnected(false);
-  //   };
-
-  //   ws.onclose = (event) => {
-  //     console.log("WebSocket connection closed:", event.code, event.reason);
-  //     setIsConnected(false);
-  //   };
-
-  //   setWebsckt(ws);
-
-  //   // Cleanup function when component unmounts
-  //   return () => {
-  //     console.log("Cleaning up WebSocket connection");
-  //     ws.close();
-  //   };
-  // }, [clientId]);
+export default function UserDashboard() { 
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStreams] = useState<number[]>([]);
@@ -100,6 +50,59 @@ export default function UserDashboard() {
     };
 
     fetchStreams();
+  }, []);
+
+  // WebSocket connection for real-time status updates
+  useEffect(() => {
+    // Derive WebSocket URL from API base URL or use env variable
+    const getWebSocketUrl = () => {
+      if (import.meta.env.VITE_WS_URL) {
+        return import.meta.env.VITE_WS_URL;
+      }
+      const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
+      // Convert http:// to ws:// and remove /api/v1
+      const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
+      return `${wsUrl}/ws/streams`;
+    }; 
+    const ws = new WebSocket(getWebSocketUrl());
+
+    ws.onopen = () => {
+      console.log("🟢 Connected to stream status updates");
+    };
+
+    ws.onmessage = async (msg) => {
+      try {
+        const data = JSON.parse(msg.data);
+        console.log("📨 WebSocket message received:", data);
+        
+        if (data.event === "stream_status_changed") {
+          console.log("🔄 Stream status changed:", data);
+          // Refresh streams list
+          try {
+            const streamsData = await api.getMyStreams();
+            setStreams(streamsData);
+            console.log("✅ Streams refreshed after status change");
+          } catch (err) {
+            console.error("Failed to refresh streams:", err);
+          }
+        }
+      } catch (err) {
+        console.error("Error parsing WebSocket message:", err);
+      }
+    };
+
+    ws.onerror = (error) => {
+      console.error("❌ WebSocket error:", error);
+    };
+
+    ws.onclose = () => {
+      console.log("🔴 WebSocket disconnected");
+    };
+
+    // Cleanup on unmount
+    return () => {
+      ws.close();
+    };
   }, []);
 
   // Reset pagination when search query changes
@@ -238,6 +241,7 @@ export default function UserDashboard() {
                       title={stream.stream_name}
                       thumbnailUrl={stream.protocol === "HLS" ? stream.hls_playback_url : (stream.protocol === "DASH" ? stream.dash_playback_url : stream.webrtc_playback_url)}
                       tenantName={stream.tenant_name}
+                      status={stream.status}
                     /> 
                   </div>
                 ))}

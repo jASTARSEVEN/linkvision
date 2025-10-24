@@ -12,6 +12,7 @@ class OutputStreamBase(BaseModel):
     protocol: OutputProtocol = OutputProtocol.HLS
     output_protocol: Optional[str] = None
     audio_enabled: bool = True
+    status: bool = True
     webrtc_playback_url: Optional[str] = None
     hls_playback_url: Optional[str] = None
     dash_playback_url: Optional[str] = None
@@ -30,6 +31,7 @@ class OutputStreamUpdate(BaseModel):
     protocol: Optional[OutputProtocol] = None
     output_protocol: Optional[str] = None
     audio_enabled: Optional[bool] = None
+    status: Optional[bool] = None
     webrtc_playback_url: Optional[str] = None
     hls_playback_url: Optional[str] = None
     dash_playback_url: Optional[str] = None
@@ -45,6 +47,7 @@ class OutputStreamResponse(OutputStreamBase):
     id: int
     protocol: OutputProtocol
     output_protocol: Optional[str] = None
+    status: bool
     tenant_id: Optional[int] = None
     tenant_name: Optional[str] = None
     stream_name: Optional[str] = None

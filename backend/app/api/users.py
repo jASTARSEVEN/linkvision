@@ -538,8 +538,8 @@ def get_my_managed_users(
 async def cloudflare_webhook(request: Request, db: Session = Depends(get_db)):
     try:
         payload = await request.json()
-        input_id = payload.data.input_id
-        event_type = payload.data.event_type 
+        input_id = payload["data"]["input_id"]
+        event_type = payload["data"]["event_type"] 
         
         logger.info(f"Webhook received: {payload}")
         

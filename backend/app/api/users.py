@@ -538,45 +538,46 @@ def get_my_managed_users(
 async def cloudflare_webhook(request: Request, db: Session = Depends(get_db)):
     try:
         payload = await request.json()
-        input_id = payload["data"]["input_id"]
-        event_type = payload["data"]["event_type"] 
+        # input_id = payload["data"]["input_id"]
+        # event_type = payload["data"]["event_type"] 
         
-        logger.info(f"Webhook received: {payload}")
+        # logger.info(f"Webhook received: {payload}")
         
-        if not input_id or not event_type:
-            logger.error(f"Missing required fields in webhook payload: input_id={input_id}, event_type={event_type}")
-            raise HTTPException(status_code=400, detail="Missing required fields")
+        # if not input_id or not event_type:
+        #     logger.error(f"Missing required fields in webhook payload: input_id={input_id}, event_type={event_type}")
+        #     raise HTTPException(status_code=400, detail="Missing required fields")
         
-        # Find the output stream by input_uid
-        output_stream = db.query(OutputStream).filter(OutputStream.input_uid == input_id).first()
+        # # Find the output stream by input_uid
+        # output_stream = db.query(OutputStream).filter(OutputStream.input_uid == input_id).first()
         
-        if not output_stream:
-            logger.warning(f"Output stream not found for input_id: {input_id}")
-            return {"success": False, "message": "Output stream not found"}
+        # if not output_stream:
+        #     logger.warning(f"Output stream not found for input_id: {input_id}")
+        #     return {"success": False, "message": "Output stream not found"}
         
-        # Update status based on event type
-        if event_type == "live_input.connected":
-            output_stream.status = True
-            logger.info(f"Updated output stream {output_stream.id} status to True (connected)")
-        elif event_type == "live_input.disconnected":
-            output_stream.status = False
-            logger.info(f"Updated output stream {output_stream.id} status to False (disconnected)")
-        else:
-            logger.warning(f"Unknown event type: {event_type}")
-            return {"success": False, "message": f"Unknown event type: {event_type}"}
+        # # Update status based on event type
+        # if event_type == "live_input.connected":
+        #     output_stream.status = True
+        #     logger.info(f"Updated output stream {output_stream.id} status to True (connected)")
+        # elif event_type == "live_input.disconnected":
+        #     output_stream.status = False
+        #     logger.info(f"Updated output stream {output_stream.id} status to False (disconnected)")
+        # else:
+        #     logger.warning(f"Unknown event type: {event_type}")
+        #     return {"success": False, "message": f"Unknown event type: {event_type}"}
         
-        db.commit()
-        db.refresh(output_stream)
+        # db.commit()
+        # db.refresh(output_stream)
         
-        # Broadcast status change via WebSocket
-        asyncio.create_task(manager.broadcast({
-            "event": "stream_status_changed",
-            "stream_id": output_stream.id,
-            "status": output_stream.status,
-            "tenant_id": output_stream.tenant_id
-        }))
-        logger.info(f"Broadcasted stream status change via WebSocket for stream {output_stream.id}")
+        # # Broadcast status change via WebSocket
+        # asyncio.create_task(manager.broadcast({
+        #     "event": "stream_status_changed",
+        #     "stream_id": output_stream.id,
+        #     "status": output_stream.status,
+        #     "tenant_id": output_stream.tenant_id
+        # }))
+        # logger.info(f"Broadcasted stream status change via WebSocket for stream {output_stream.id}")
         
+        print("TESTEST")
         return {"success": True, "message": f"Updated output stream {output_stream.id} status"}
         
     except HTTPException:

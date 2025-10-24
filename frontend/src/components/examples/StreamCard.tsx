@@ -6,7 +6,7 @@ export default function StreamCardExample() {
       <StreamCard
         id="stream-001"
         title="Main Event Camera"
-        status="live"
+        status={true}
         hasAudio={true}
         onPlay={() => console.log('Play clicked')}
         onConfigure={() => console.log('Configure clicked')}
@@ -14,7 +14,7 @@ export default function StreamCardExample() {
       <StreamCard
         id="stream-002"
         title="Backup Feed"
-        status="offline"
+        status={false}
         hasAudio={false}
       />
     </div>

@@ -573,8 +573,7 @@ async def cloudflare_webhook(request: Request, db: Session = Depends(get_db)):
             "event": "stream_status_changed",
             "stream_id": output_stream.id,
             "status": output_stream.status,
-            "tenant_id": output_stream.tenant_id,
-            "stream_name": output_stream.stream_name
+            "tenant_id": output_stream.tenant_id
         }))
         logger.info(f"Broadcasted stream status change via WebSocket for stream {output_stream.id}")
         

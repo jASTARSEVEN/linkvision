@@ -38,11 +38,11 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
       }
     } catch (e: any) {
       console.error(e);
-      toast({
-        title: "Error",
-        description: 'Publish failed: ' + (e?.message ?? String(e)),
-        variant: "destructive",
-      });
+      // toast({
+      //   title: "Error",
+      //   description: 'Publish failed: ',// + (e?.message ?? String(e)),
+      //   variant: "destructive",
+      // });
     } finally {
       setIsPublishing(false);
     }
@@ -60,11 +60,11 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
       }
     } catch (e: any) {
       console.error(e);
-      toast({
-        title: "Error",
-        description: 'Stop failed: ' + (e?.message ?? String(e)),
-        variant: "destructive",
-      });
+      // toast({
+      //   title: "Error",
+      //   description: 'Stop failed: ',// + (e?.message ?? String(e)),
+      //   variant: "destructive",
+      // });
     } finally {
       setIsStopping(false);
     }

@@ -32,11 +32,11 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
       });
     } catch (e: any) {
       console.error(e);
-      toast({
-        title: 'Error',
-        description: 'Play failed: ' + (e?.message ?? String(e)),
-        variant: 'destructive',
-      });
+      // toast({
+      //   title: 'Error',
+      //   description: 'Play failed: ' + (e?.message ?? String(e)),
+      //   variant: 'destructive',
+      // });
     }
   };
 

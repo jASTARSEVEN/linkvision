@@ -143,7 +143,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
         </div>
         <div style={{ 
           position: 'relative', 
-          width: '100%',
+          width: '10rem',
           marginTop: '16px',
           borderRadius: '8px',
           overflow: 'hidden',

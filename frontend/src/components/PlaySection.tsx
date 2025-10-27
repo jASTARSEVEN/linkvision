@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useWHEPClient } from '@/hooks/useWHEPClient';
+import { useWHEPClient } from '@/hooks/useWHEPClient'; 
 
 interface PlaySectionProps {
   thumbnailUrl?: string;
@@ -10,7 +10,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
-  const { stop } = useWHEPClient();
+  const { start, stop } = useWHEPClient(); 
 
   const handleStartPlay = async (): Promise<void> => {
     const url = playUrl.trim();
@@ -22,20 +22,20 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
     setError('');
     setSuccess('');
 
-    // try {
-    //   await start(url, videoRef.current);
-    //   toast({
-    //     title: 'Success',
-    //     description: 'Playback started successfully!',
-    //   });
-    // } catch (e: any) {
-    //   console.error(e);
-    //   // toast({
-    //   //   title: 'Error',
-    //   //   description: 'Play failed: ' + (e?.message ?? String(e)),
-    //   //   variant: 'destructive',
-    //   // });
-    // }
+    try {
+      await start(url, videoRef.current);
+      // toast({
+      //   title: 'Success',
+      //   description: 'Playback started successfully!',
+      // });
+    } catch (e: any) {
+      console.error(e);
+      // toast({
+      //   title: 'Error',
+      //   description: 'Play failed: ' + (e?.message ?? String(e)),
+      //   variant: 'destructive',
+      // });
+    }
   };
 
   useEffect(() => {

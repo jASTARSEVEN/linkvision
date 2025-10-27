@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import { useWHEPClient } from '@/hooks/useWHEPClient';
-import { useToast } from '@/hooks/use-toast';
 
 interface PlaySectionProps {
   thumbnailUrl?: string;
@@ -11,8 +10,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
-  const { start, stop } = useWHEPClient();
-  const { toast } = useToast();
+  const { stop } = useWHEPClient();
 
   const handleStartPlay = async (): Promise<void> => {
     const url = playUrl.trim();

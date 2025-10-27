@@ -663,7 +663,7 @@ export default function GlobalManagerStreams() {
                               <div className="text-xs text-blue-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.hls_playback_url || "Not available"}
                               </div>
-                              <HlsPlay thumbnailUrl={playbackURL.hls_playback_url }/>
+                              {playbackURL.hls_playback_url != "xxx" && (<HlsPlay thumbnailUrl={playbackURL.hls_playback_url }/>)}
                             </div>
                             )} 
                             {playbackURL.protocol === "DASH" && (
@@ -686,7 +686,7 @@ export default function GlobalManagerStreams() {
                               <div className="text-xs text-green-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.dash_playback_url || "Not available"}
                               </div>
-                              <DashPlay thumbnailUrl={playbackURL.dash_playback_url} /> 
+                              {playbackURL.dash_playback_url && (<DashPlay thumbnailUrl={playbackURL.dash_playback_url }/>)} 
                             </div> 
                             )}
                             {playbackURL.protocol === "WebRTC" && (
@@ -709,9 +709,9 @@ export default function GlobalManagerStreams() {
                               <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.webrtc_playback_url || "Not available"}
                               </div>
-                              <PlaySection thumbnailUrl={playbackURL.webrtc_playback_url} /> 
+                              {playbackURL.webrtc_playback_url != "xxx"  && (<PlaySection thumbnailUrl={playbackURL.webrtc_playback_url} />)}
                             </div>
-                            )}
+                            )} 
                             {playbackURL.protocol === "RTMP" && (
                               <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
                               <div className="flex items-center justify-between mb-2">

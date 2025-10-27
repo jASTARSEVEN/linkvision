@@ -448,7 +448,12 @@ export default function UserManagement() {
       });
       
       // Refresh the page to update the auth context
-      window.location.reload();
+      if(user.role === 'tenant_admin') {
+        window.location.href = "/manager/users";
+      } else {
+        window.location.href = "/dashboard";
+      }
+      // window.location.reload();
     } catch (error: any) {
       toast({
         title: "Error",

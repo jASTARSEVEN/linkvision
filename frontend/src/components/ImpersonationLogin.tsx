@@ -38,7 +38,12 @@ export default function ImpersonationLogin() {
         });
 
         // Redirect to dashboard
-        setLocation("/dashboard");
+        if(user.role === 'tenant_admin') {
+          alert("11111")
+          setLocation("/manager/users");
+        } else {
+          setLocation("/dashboard");
+        } 
       } catch (error: any) {
         console.error("Impersonation login failed:", error);
         setError(error.message || "Failed to login with impersonation token");

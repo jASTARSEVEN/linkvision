@@ -52,7 +52,7 @@ function Router() {
           AuthManager.setAuthTokens(tokenResponse.access_token, tokenResponse.refresh_token, impersonatedUser);
           
           // Clear URL parameters
-          const newUrl = window.location.origin + window.location.pathname;
+          const newUrl = window.location.origin + window.location.pathname; 
           window.history.replaceState({}, document.title, newUrl);
           
           // Refresh the page to apply impersonation

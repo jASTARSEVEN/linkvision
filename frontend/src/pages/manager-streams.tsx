@@ -20,8 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { api } from "@/lib/api";
 import PublishSection from "@/components/PublishSection";
 import HlsPlay from "@/components/HlsPlay";
-import DashPlay from "@/components/DashPlay"; 
-import PlaySection from "@/components/PlaySection";
+import DashPlay from "@/components/DashPlay";  
 
 // Stream Interface
 interface Stream {
@@ -705,8 +704,7 @@ export default function GlobalManagerStreams() {
                               </div>
                               <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.webrtc_playback_url || "Not available"}
-                              </div> 
-                              {playbackURL.webrtc_playback_url && (<PlaySection thumbnailUrl={playbackURL.webrtc_playback_url }/>)}
+                              </div>  
                             </div>
                             )} 
                             {playbackURL.protocol === "RTMP" && (

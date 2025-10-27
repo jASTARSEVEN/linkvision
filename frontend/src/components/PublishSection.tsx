@@ -141,14 +141,21 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
             )}
           </button>
         </div>
-        <div style={{ position: 'relative', width: '100%' }}>
+        <div style={{ 
+          position: 'relative', 
+          width: '100%',
+          marginTop: '16px',
+          borderRadius: '8px',
+          overflow: 'hidden',
+          backgroundColor: '#000'
+        }}>
           <video
             ref={videoRef}
             id="localVideo"
             autoPlay
             muted
             playsInline
-            style={{ width: '100%', height: '5rem', display: 'block' }}
+            style={{ width: '100%', height: '5rem'}}
           />
         </div>
       </div>

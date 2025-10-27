@@ -527,7 +527,7 @@ export default function TenantManagement() {
           <DialogHeader>
             <DialogTitle>Delete Tenant</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this tenant? This action delete stream data which is related by this tenant and cannot be undone.
+              Are you sure you want to delete this tenant? This action will delete stream data which is related to this tenant and cannot be undone.
             </DialogDescription>
           </DialogHeader>
           

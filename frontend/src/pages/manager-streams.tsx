@@ -19,6 +19,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 // import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api";
 import PublishSection from "@/components/PublishSection";
+import HlsPlay from "@/components/HlsPlay";
+import DashPlay from "@/components/DashPlay";
+import PlaySection from "@/components/PlaySection";
 
 // Stream Interface
 interface Stream {
@@ -476,9 +479,9 @@ export default function GlobalManagerStreams() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 overflow-hidden">
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 overflow-hidden">
               {/* Input Streams Column */}
-              <div className="space-y-6">
+              <div className="space-y-6 col-span-2">
                 <div className="flex items-center gap-2 mb-4">
                   <div className="h-2 w-2 bg-blue-500 rounded-full"></div>
                   <h3 className="text-lg font-semibold text-gray-800">Input Streams</h3>
@@ -612,7 +615,7 @@ export default function GlobalManagerStreams() {
               </div>
 
               {/* Playback URLs Column */}
-              <div className="space-y-6">
+              <div className="space-y-6 col-span-1">
                 <div className="flex items-center gap-2 mb-4">
                   <div className="h-2 w-2 bg-green-500 rounded-full"></div>
                   <h3 className="text-lg font-semibold text-gray-800">Playback URLs</h3>
@@ -660,6 +663,7 @@ export default function GlobalManagerStreams() {
                               <div className="text-xs text-blue-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.hls_playback_url || "Not available"}
                               </div>
+                              <HlsPlay thumbnailUrl={playbackURL.hls_playback_url }/>
                             </div>
                             )} 
                             {playbackURL.protocol === "DASH" && (
@@ -682,6 +686,7 @@ export default function GlobalManagerStreams() {
                               <div className="text-xs text-green-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.dash_playback_url || "Not available"}
                               </div>
+                              <DashPlay thumbnailUrl={playbackURL.dash_playback_url} /> 
                             </div> 
                             )}
                             {playbackURL.protocol === "WebRTC" && (
@@ -704,6 +709,7 @@ export default function GlobalManagerStreams() {
                               <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.webrtc_playback_url || "Not available"}
                               </div>
+                              <PlaySection thumbnailUrl={playbackURL.webrtc_playback_url} /> 
                             </div>
                             )}
                             {playbackURL.protocol === "RTMP" && (

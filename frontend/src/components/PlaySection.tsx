@@ -24,20 +24,20 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
     setError('');
     setSuccess('');
 
-    try {
-      await start(url, videoRef.current);
-      toast({
-        title: 'Success',
-        description: 'Playback started successfully!',
-      });
-    } catch (e: any) {
-      console.error(e);
-      // toast({
-      //   title: 'Error',
-      //   description: 'Play failed: ' + (e?.message ?? String(e)),
-      //   variant: 'destructive',
-      // });
-    }
+    // try {
+    //   await start(url, videoRef.current);
+    //   toast({
+    //     title: 'Success',
+    //     description: 'Playback started successfully!',
+    //   });
+    // } catch (e: any) {
+    //   console.error(e);
+    //   // toast({
+    //   //   title: 'Error',
+    //   //   description: 'Play failed: ' + (e?.message ?? String(e)),
+    //   //   variant: 'destructive',
+    //   // });
+    // }
   };
 
   useEffect(() => {

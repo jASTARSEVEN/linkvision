@@ -6,12 +6,15 @@ import {
   Sun, 
   Users, 
   Video,
-  Shield 
+  Shield,
+  Menu
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState, useEffect } from "react";
 import { AuthManager } from "@/lib/auth";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface PageLayoutProps {
   children: React.ReactNode;
@@ -20,6 +23,8 @@ interface PageLayoutProps {
 export default function PageLayout({ children }: PageLayoutProps) {
   const [location, setLocation] = useLocation();
   const [isDark, setIsDark] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const isMobile = useIsMobile();
   const user = AuthManager.getUser();
   const userRole = user?.role || "user";
 
@@ -94,97 +99,138 @@ export default function PageLayout({ children }: PageLayoutProps) {
   const sidebarHeader = getSidebarHeader();
   const HeaderIcon = sidebarHeader.icon;
 
+  // Sidebar content component to avoid duplication
+  const SidebarContent = () => (
+    <>
+      {/* Sidebar Header */}
+      <div className="p-4 border-b">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+            <HeaderIcon className="w-5 h-5 text-primary-foreground" />
+          </div>
+          <div>
+            <h1 className="font-semibold text-sm">{sidebarHeader.title}</h1>
+            <p className="text-xs text-muted-foreground">{sidebarHeader.subtitle}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 p-4 space-y-1">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = location === item.path;
+
+          return (
+            <button
+              key={item.path}
+              onClick={() => {
+                setLocation(item.path);
+                if (isMobile) setSidebarOpen(false);
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+                isActive
+                  ? "bg-primary text-primary-foreground"
+                  : "hover:bg-accent"
+              }`}
+              data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="text-sm font-medium">{item.title}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Sidebar Footer */}
+      <div className="p-4 border-t space-y-3">
+        {/* User Info */}
+        <div className="flex items-center gap-3 px-3 py-2">
+          <Avatar className="w-8 h-8">
+            <AvatarFallback>{getUserInitials()}</AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">
+              {user?.full_name || user?.username || "User"}
+            </p>
+            <p className="text-xs text-muted-foreground capitalize">
+              {userRole === "super_admin" ? "Super Admin" : userRole === "tenant_admin" ? "Manager" : userRole}
+            </p>
+          </div>
+        </div>
+
+        {/* Theme Toggle */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setIsDark(!isDark)}
+          className="w-full justify-start"
+          data-testid="button-theme-toggle"
+        >
+          {isDark ? (
+            <Sun className="w-4 h-4 mr-2" />
+          ) : (
+            <Moon className="w-4 h-4 mr-2" />
+          )}
+          {isDark ? "Light" : "Dark"} Mode
+        </Button>
+
+        {/* Logout */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleLogout}
+          className="w-full justify-start"
+          data-testid="button-logout"
+        >
+          <LogOut className="w-4 h-4 mr-2" />
+          Logout
+        </Button>
+      </div>
+    </>
+  );
+
   return (
     <div className="min-h-screen flex">
-      {/* Sidebar */}
-      <aside className="w-64 border-r bg-background flex flex-col">
-        {/* Sidebar Header */}
-        <div className="p-4 border-b">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <HeaderIcon className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="font-semibold text-sm">{sidebarHeader.title}</h1>
-              <p className="text-xs text-muted-foreground">{sidebarHeader.subtitle}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location === item.path;
-
-            return (
-              <button
-                key={item.path}
-                onClick={() => setLocation(item.path)}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "hover:bg-accent"
-                }`}
-                data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="text-sm font-medium">{item.title}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Sidebar Footer */}
-        <div className="p-4 border-t space-y-3">
-          {/* User Info */}
-          <div className="flex items-center gap-3 px-3 py-2">
-            <Avatar className="w-8 h-8">
-              <AvatarFallback>{getUserInitials()}</AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">
-                {user?.full_name || user?.username || "User"}
-              </p>
-              <p className="text-xs text-muted-foreground capitalize">
-                {userRole === "super_admin" ? "Super Admin" : userRole === "tenant_admin" ? "Manager" : userRole}
-              </p>
-            </div>
-          </div>
-
-          {/* Theme Toggle */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsDark(!isDark)}
-            className="w-full justify-start"
-            data-testid="button-theme-toggle"
-          >
-            {isDark ? (
-              <Sun className="w-4 h-4 mr-2" />
-            ) : (
-              <Moon className="w-4 h-4 mr-2" />
-            )}
-            {isDark ? "Light" : "Dark"} Mode
-          </Button>
-
-          {/* Logout */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleLogout}
-            className="w-full justify-start"
-            data-testid="button-logout"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Logout
-          </Button>
-        </div>
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:flex w-64 border-r bg-background flex-col">
+        <SidebarContent />
       </aside>
 
+      {/* Mobile Sidebar Drawer */}
+      <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+        <SheetContent side="left" className="w-64 p-0">
+          <div className="flex flex-col h-full">
+            <SidebarContent />
+          </div>
+        </SheetContent>
+      </Sheet>
+
       {/* Main Content */}
-      <main className="flex-1 overflow-auto">
-        {children}
+      <main className="flex-1 overflow-auto flex flex-col">
+        {/* Mobile Header */}
+        {isMobile && (
+          <div className="sticky top-0 z-50 bg-background border-b px-4 py-3 flex items-center justify-between md:hidden">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                <HeaderIcon className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <div>
+                <h1 className="font-semibold text-sm">{sidebarHeader.title}</h1>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setSidebarOpen(true)}
+            >
+              <Menu className="w-5 h-5" />
+            </Button>
+          </div>
+        )}
+        <div className="flex-1 overflow-auto">
+          {children}
+        </div>
       </main>
     </div>
   );

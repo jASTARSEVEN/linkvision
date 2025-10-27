@@ -23,14 +23,14 @@ export default function LoginPage({ onLogin, tenantName, isLoading }: LoginPageP
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary rounded-lg mb-4">
-            <Video className="w-8 h-8 text-primary-foreground" />
+        <div className="text-center mb-6 md:mb-8">
+          <div className="inline-flex items-center justify-center w-12 h-12 md:w-16 md:h-16 bg-primary rounded-lg mb-3 md:mb-4">
+            <Video className="w-6 h-6 md:w-8 md:h-8 text-primary-foreground" />
           </div>
-          <h1 className="text-3xl font-bold">
+          <h1 className="text-2xl md:text-3xl font-bold">
             {tenantName ? `${tenantName}` : "LIGStream"}
           </h1>
-          <p className="text-muted-foreground mt-2">Sign in to access your streams</p>
+          <p className="text-muted-foreground mt-2 text-sm md:text-base">Sign in to access your streams</p>
         </div>
 
         <Card>

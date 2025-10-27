@@ -21,6 +21,7 @@ import { api } from "@/lib/api";
 import PublishSection from "@/components/PublishSection";
 import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay"; 
+import PlaySection from "@/components/PlaySection";
 
 // Stream Interface
 interface Stream {
@@ -435,23 +436,23 @@ export default function GlobalManagerStreams() {
   
   console.log("@filteredInputs#playbackURLs", playbackURLs, playbackURLs.length);
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 md:p-6 lg:p-8 space-y-6">
       {/* Page Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Stream Management</h2>
-          <p className="text-muted-foreground mt-1">
+          <h2 className="text-2xl md:text-3xl font-bold">Stream Management</h2>
+          <p className="text-muted-foreground mt-2 text-sm md:text-base">
             Manage input sources and output destinations for your streams
           </p>
         </div> 
-        <Button onClick={() => handleOpenInputDialog()}  className="ml-4">
+        <Button onClick={() => handleOpenInputDialog()} className="w-full sm:w-auto">
           <Plus className="w-4 h-4 mr-2" />
           Add Stream
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
+      <Card className="shadow-sm">
+        <CardHeader className="pb-4">
           <div className="flex items-center gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -464,7 +465,7 @@ export default function GlobalManagerStreams() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {isLoadingInputs ? (
             <div className="text-center py-8 text-muted-foreground">
               <Radio className="w-12 h-12 mx-auto mb-4 opacity-20 animate-pulse" />
@@ -478,37 +479,37 @@ export default function GlobalManagerStreams() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 overflow-hidden">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-6 overflow-hidden">
               {/* Input Streams Column */}
-              <div className="space-y-6 col-span-2">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="h-2 w-2 bg-blue-500 rounded-full"></div>
-                  <h3 className="text-lg font-semibold text-gray-800">Input Streams</h3>
-                  <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+              <div className="space-y-5 lg:col-span-2">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="h-2.5 w-2.5 bg-blue-500 rounded-full"></div>
+                  <h3 className="text-lg md:text-xl font-semibold text-gray-800">Input Streams</h3>
+                  <span className="text-xs md:text-sm text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
                     {filteredInputs.length}
                   </span>
                 </div>
 
                 {filteredInputs.map((input) => (
-                  <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[45vh]">
-                    <CardContent className="p-6">
+                  <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[45vh] flex flex-col">
+                    <CardContent className="p-5 md:p-6 flex-1 overflow-y-auto">
                       {/* Stream Header */}
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-lg font-semibold text-gray-900 truncate mb-1">
+                      <div className="flex items-start justify-between mb-3 md:mb-4">
+                        <div className="flex-1 min-w-0 pr-2">
+                          <h4 className="text-base md:text-lg font-semibold text-gray-900 truncate mb-1">
                             {input.name}
                           </h4>
-                          <div className="flex items-center gap-2 text-sm text-gray-500">
+                          <div className="flex items-center gap-2 text-xs md:text-sm text-gray-500">
                             <div className="h-1.5 w-1.5 bg-green-400 rounded-full"></div>
                             <span>Ready for streaming</span>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1 ml-4">
-                          <Button size="icon" variant="secondary" onClick={() => handleOpenInputDialog(input)}>
-                            <Edit className="w-4 h-4" />
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button size="icon" variant="secondary" className="h-8 w-8 md:h-10 md:w-10" onClick={() => handleOpenInputDialog(input)}>
+                            <Edit className="w-3 h-3 md:w-4 md:h-4" />
                           </Button>
-                          <Button size="icon" variant="secondary" onClick={() => handleDeleteInput(input)}>
-                            <Trash2 className="w-4 h-4" />
+                          <Button size="icon" variant="secondary" className="h-8 w-8 md:h-10 md:w-10" onClick={() => handleDeleteInput(input)}>
+                            <Trash2 className="w-3 h-3 md:w-4 md:h-4" />
                           </Button>
                         </div>
                       </div>
@@ -516,27 +517,27 @@ export default function GlobalManagerStreams() {
 
                       {/* Streaming URLs Grid */}
                       {input.input_protocol === "RTMP" && (
-                        <div className="grid grid-cols-1 gap-4 mb-4"> 
+                        <div className="grid grid-cols-1 gap-3 mb-4"> 
                           <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
-                            <div className="flex items-center gap-2 mb-2">
+                            <div className="flex items-center gap-2 mb-3">
                               <Radio className="w-4 h-4 text-orange-600" />
                               <Label className="text-sm font-semibold text-orange-800">RTMP Configuration</Label>
                             </div>
-                            <div className="space-y-2 text-sm">
-                              <div className="flex items-start gap-2">
-                                <span className="font-medium text-orange-700 min-w-fit">URL:</span>
+                            <div className="space-y-3 text-xs md:text-sm">
+                              <div className="flex flex-col gap-1">
+                                <span className="font-medium text-orange-700">URL:</span>
                                 <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
                                   {input.input_url_rtmp}
                                 </span>
                               </div>
-                              <div className="flex items-start gap-2">
-                                <span className="font-medium text-orange-700 min-w-fit">Stream Key:</span>
+                              <div className="flex flex-col gap-1">
+                                <span className="font-medium text-orange-700">Stream Key:</span>
                                 <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
                                   {input.input_url_rtmp_streamkey}
                                 </span>
                               </div>
-                              <div className="flex items-start gap-2">
-                                <span className="font-medium text-orange-700 min-w-fit">RTMP Input URL:</span>
+                              <div className="flex flex-col gap-1">
+                                <span className="font-medium text-orange-700">RTMP Input URL:</span>
                                 <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
                                   {input.input_url_rtmp+input.input_url_rtmp_streamkey}
                                 </span>
@@ -546,21 +547,21 @@ export default function GlobalManagerStreams() {
                         </div>
                       )}   
                       {input.input_protocol === "SRT" && (
-                        <div className="grid grid-cols-1 gap-4 mb-4"> 
+                        <div className="grid grid-cols-1 gap-3 mb-4"> 
                           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                            <div className="flex items-center gap-2 mb-2">
+                            <div className="flex items-center gap-2 mb-3">
                               <Radio className="w-4 h-4 text-blue-600" />
                               <Label className="text-sm font-semibold text-blue-800">SRT Configuration</Label>
                             </div>
-                            <div className="space-y-2 text-sm">
-                              <div className="flex items-start gap-2">
-                                <span className="font-medium text-blue-700 min-w-fit">URL:</span>
+                            <div className="space-y-3 text-xs md:text-sm">
+                              <div className="flex flex-col gap-1">
+                                <span className="font-medium text-blue-700">URL:</span>
                                 <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
                                   {input.input_url_srt}
                                 </span>
                               </div>  
-                              <div className="flex items-start gap-2"> 
-                                <span className="font-medium text-blue-700 min-w-fit">SRT Input URL:</span>
+                              <div className="flex flex-col gap-1"> 
+                                <span className="font-medium text-blue-700">SRT Input URL:</span>
                                 <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
                                   {input.input_url_srt+'?passphrase='+input.input_url_srt_passphrase+'&streamid='+input.input_url_srt_streamid}
                                 </span> 
@@ -570,14 +571,14 @@ export default function GlobalManagerStreams() {
                         </div>
                       )}   
                       {input.input_protocol === "WEBRTC" && (
-                        <div className="grid grid-cols-1 gap-4 mb-4"> 
+                        <div className="grid grid-cols-1 gap-3 mb-4"> 
                         <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                          <div className="flex items-center gap-2 mb-2">
+                          <div className="flex items-center gap-2 mb-3">
                             <Radio className="w-4 h-4 text-purple-600" />
                             <Label className="text-sm font-semibold text-purple-800">WebRTC Configuration</Label>
                           </div>
-                          <div className="flex items-start gap-2 text-sm">
-                            <span className="font-medium text-purple-700 min-w-fit">URL:</span>
+                          <div className="flex flex-col gap-2 text-xs md:text-sm">
+                            <span className="font-medium text-purple-700">URL:</span>
                             <span className="text-purple-600 break-all text-xs bg-white px-2 py-1 rounded border">
                               {input.input_url_webRTC}
                             </span>
@@ -587,9 +588,9 @@ export default function GlobalManagerStreams() {
                       )}
                       {/* Status Section */}
                       {(input.input_protocol === "RTMP" || input.input_protocol === "SRT") && (
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-                        <div className="flex items-center gap-2">
-                          <Loader2 className="w-4 h-4 text-gray-400" />
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-4">
+                        <div className="flex items-center gap-2.5">
+                          <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
                           <span className="text-sm text-gray-600">
                             {isLoadingPlaybackURLs ? (
                               "Loading playback URLs..."
@@ -602,9 +603,6 @@ export default function GlobalManagerStreams() {
                       )}
                       {input.input_protocol === "WEBRTC" && (
                       <div className="w-full flex flex-col mt-4">
-                        {/* <div className="relative bg-black rounded-lg shadow overflow-hidden border-l-4 border-blue-500">
-
-                        </div>                 */}
                         <PublishSection thumbnailUrl={input.input_url_webRTC} />
                       </div>
                       )}
@@ -614,37 +612,37 @@ export default function GlobalManagerStreams() {
               </div>
 
               {/* Playback URLs Column */}
-              <div className="space-y-6 col-span-1">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-                  <h3 className="text-lg font-semibold text-gray-800">Playback URLs</h3>
-                  <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+              <div className="space-y-5 col-span-1">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="h-2.5 w-2.5 bg-green-500 rounded-full"></div>
+                  <h3 className="text-lg md:text-xl font-semibold text-gray-800">Playback URLs</h3>
+                  <span className="text-xs md:text-sm text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
                     {playbackURLs.length}
                   </span>
                 </div>
 
                 {playbackURLs.length === 0 ? (
-                  <Card className="shadow-sm">
-                    <CardContent className="p-6 text-center">
-                      <div className="text-gray-400 mb-2">
+                  <Card className="shadow-sm h-[45vh] flex items-center">
+                    <CardContent className="p-8 text-center w-full">
+                      <div className="text-gray-400 mb-3">
                         <Radio className="w-12 h-12 mx-auto opacity-20" />
                       </div>
-                      <p className="text-gray-500">No active playback URLs</p>
-                      <p className="text-sm text-gray-400 mt-1"> 
+                      <p className="text-gray-500 text-sm md:text-base">No active playback URLs</p>
+                      <p className="text-xs md:text-sm text-gray-400 mt-2"> 
                         Start streaming to generate playback URLs
                       </p>
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 gap-5">
                     {playbackURLs.map((playbackURL: PlaybackURL) => (
-                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[45vh] mb-2">
-                        <CardContent className="p-4 pt-24">
+                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[45vh] flex flex-col">
+                        <CardContent className="p-5 md:p-6 pt-12 md:pt-16 flex-1 overflow-y-auto">
                           <div className="space-y-4">
                             {/* HLS Section */}
                             {playbackURL.protocol === "HLS" && (
-                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                              <div className="flex items-center justify-between mb-2">
+                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                              <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
                                   <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                                   <Label className="text-sm font-semibold text-blue-800">HLS Playback</Label>
@@ -662,12 +660,12 @@ export default function GlobalManagerStreams() {
                               <div className="text-xs text-blue-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.hls_playback_url || "Not available"}
                               </div>
-                              {playbackURL.hls_playback_url != "xxx" && (<HlsPlay thumbnailUrl={playbackURL.hls_playback_url }/>)}
+                              {playbackURL.hls_playback_url && (<HlsPlay thumbnailUrl={playbackURL.hls_playback_url }/>)}
                             </div>
                             )} 
                             {playbackURL.protocol === "DASH" && (
-                            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                              <div className="flex items-center justify-between mb-2">
+                            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                              <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
                                   <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                                   <Label className="text-sm font-semibold text-green-800">DASH Playback</Label>
@@ -689,8 +687,8 @@ export default function GlobalManagerStreams() {
                             </div> 
                             )}
                             {playbackURL.protocol === "WebRTC" && (
-                            <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
-                              <div className="flex items-center justify-between mb-2">
+                            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                              <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
                                   <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
                                   <Label className="text-sm font-semibold text-purple-800">WebRTC Playback</Label>
@@ -708,11 +706,12 @@ export default function GlobalManagerStreams() {
                               <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
                                 {playbackURL.webrtc_playback_url || "Not available"}
                               </div> 
+                              {playbackURL.webrtc_playback_url && (<PlaySection thumbnailUrl={playbackURL.webrtc_playback_url }/>)}
                             </div>
                             )} 
                             {playbackURL.protocol === "RTMP" && (
-                              <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
-                              <div className="flex items-center justify-between mb-2">
+                              <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                              <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
                                   <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
                                   <Label className="text-sm font-semibold text-purple-800">RTMP Playback</Label>
@@ -733,8 +732,8 @@ export default function GlobalManagerStreams() {
                               </div>
                             )}
                             {playbackURL.protocol === "SRT" && (
-                              <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
-                              <div className="flex items-center justify-between mb-2">
+                              <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                              <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
                                   <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
                                   <Label className="text-sm font-semibold text-purple-800">SRT Playback</Label>
@@ -768,19 +767,19 @@ export default function GlobalManagerStreams() {
  
       {/* Input Form Dialog */}
       <Dialog open={isInputDialogOpen} onOpenChange={setIsInputDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="w-[95vw] sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingInput ? "Edit Stream Source" : "Add New Stream Source"}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg md:text-xl">{editingInput ? "Edit Stream Source" : "Add New Stream Source"}</DialogTitle>
+            <DialogDescription className="text-sm">
               Configure the input and output stream source and connection settings
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex w-full gap-6">
-            <div className="grid gap-4 py-4 flex-1">
-              <div className="grid gap-4">
+          <div className="flex w-full gap-4 md:gap-6">
+            <div className="grid gap-3 md:gap-4 py-2 md:py-4 flex-1">
+              <div className="grid gap-3 md:gap-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="input-name">
+                  <Label htmlFor="input-name" className="text-sm md:text-base">
                     Name <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -788,15 +787,16 @@ export default function GlobalManagerStreams() {
                     placeholder="e.g., Main Camera Feed"
                     value={inputForm.name}
                     onChange={(e) => setInputForm({ ...inputForm, name: e.target.value })}
+                    className="text-sm md:text-base"
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="tenant-select">Tenant <span className="text-destructive">*</span></Label>
+                  <Label htmlFor="tenant-select" className="text-sm md:text-base">Tenant <span className="text-destructive">*</span></Label>
                   <Select
                     value={inputForm.tenant_id ? String(inputForm.tenant_id) : undefined}
                     onValueChange={(value: string) => setInputForm({ ...inputForm, tenant_id: Number(value) })}
                   >
-                    <SelectTrigger id="tenant-select">
+                    <SelectTrigger id="tenant-select" className="text-sm md:text-base">
                       <SelectValue placeholder={isLoadingTenants ? "Loading tenants..." : "Select tenant"} />
                     </SelectTrigger>
                     <SelectContent>
@@ -809,7 +809,7 @@ export default function GlobalManagerStreams() {
                   </Select>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="input-protocol-select">
+                  <Label htmlFor="input-protocol-select" className="text-sm md:text-base">
                     Input Protocol  
                   </Label>
                   <Select
@@ -835,7 +835,7 @@ export default function GlobalManagerStreams() {
                       });
                     }}
                   >
-                    <SelectTrigger id="input-protocol-select">
+                    <SelectTrigger id="input-protocol-select" className="text-sm md:text-base">
                       <SelectValue placeholder="Select input protocol" />
                     </SelectTrigger>
                     <SelectContent>
@@ -848,14 +848,14 @@ export default function GlobalManagerStreams() {
                   </Select>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="output-protocol-select">
+                  <Label htmlFor="output-protocol-select" className="text-sm md:text-base">
                     Output Protocol  
                   </Label>
                   <Select
                     value={inputForm.output_protocol}
                     onValueChange={(value: string) => setInputForm({ ...inputForm, output_protocol: value })}
                   >
-                    <SelectTrigger id="output-protocol-select">
+                    <SelectTrigger id="output-protocol-select" className="text-sm md:text-base">
                       <SelectValue placeholder="Select output protocol" />
                     </SelectTrigger>
                     <SelectContent>
@@ -885,10 +885,10 @@ export default function GlobalManagerStreams() {
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent className="sm:max-w-[400px]">
+        <DialogContent className="w-[95vw] sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle>Confirm Deletion</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg md:text-xl">Confirm Deletion</DialogTitle>
+            <DialogDescription className="text-sm">
               Are you sure you want to delete the stream source "{inputToDelete?.name}"?
               This action cannot be undone.
             </DialogDescription>
@@ -909,3 +909,4 @@ export default function GlobalManagerStreams() {
     </div>
   );
 }
+  

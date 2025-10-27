@@ -505,18 +505,18 @@ export default function UserManagement() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold">User Management</h2>
-          <p className="text-muted-foreground mt-1">Manage users and permissions across tenants</p>
+          <h2 className="text-xl md:text-2xl font-bold">User Management</h2>
+          <p className="text-muted-foreground mt-1 text-sm">Manage users and permissions across tenants</p>
         </div>
-        <div className="flex gap-2">
-          <Button data-testid="button-add-user" onClick={() => setIsAddDialogOpen(true)}>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Button data-testid="button-add-user" onClick={() => setIsAddDialogOpen(true)} className="w-full sm:w-auto">
             <Plus className="w-4 h-4 mr-2" />
             Add User
           </Button>
-          <Button data-testid="button-invite-user" variant="outline" onClick={handleOpenInviteDialog}>
+          <Button data-testid="button-invite-user" variant="outline" onClick={handleOpenInviteDialog} className="w-full sm:w-auto">
             <Shield className="w-4 h-4 mr-2" />
             Invite User
           </Button>
@@ -536,7 +536,7 @@ export default function UserManagement() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -548,7 +548,7 @@ export default function UserManagement() {
               />
             </div>
             <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="w-40" data-testid="select-role-filter">
+              <SelectTrigger className="w-full sm:w-40" data-testid="select-role-filter">
                 <SelectValue placeholder="All Roles" />
               </SelectTrigger>
               <SelectContent>
@@ -577,66 +577,66 @@ export default function UserManagement() {
             {filteredUsers.map((user) => (
               <div
                 key={user.id}
-                className="flex items-center gap-4 p-4 rounded-lg border hover-elevate"
+                className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-3 md:p-4 rounded-lg border hover-elevate"
                 data-testid={`user-item-${user.id}`}
               >
-                <Avatar className="w-10 h-10">
-                  <AvatarFallback>
-                    {(user.full_name || user.username).substring(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <Avatar className="w-10 h-10 shrink-0">
+                    <AvatarFallback>
+                      {(user.full_name || user.username).substring(0, 2).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-semibold truncate">{user.full_name || user.username}</h3>
-                    <Badge variant="outline" className={getRoleColor(user.role)}>
-                      {getRoleDisplay(user.role)}
-                    </Badge>
-                    {user.mfa_enabled && (
-                      <Badge variant="outline" className="bg-chart-2/20 text-chart-2">
-                        <Shield className="w-3 h-3 mr-1" />
-                        MFA
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold truncate text-sm md:text-base">{user.full_name || user.username}</h3>
+                      <Badge variant="outline" className={`${getRoleColor(user.role)} text-xs`}>
+                        {getRoleDisplay(user.role)}
                       </Badge>
-                    )}
-                    {!user.is_active && (
-                      <Badge variant="outline" className="bg-muted text-muted-foreground">
-                        Inactive
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-3 mt-1">
-                    <p className="text-sm text-muted-foreground">{user.email}</p>
-                    {user.tenant_assignments && user.tenant_assignments.length > 0 && (
-                      <>
-                        <span className="text-muted-foreground">•</span>
-                        <div className="flex flex-wrap gap-1">
-                          {user.tenant_assignments.map((assignment, index) => (
-                            <span key={assignment.id} className="inline-flex items-center gap-1">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive hover:border-destructive"
-                                onClick={() => handleRemoveTenantAssignment(user.id, assignment.id, assignment.name)}
-                                disabled={isSaving}
-                              >
-                                {assignment.name}
-                                <span className="ml-1 text-xs">×</span>
-                              </Button>
-                              {index < user.tenant_assignments!.length - 1 && (
-                                <span className="text-muted-foreground"> </span>
-                              )}
-                            </span>
-                          ))}
-                        </div>
-                      </>
-                    )}
+                      {user.mfa_enabled && (
+                        <Badge variant="outline" className="bg-chart-2/20 text-chart-2 text-xs">
+                          <Shield className="w-3 h-3 mr-1" />
+                          MFA
+                        </Badge>
+                      )}
+                      {!user.is_active && (
+                        <Badge variant="outline" className="bg-muted text-muted-foreground text-xs">
+                          Inactive
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                      <p className="text-xs md:text-sm text-muted-foreground truncate">{user.email}</p>
+                      {user.tenant_assignments && user.tenant_assignments.length > 0 && (
+                        <>
+                          <span className="text-muted-foreground hidden sm:inline">•</span>
+                          <div className="flex flex-wrap gap-1">
+                            {user.tenant_assignments.map((assignment) => (
+                              <span key={assignment.id} className="inline-flex items-center gap-1">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive hover:border-destructive"
+                                  onClick={() => handleRemoveTenantAssignment(user.id, assignment.id, assignment.name)}
+                                  disabled={isSaving}
+                                >
+                                  {assignment.name}
+                                  <span className="ml-1 text-xs">×</span>
+                                </Button>
+                              </span>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">  
+                <div className="flex items-center gap-2 shrink-0 sm:justify-end">  
                   <Button
                     size="icon"
                     variant="ghost"
+                    className="h-9 w-9"
                     onClick={() => handleImpersonateUser(user)}
                     data-testid={`button-impersonate-${user.id}`}
                     disabled={isSaving || !user.is_active}
@@ -647,6 +647,7 @@ export default function UserManagement() {
                   <Button
                     size="icon"
                     variant="ghost"
+                    className="h-9 w-9"
                     onClick={() => handleOpenEditDialog(user)}
                     data-testid={`button-edit-${user.id}`}
                   >
@@ -655,6 +656,7 @@ export default function UserManagement() {
                   <Button
                     size="icon"
                     variant="ghost"
+                    className="h-9 w-9"
                     onClick={() => handleOpenDeleteDialog(user)}
                     data-testid={`button-delete-${user.id}`}
                   >
@@ -670,10 +672,10 @@ export default function UserManagement() {
 
       {/* Add User Dialog */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="w-[95vw] sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Add New User</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg md:text-xl">Add New User</DialogTitle>
+            <DialogDescription className="text-sm">
               Create a new user account. Fill in the details below.
             </DialogDescription>
           </DialogHeader>
@@ -769,10 +771,10 @@ export default function UserManagement() {
 
       {/* Edit User Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="w-[95vw] sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Edit User</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg md:text-xl">Edit User</DialogTitle>
+            <DialogDescription className="text-sm">
               Update user information below.
             </DialogDescription>
           </DialogHeader>
@@ -868,10 +870,10 @@ export default function UserManagement() {
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="w-[95vw] sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Delete User</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg md:text-xl">Delete User</DialogTitle>
+            <DialogDescription className="text-sm">
               Are you sure you want to delete this user? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
@@ -929,10 +931,10 @@ export default function UserManagement() {
 
       {/* Invite User Dialog */}
       <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="w-[95vw] sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Invite User to Tenant</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-lg md:text-xl">Invite User to Tenant</DialogTitle>
+            <DialogDescription className="text-sm">
               Select a user and tenant to create an assignment. This will allow the user to access the tenant's resources.
             </DialogDescription>
           </DialogHeader>

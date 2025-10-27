@@ -22,7 +22,6 @@ interface Manager {
 interface Tenant {
   id: number;
   name: string;
-  subdomain: string;
   status: "active" | "suspended";
   user_count: number;
   stream_count: number;
@@ -44,14 +43,12 @@ export default function TenantManagement() {
   // Form state for new tenant
   const [newTenant, setNewTenant] = useState({
     name: "",
-    subdomain: "",
     status: "active" as "active" | "suspended",
   });
 
   // Form state for editing tenant
   const [editTenant, setEditTenant] = useState({
     name: "",
-    subdomain: "",
     status: "active" as "active" | "suspended",
   });
   
@@ -113,7 +110,7 @@ export default function TenantManagement() {
   };
 
   const handleAddTenant = async () => {
-    if (!newTenant.name.trim() || !newTenant.subdomain.trim()) {
+    if (!newTenant.name.trim()) {
       toast({
         title: "Validation Error",
         description: "Please fill in all required fields",
@@ -126,7 +123,6 @@ export default function TenantManagement() {
       setIsSaving(true);
       const createdTenant = await api.createTenant({
         name: newTenant.name,
-        subdomain: newTenant.subdomain,
         status: newTenant.status,
       });
       
@@ -140,7 +136,6 @@ export default function TenantManagement() {
       // Reset form and close dialog
       setNewTenant({
         name: "",
-        subdomain: "",
         status: "active",
       });
       setIsAddDialogOpen(false);
@@ -159,7 +154,6 @@ export default function TenantManagement() {
     // Reset form and close dialog
     setNewTenant({
       name: "",
-      subdomain: "",
       status: "active",
     });
     setIsAddDialogOpen(false);
@@ -169,14 +163,13 @@ export default function TenantManagement() {
     setSelectedTenant(tenant);
     setEditTenant({
       name: tenant.name,
-      subdomain: tenant.subdomain,
       status: tenant.status,
     });
     setIsEditDialogOpen(true);
   };
 
   const handleSaveEdit = async () => {
-    if (!editTenant.name.trim() || !editTenant.subdomain.trim()) {
+    if (!editTenant.name.trim()) {
       toast({
         title: "Validation Error",
         description: "Please fill in all required fields",
@@ -191,7 +184,6 @@ export default function TenantManagement() {
       setIsSaving(true);
       const updatedTenant = await api.updateTenant(selectedTenant.id, {
         name: editTenant.name,
-        subdomain: editTenant.subdomain,
         status: editTenant.status,
       });
 
@@ -212,7 +204,6 @@ export default function TenantManagement() {
       // Reset and close
       setEditTenant({
         name: "",
-        subdomain: "",
         status: "active",
       });
       setSelectedTenant(null);
@@ -231,7 +222,6 @@ export default function TenantManagement() {
   const handleCancelEdit = () => {
     setEditTenant({
       name: "",
-      subdomain: "",
       status: "active",
     });
     setSelectedTenant(null);
@@ -278,8 +268,7 @@ export default function TenantManagement() {
   };
 
   const filteredTenants = tenants.filter(tenant =>
-    tenant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    tenant.subdomain.toLowerCase().includes(searchQuery.toLowerCase())
+    tenant.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -349,19 +338,7 @@ export default function TenantManagement() {
                           </Badge>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 mt-1">
-                        <p className="text-sm text-muted-foreground font-mono">
-                          {tenant.subdomain}.ligstream.com
-                        </p>
-                        {/* <span className="text-muted-foreground">•</span>
-                        <p className="text-sm text-muted-foreground">
-                          {tenant.user_count} users
-                        </p> */}
-                        {/* <span className="text-muted-foreground">•</span>
-                        <p className="text-sm text-muted-foreground">
-                          {tenant.stream_count} streams
-                        </p> */}
-                      </div>
+                      {/* Removed subdomain display */}
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -446,27 +423,6 @@ export default function TenantManagement() {
             </div>
             
             <div className="grid gap-2">
-              <Label htmlFor="tenant-subdomain">
-                Subdomain <span className="text-destructive">*</span>
-              </Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="tenant-subdomain"
-                  placeholder="e.g., acme"
-                  value={newTenant.subdomain}
-                  onChange={(e) => setNewTenant({ ...newTenant, subdomain: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
-                  className="flex-1"
-                />
-                <span className="text-sm text-muted-foreground whitespace-nowrap">
-                  .ligstream.com
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Only lowercase letters, numbers, and hyphens allowed
-              </p>
-            </div>
-            
-            <div className="grid gap-2">
               <Label htmlFor="tenant-status">Status</Label>
               <Select
                 value={newTenant.status}
@@ -495,7 +451,7 @@ export default function TenantManagement() {
             </Button>
             <Button 
               onClick={handleAddTenant}
-              disabled={!newTenant.name.trim() || !newTenant.subdomain.trim() || isSaving}
+              disabled={!newTenant.name.trim() || isSaving}
             >
               {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Save
@@ -528,27 +484,6 @@ export default function TenantManagement() {
             </div>
             
             <div className="grid gap-2">
-              <Label htmlFor="edit-tenant-subdomain">
-                Subdomain <span className="text-destructive">*</span>
-              </Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="edit-tenant-subdomain"
-                  placeholder="e.g., acme"
-                  value={editTenant.subdomain}
-                  onChange={(e) => setEditTenant({ ...editTenant, subdomain: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
-                  className="flex-1"
-                />
-                <span className="text-sm text-muted-foreground whitespace-nowrap">
-                  .ligstream.com
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Only lowercase letters, numbers, and hyphens allowed
-              </p>
-            </div>
-            
-            <div className="grid gap-2">
               <Label htmlFor="edit-tenant-status">Status</Label>
               <Select
                 value={editTenant.status}
@@ -577,7 +512,7 @@ export default function TenantManagement() {
             </Button>
             <Button 
               onClick={handleSaveEdit}
-              disabled={!editTenant.name.trim() || !editTenant.subdomain.trim() || isSaving}
+              disabled={!editTenant.name.trim() || isSaving}
             >
               {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Save Changes
@@ -598,24 +533,21 @@ export default function TenantManagement() {
           
           {selectedTenant && (
             <div className="py-4">
-              <div className="bg-muted p-4 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-destructive/10 rounded-lg flex items-center justify-center">
-                    <Building2 className="w-5 h-5 text-destructive" />
+                <div className="bg-muted p-4 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-destructive/10 rounded-lg flex items-center justify-center">
+                      <Building2 className="w-5 h-5 text-destructive" />
+                    </div>
+                    <div>
+                      <p className="font-semibold">{selectedTenant.name}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-semibold">{selectedTenant.name}</p>
-                    <p className="text-sm text-muted-foreground font-mono">
-                      {selectedTenant.subdomain}.ligstream.com
+                  <div className="mt-3 pt-3 border-t">
+                    <p className="text-sm text-muted-foreground">
+                      This will delete all users and streams.
                     </p>
                   </div>
                 </div>
-                <div className="mt-3 pt-3 border-t">
-                  <p className="text-sm text-muted-foreground">
-                    This will delete all users and streams.
-                  </p>
-                </div>
-              </div>
             </div>
           )}
           

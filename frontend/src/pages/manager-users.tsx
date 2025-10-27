@@ -40,7 +40,7 @@ export default function GlobalManagerUsers() {
   const [allUsers, setAllUsers] = useState<UserResponse[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<UserResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true); 
-  const [availableTenants, setAvailableTenants] = useState<{id: number; name: string; subdomain: string}[]>([]);
+  const [availableTenants, setAvailableTenants] = useState<{id: number; name: string}[]>([]);
   const [isLoadingTenants, setIsLoadingTenants] = useState(false);
   const { toast } = useToast();
 
@@ -542,7 +542,7 @@ export default function GlobalManagerUsers() {
                 <SelectContent>
                   {availableTenants.map((tenant) => (
                     <SelectItem key={tenant.id} value={tenant.id.toString()}>
-                      {tenant.name} ({tenant.subdomain})
+                      {tenant.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

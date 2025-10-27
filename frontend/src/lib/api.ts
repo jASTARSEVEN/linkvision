@@ -462,7 +462,6 @@ class ApiService {
    */
   async createTenant(tenantData: {
     name: string;
-    subdomain: string;
     description?: string;
     status?: string;
     max_users?: number;
@@ -480,7 +479,6 @@ class ApiService {
    */
   async updateTenant(tenantId: number, tenantData: {
     name?: string;
-    subdomain?: string;
     description?: string;
     status?: string;
     max_users?: number;

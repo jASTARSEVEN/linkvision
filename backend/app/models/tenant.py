@@ -15,7 +15,6 @@ class Tenant(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, unique=True, index=True, nullable=False)
-    slug = Column(String, unique=True, index=True, nullable=False)
     description = Column(String, nullable=True)
     
     # Status
@@ -40,5 +39,5 @@ class Tenant(Base):
     output_streams = relationship("OutputStream", back_populates="tenant")
     
     def __repr__(self):
-        return f"<Tenant(id={self.id}, name={self.name}, slug={self.slug})>"
+        return f"<Tenant(id={self.id}, name={self.name})>"
 

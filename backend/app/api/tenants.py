@@ -233,7 +233,6 @@ def get_my_tenants(
         TenantResponse.from_tenant_individual(
             tenant.id,
             tenant.name,
-            tenant.slug,
             tenant.description,
             tenant.is_active,
             tenant.max_users,

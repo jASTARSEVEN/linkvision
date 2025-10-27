@@ -20,19 +20,14 @@ class TenantService:
     @staticmethod
     def create_tenant(db: Session, tenant_data: TenantCreate) -> Tenant:
         """Create a new tenant"""
-        # Check if name or slug already exists
+        # Check if name already exists
         existing_name = db.query(Tenant).filter(Tenant.name == tenant_data.name).first()
         if existing_name:
             raise ValueError("Tenant name already exists")
         
-        existing_slug = db.query(Tenant).filter(Tenant.slug == tenant_data.subdomain).first()
-        if existing_slug:
-            raise ValueError("Tenant subdomain already exists")
-        
         # Create tenant
         tenant = Tenant(
             name=tenant_data.name,
-            slug=tenant_data.subdomain,
             description=tenant_data.description,
             is_active=(tenant_data.status == "active"),
             max_users=tenant_data.max_users,
@@ -53,11 +48,6 @@ class TenantService:
         return db.query(Tenant).filter(Tenant.id == tenant_id).first()
     
     @staticmethod
-    def get_tenant_by_slug(db: Session, slug: str) -> Optional[Tenant]:
-        """Get tenant by slug"""
-        return db.query(Tenant).filter(Tenant.slug == slug).first()
-    
-    @staticmethod
     def get_tenants(db: Session, skip: int = 0, limit: int = 100) -> List[Tenant]:
         """Get all tenants with pagination"""
         return db.query(Tenant).offset(skip).limit(limit).all()
@@ -68,7 +58,6 @@ class TenantService:
         return db.query(
             Tenant.id,
             Tenant.name,
-            Tenant.slug,
             Tenant.description,
             Tenant.is_active,
             Tenant.max_users,
@@ -89,17 +78,6 @@ class TenantService:
     def update_tenant(db: Session, tenant: Tenant, tenant_data: TenantUpdate) -> Tenant:
         """Update a tenant"""
         update_data = tenant_data.model_dump(exclude_unset=True)
-        
-        # Map subdomain to slug
-        if 'subdomain' in update_data:
-            update_data['slug'] = update_data.pop('subdomain')
-            # Check if slug already exists (excluding current tenant)
-            existing_slug = db.query(Tenant).filter(
-                Tenant.slug == update_data['slug'],
-                Tenant.id != tenant.id
-            ).first()
-            if existing_slug:
-                raise ValueError("Tenant subdomain already exists")
         
         # Map status to is_active
         if 'status' in update_data:
@@ -164,7 +142,6 @@ class TenantService:
         return db.query(
             Tenant.id,
             Tenant.name,
-            Tenant.slug,
             Tenant.description,
             Tenant.is_active,
             Tenant.max_users,

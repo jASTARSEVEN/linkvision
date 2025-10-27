@@ -31,7 +31,6 @@ class AssignManagerDetail(AssignManagerResponse):
     manager_email: Optional[str] = None
     manager_full_name: Optional[str] = None
     tenant_name: Optional[str] = None
-    tenant_subdomain: Optional[str] = None
     
     model_config = ConfigDict(from_attributes=True)
 

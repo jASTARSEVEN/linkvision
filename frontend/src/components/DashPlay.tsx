@@ -85,45 +85,42 @@ const DashPlay: React.FC<DashPlayProps> = ({ thumbnailUrl }) => {
   }
 
   return (
-    <section className="flex flex-1 h-full">
-      <div className="row relative mt-2 flex-1">
-        <div className="relative w-full h-full flex">
-          <video
-            ref={videoRef}
-            id="remoteVideo"
-            preload="metadata"
-            playsInline
-            controls={!showPlayButton}
-            style={{
-              width: '100%',
-              height: 'auto',
-              display: 'block',
-              backgroundColor: '#000',
-              cursor: showPlayButton ? 'pointer' : 'default',
-            }}
-            onClick={handleVideoClick}
-            onLoadedMetadata={() => {
-              // Show play button if video loaded but autoplay was blocked
-              if (!hasUserInteracted && videoRef.current && videoRef.current.paused) {
-                setShowPlayButton(true)
-              }
-            }}
-          />
+    <div className="relative">
+      <video
+        ref={videoRef}
+        id="remoteVideo"
+        preload="metadata"
+        playsInline
+        controls={!showPlayButton}
+        autoPlay
+        style={{
+          width: '100%',
+          height: 'auto',
+          display: 'block',
+          backgroundColor: '#000',
+          cursor: showPlayButton ? 'pointer' : 'default',
+        }}
+        onClick={handleVideoClick}
+        onLoadedMetadata={() => {
+          // Show play button if video loaded but autoplay was blocked
+          if (!hasUserInteracted && videoRef.current && videoRef.current.paused) {
+            setShowPlayButton(true)
+          }
+        }}
+      />
 
-          {showPlayButton && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-              <button
-                onClick={handlePlayClick}
-                className="bg-white/20 hover:bg-white/30 rounded-full p-4 transition-colors group"
-                aria-label="Play video"
-              >
-                <Play className="w-8 h-8 text-white group-hover:scale-110 transition-transform" fill="currentColor" />
-              </button>
-            </div>
-          )}
+      {/* {showPlayButton && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+          <button
+            onClick={handlePlayClick}
+            className="bg-white/20 hover:bg-white/30 rounded-full p-4 transition-colors group"
+            aria-label="Play video"
+          >
+            <Play className="w-8 h-8 text-white group-hover:scale-110 transition-transform" fill="currentColor" />
+          </button>
         </div>
-      </div>
-    </section>
+      )} */}
+    </div> 
   );
 };
 

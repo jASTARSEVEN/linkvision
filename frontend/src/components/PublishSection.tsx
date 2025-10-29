@@ -28,11 +28,13 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
         const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
         if (outputStream && typeof outputStream.status === 'boolean') {
           setOutputStreamStatus(outputStream.status);
-          handleStartPublish();
+          if (outputStream.status) {
+            handleStartPublish();
+          }  
           console.log('Fetched output stream status:', outputStream.status);
         }
       } catch (error: any) {
-        handleStopPublish();
+        // handleStopPublish()
         // Output stream might not exist yet, which is fine
         console.log('Could not fetch output stream status:', error?.message || error);
         setOutputStreamStatus(null);
@@ -43,20 +45,20 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
   }, [uid, tenantId]);
 
   // Turn off camera and microphone when isActive() becomes false
-  useEffect(() => {
-    const active = isActive() || outputStreamStatus;
-    if (!active && videoRef.current?.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      if (stream) {
-        stream.getTracks().forEach((track: MediaStreamTrack) => {
-          track.stop();
-          console.log('Stopped track:', track.kind);
-        });
-        videoRef.current.srcObject = null;
-        console.log('Camera and microphone turned off because isActive() is false');
-      }
-    }
-  }, [isActive, outputStreamStatus]);
+  // useEffect(() => {
+  //   const active = isActive() || outputStreamStatus;
+  //   if (!active && videoRef.current?.srcObject) {
+  //     const stream = videoRef.current.srcObject as MediaStream;
+  //     if (stream) {
+  //       stream.getTracks().forEach((track: MediaStreamTrack) => {
+  //         track.stop();
+  //         console.log('Stopped track:', track.kind);
+  //       });
+  //       videoRef.current.srcObject = null;
+  //       console.log('Camera and microphone turned off because isActive() is false');
+  //     }
+  //   }
+  // }, [isActive, outputStreamStatus]);
 
   // Debug logging
   // console.log('PublishSection rendered with thumbnailUrl:', thumbnailUrl);
@@ -78,10 +80,10 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
     try {
       if (videoRef.current) {
         await start(publishUrl, videoRef.current);
-        toast({
-          title: "Success",
-          description: "Publishing started successfully!",
-        });
+        // toast({
+        //   title: "Success",
+        //   description: "Publishing started successfully!",
+        // });
       }
     } catch (e: any) {
       console.error(e);
@@ -100,10 +102,10 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
     try {
       if (videoRef.current) {
         await stop(videoRef.current);
-        toast({
-          title: "Success",
-          description: "Publishing stopped successfully!",
-        });
+        // toast({
+        //   title: "Success",
+        //   description: "Publishing stopped successfully!",
+        // });
       }
     } catch (e: any) {
       console.error(e);
@@ -167,8 +169,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
           >
             {isPublishing ? (
               <>
-                <Loader2 size={16} className="animate-spin mr-2" />
-                Processing...
+                <Loader2 size={16} className="animate-spin mr-2" /> 
               </>
             ) : isStopping ? (
               <>

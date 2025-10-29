@@ -588,8 +588,7 @@ export default function GlobalManagerStreams() {
                       {/* Status Section */}
                       {(input.input_protocol === "RTMP" || input.input_protocol === "SRT") && (
                       <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-4">
-                        <div className="flex items-center gap-2.5">
-                          <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
+                        <div className="flex items-center gap-2.5"> 
                           <span className="text-sm text-gray-600">
                             {isLoadingPlaybackURLs ? (
                               "Loading playback URLs..."

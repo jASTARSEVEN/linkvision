@@ -7,42 +7,62 @@ from pydantic import Field, field_validator
 
 
 class Settings(BaseSettings):
-    """Application settings"""
+    """Application settings loaded from environment variables"""
     
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
-        case_sensitive=False
+        case_sensitive=False,
+        extra="ignore",  # Ignore extra fields in .env
     )
     
     # Application
-    app_name: str = "LigStream"
-    app_version: str = "1.0.0"
-    app_env: str = "development"
-    debug: bool = True
+    app_name: str = Field(default="LigStream", description="Application name")
+    app_version: str = Field(default="1.0.0", description="Application version")
+    app_env: str = Field(default="development", description="Environment: development, staging, production")
+    debug: bool = Field(default=True, description="Enable debug mode")
     
     # Server
-    host: str = "0.0.0.0"
-    port: int = 8000
+    host: str = Field(default="0.0.0.0", description="Server host")
+    port: int = Field(default=8000, description="Server port")
     
-    # Database - Using SQLite for development
-    database_url: str = "sqlite:///./ligstream.db"
-    database_echo: bool = True
+    # Database
+    database_url: str = Field(
+        default="sqlite:///./ligstream.db",
+        description="Database connection URL"
+    )
+    database_echo: bool = Field(
+        default=True,
+        description="Echo SQL queries (for debugging)"
+    )
     
     # Redis
-    redis_url: str = "redis://localhost:6379/0"
-    
-    # Security
-    secret_key: str = Field(
-        default="dev-secret-key-change-in-production-min-32-chars-required",
-        min_length=32
+    redis_url: str = Field(
+        default="redis://localhost:6379/0",
+        description="Redis connection URL"
     )
-    algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60
-    refresh_token_expire_days: int = 7
+    
+    # Security - IMPORTANT: Override these in production via environment variables
+    secret_key: str = Field(
+        default="your-secret-key-here-change-in-production",
+        min_length=32,
+        description="JWT secret key - MUST be overridden in production"
+    )
+    algorithm: str = Field(default="HS256", description="JWT algorithm")
+    access_token_expire_minutes: int = Field(
+        default=60,
+        description="Access token expiration in minutes"
+    )
+    refresh_token_expire_days: int = Field(
+        default=7,
+        description="Refresh token expiration in days"
+    )
     
     # CORS
-    allowed_origins: Union[List[str], str] = ["*"]
+    allowed_origins: Union[List[str], str] = Field(
+        default=["*"],
+        description="Allowed CORS origins (comma-separated string or list)"
+    )
     
     @field_validator('allowed_origins', mode='before')
     @classmethod
@@ -54,31 +74,73 @@ class Settings(BaseSettings):
         return v
     
     # Streaming
-    max_streams_per_user: int = 10
-    stream_buffer_size: int = 1024
-    rtmp_server_url: str = "rtmp://localhost:1935"
-    hls_output_path: str = "/var/www/streams"
+    max_streams_per_user: int = Field(
+        default=10,
+        description="Maximum streams per user"
+    )
+    stream_buffer_size: int = Field(
+        default=1024,
+        description="Stream buffer size in bytes"
+    )
+    rtmp_server_url: str = Field(
+        default="rtmp://localhost:1935",
+        description="RTMP server URL"
+    )
+    hls_output_path: str = Field(
+        default="/var/www/streams",
+        description="HLS output directory path"
+    )
     
     # File Storage
-    upload_dir: str = "./uploads"
-    max_upload_size: int = 104857600  # 100MB
+    upload_dir: str = Field(
+        default="./uploads",
+        description="Directory for file uploads"
+    )
+    max_upload_size: int = Field(
+        default=104857600,  # 100MB
+        description="Maximum upload size in bytes"
+    )
     
     # Logging
-    log_level: str = "INFO"
-    log_file: str = "./logs/app.log"
+    log_level: str = Field(
+        default="INFO",
+        description="Logging level: DEBUG, INFO, WARNING, ERROR, CRITICAL"
+    )
+    log_file: str = Field(
+        default="./logs/app.log",
+        description="Log file path"
+    )
     
-    CLOUDFLARE_ACCOUNT_ID: str = "6b4c63392e4ac7d41ed7c119590f9023"
-    CLOUDFLARE_API_TOKEN: str = "b8FUKYg1P_kyGdUHO2a_G1Lsyq-Az24721ijNkhK"  
+    # Cloudflare - REQUIRED: Set these via environment variables
+    cloudflare_account_id: str = Field(
+        default="",
+        description="Cloudflare Account ID - REQUIRED in production"
+    )
+    cloudflare_api_token: str = Field(
+        default="",
+        description="Cloudflare API Token - REQUIRED in production"
+    )
 
-    MFA_ENCRYPTION_KEY: str = "8EDzF6YITqjOCbU3i2wT0D2gFfqlRWkJvdt0A7gElVg="
+    # MFA Encryption - REQUIRED: Set this via environment variable
+    mfa_encryption_key: str = Field(
+        default="",
+        description="MFA encryption key (base64) - REQUIRED for MFA functionality"
+    )
 
     @property
     def is_production(self) -> bool:
+        """Check if running in production environment"""
         return self.app_env == "production"
     
     @property
     def is_development(self) -> bool:
+        """Check if running in development environment"""
         return self.app_env == "development"
+    
+    @property
+    def is_staging(self) -> bool:
+        """Check if running in staging environment"""
+        return self.app_env == "staging"
 
 
 settings = Settings()

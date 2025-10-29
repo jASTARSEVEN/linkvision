@@ -29,6 +29,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.database import Base
 from app.models import User, Tenant, Stream, StreamSession, InputStream, OutputStream, AssignManager
 
+# Import settings to get DATABASE_URL from environment variables
+from app.config import settings
+
+# Override the sqlalchemy.url with the one from settings (environment variables)
+# This prevents hardcoding credentials in alembic.ini
+config.set_main_option("sqlalchemy.url", settings.database_url)
+
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

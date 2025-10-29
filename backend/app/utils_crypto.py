@@ -8,7 +8,7 @@ from app.config import settings
 # If MFA_ENCRYPTION_KEY is not set or invalid, generate one from SECRET_KEY
 def get_fernet_key():
     """Get or create a valid Fernet key"""
-    key_string = settings.MFA_ENCRYPTION_KEY
+    key_string = settings.mfa_encryption_key
     
     # If the key is not a valid base64 Fernet key, derive one from it
     try:

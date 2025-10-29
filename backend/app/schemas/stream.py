@@ -53,6 +53,14 @@ class StreamResponse(StreamBase):
     input_protocol: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
+    
+    # Output stream fields
+    protocol: Optional[str] = None
+    webrtc_playback_url: Optional[str] = None
+    hls_playback_url: Optional[str] = None
+    dash_playback_url: Optional[str] = None
+    srt_playback_url: Optional[str] = None
+    rtmp_playback_url: Optional[str] = None
 
 
 class StreamSessionResponse(BaseModel):

@@ -84,8 +84,9 @@ def get_stream(stream_id: int, db: Session = Depends(get_db)):
     # For now, all streams are accessible (removed is_public field from unified model)
     # TODO: Implement proper visibility controls if needed
 
-    # Enrich stream with tenant information
+    # Enrich stream with tenant and output stream information
     stream = StreamService.enrich_stream_with_tenant(db, stream)
+    stream = StreamService.enrich_stream_with_output_data(db, stream)
     return stream
 
 

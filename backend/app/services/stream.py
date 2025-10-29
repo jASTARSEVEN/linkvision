@@ -48,6 +48,23 @@ class StreamService:
         return stream
     
     @staticmethod
+    def enrich_stream_with_output_data(db: Session, stream: Stream) -> Stream:
+        """Add output stream data to stream object"""
+        if stream.input_uid:
+            output_stream = db.query(OutputStream).filter(
+                OutputStream.input_uid == stream.input_uid
+            ).first()
+            
+            if output_stream:
+                stream.protocol = output_stream.protocol.value if output_stream.protocol else None
+                stream.webrtc_playback_url = output_stream.webrtc_playback_url
+                stream.hls_playback_url = output_stream.hls_playback_url
+                stream.dash_playback_url = output_stream.dash_playback_url
+                stream.srt_playback_url = output_stream.srt_playback_url
+                stream.rtmp_playback_url = output_stream.rtmp_playback_url
+        return stream
+    
+    @staticmethod
     def create_stream(
         db: Session, 
         stream_data: StreamCreate
@@ -247,7 +264,15 @@ class StreamService:
                     Stream.status == 0,  # 0 = live
                     Stream.tenant_id.in_(tenant_ids)
                 ).limit(limit).all()
-        return [StreamService.enrich_stream_with_tenant(db, stream) for stream in streams]
+        
+        # Enrich streams with tenant and output data
+        enriched_streams = []
+        for stream in streams:
+            stream = StreamService.enrich_stream_with_tenant(db, stream)
+            stream = StreamService.enrich_stream_with_output_data(db, stream)
+            enriched_streams.append(stream)
+        
+        return enriched_streams
     
     @staticmethod
     def get_stream_sessions(db: Session, stream_id: int) -> List[StreamSession]:

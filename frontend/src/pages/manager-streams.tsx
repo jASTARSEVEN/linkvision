@@ -35,6 +35,7 @@ interface Stream {
   input_uid?: string; // Unique identifier for the input stream
   input_protocol?: string;
   output_protocol?: string;
+  protocol?: string;
   input_url_rtmp: string;
   input_url_rtmp_streamkey: string;
   input_url_srt: string;
@@ -455,7 +456,8 @@ export default function GlobalManagerStreams() {
     );
   });
   
-  console.log("@filteredInputs#playbackURLs", playbackURLs, playbackURLs.length);
+  console.log("@filteredInputs#playbackURLs", filteredInputs);
+
   return (
     <div className="p-4 md:p-6 lg:p-8 space-y-6">
       {/* Page Header */}
@@ -612,11 +614,11 @@ export default function GlobalManagerStreams() {
                   <div className="h-2.5 w-2.5 bg-green-500 rounded-full"></div>
                   <h3 className="text-lg md:text-xl font-semibold text-gray-800">Playback URLs</h3>
                   <span className="text-xs md:text-sm text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
-                    {playbackURLs.length}
+                    {filteredInputs.length}
                   </span>
                 </div>
 
-                {playbackURLs.length === 0 ? (
+                {filteredInputs.length === 0 ? (
                   <Card className="shadow-sm h-[45vh] flex items-center">
                     <CardContent className="p-8 text-center w-full">
                       <div className="text-gray-400 mb-3">
@@ -630,12 +632,12 @@ export default function GlobalManagerStreams() {
                   </Card>
                 ) : (
                   <div className="grid grid-cols-1 gap-5">
-                    {playbackURLs.map((playbackURL: PlaybackURL) => (
-                      <Card key={playbackURL.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[45vh] flex flex-col">
+                    {filteredInputs.map((input: Stream) => (
+                      <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200 h-[45vh] flex flex-col">
                         <CardContent className="p-5 md:p-6 pt-12 md:pt-16 flex-1 overflow-y-auto">
                           <div className="space-y-4">
                             {/* HLS Section */}
-                            {playbackURL.protocol === "HLS" && (
+                            {input.protocol?.toLocaleUpperCase() === "HLS" && (
                             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                               <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
@@ -645,7 +647,7 @@ export default function GlobalManagerStreams() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => handleCopyToClipboard(playbackURL.hls_playback_url || "", "HLS URL")}
+                                  onClick={() => handleCopyToClipboard(input.hls_playback_url || "", "HLS URL")}
                                   className="h-7 px-2 text-xs"
                                 >
                                   <Copy className="w-3 h-3 mr-1" />
@@ -653,12 +655,12 @@ export default function GlobalManagerStreams() {
                                 </Button>
                               </div>
                               <div className="text-xs text-blue-600 break-all bg-white p-2 rounded border font-mono">
-                                {playbackURL.hls_playback_url || "Not available"}
+                                {input.hls_playback_url || "Not available"}
                               </div>
-                              {playbackURL.hls_playback_url && (<HlsPlay thumbnailUrl={playbackURL.hls_playback_url }/>)}
+                              {input.hls_playback_url && (<HlsPlay thumbnailUrl={input.hls_playback_url }/>)}
                             </div>
                             )} 
-                            {playbackURL.protocol === "DASH" && (
+                            {input.protocol?.toLocaleUpperCase() === "DASH" && (
                             <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                               <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
@@ -668,7 +670,7 @@ export default function GlobalManagerStreams() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => handleCopyToClipboard(playbackURL.dash_playback_url || "", "DASH URL")}
+                                  onClick={() => handleCopyToClipboard(input.dash_playback_url || "", "DASH URL")}
                                   className="h-7 px-2 text-xs"
                                 >
                                   <Copy className="w-3 h-3 mr-1" />
@@ -676,12 +678,12 @@ export default function GlobalManagerStreams() {
                                 </Button>
                               </div>
                               <div className="text-xs text-green-600 break-all bg-white p-2 rounded border font-mono">
-                                {playbackURL.dash_playback_url || "Not available"}
+                                {input.dash_playback_url || "Not available"}
                               </div>
-                              {playbackURL.dash_playback_url && (<DashPlay thumbnailUrl={playbackURL.dash_playback_url }/>)} 
+                              {input.dash_playback_url && (<DashPlay thumbnailUrl={input.dash_playback_url }/>)} 
                             </div> 
                             )}
-                            {playbackURL.protocol === "WebRTC" && (
+                            {input.protocol?.toLocaleUpperCase() === "WEBRTC" && (
                             <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
                               <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
@@ -691,7 +693,7 @@ export default function GlobalManagerStreams() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => handleCopyToClipboard(playbackURL.webrtc_playback_url, "WebRTC URL")}
+                                  onClick={() => handleCopyToClipboard(input.webrtc_playback_url, "WebRTC URL")}
                                   className="h-7 px-2 text-xs"
                                 >
                                   <Copy className="w-3 h-3 mr-1" />
@@ -699,11 +701,11 @@ export default function GlobalManagerStreams() {
                                 </Button>
                               </div>
                               <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
-                                {playbackURL.webrtc_playback_url || "Not available"}
+                                {input.webrtc_playback_url || "Not available"}
                               </div>  
                             </div>
                             )} 
-                            {playbackURL.protocol === "RTMP" && (
+                            {input.protocol?.toLocaleUpperCase() === "RTMP" && (
                               <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
                               <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
@@ -713,7 +715,7 @@ export default function GlobalManagerStreams() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => handleCopyToClipboard(playbackURL.rtmp_playback_url, "RTMP Playback URL")}
+                                  onClick={() => handleCopyToClipboard(input.rtmp_playback_url, "RTMP Playback URL")}
                                   className="h-7 px-2 text-xs"
                                 >
                                   <Copy className="w-3 h-3 mr-1" />
@@ -721,11 +723,11 @@ export default function GlobalManagerStreams() {
                                 </Button>
                               </div>
                               <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
-                                {playbackURL.rtmp_playback_url || "Not available"}
+                                {input.rtmp_playback_url || "Not available"}
                               </div>
                               </div>
                             )}
-                            {playbackURL.protocol === "SRT" && (
+                            {input.protocol?.toLocaleUpperCase() === "SRT" && (
                               <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
                               <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2">
@@ -735,7 +737,7 @@ export default function GlobalManagerStreams() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => handleCopyToClipboard(playbackURL.srt_playback_url, "SRT Playback URL")}
+                                  onClick={() => handleCopyToClipboard(input.srt_playback_url, "SRT Playback URL")}
                                   className="h-7 px-2 text-xs"
                                 >
                                   <Copy className="w-3 h-3 mr-1" />
@@ -743,7 +745,7 @@ export default function GlobalManagerStreams() {
                                 </Button>
                               </div>
                               <div className="text-xs text-purple-600 break-all bg-white p-2 rounded border font-mono">
-                                {playbackURL.srt_playback_url || "Not available"}
+                                {input.srt_playback_url || "Not available"}
                               </div>
                               </div>
                             )}

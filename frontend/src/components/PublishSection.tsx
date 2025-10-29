@@ -98,6 +98,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
   };
 
   const handleStopPublish = async (): Promise<void> => {
+    setOutputStreamStatus(false)
     setIsStopping(true);
     try {
       if (videoRef.current) {
@@ -148,7 +149,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
           {/* Button on the right */}
           <button
             id="toggle-publish"
-            onClick={outputStreamStatus ? handleStopPublish : handleStartPublish}
+            onClick={(outputStreamStatus || isActive()) ? handleStopPublish : handleStartPublish}
             disabled={isPublishing || isStopping}
             aria-label={(outputStreamStatus || isActive())? 'Stop publishing' : 'Start publishing'}
             style={{
@@ -191,9 +192,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
         </div>
         <div style={{ 
           position: 'relative', 
-          width: '10rem',
-          marginTop: '16px',
-          borderRadius: '8px',
+          width: '10rem',  
           overflow: 'hidden',
           backgroundColor: '#000'
         }}>
@@ -203,7 +202,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
             autoPlay
             muted
             playsInline
-            style={{ width: '100%', height: '5rem'}}
+            style={{ width: '100%'}}
           />
         </div>
       </div>

@@ -28,9 +28,11 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
         const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
         if (outputStream && typeof outputStream.status === 'boolean') {
           setOutputStreamStatus(outputStream.status);
+          handleStartPublish();
           console.log('Fetched output stream status:', outputStream.status);
         }
       } catch (error: any) {
+        handleStopPublish();
         // Output stream might not exist yet, which is fine
         console.log('Could not fetch output stream status:', error?.message || error);
         setOutputStreamStatus(null);

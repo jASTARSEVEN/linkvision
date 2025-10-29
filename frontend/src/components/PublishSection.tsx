@@ -192,7 +192,8 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
         </div>
         <div style={{ 
           position: 'relative', 
-          width: '10rem',  
+          width: '10rem',
+          height: '5.625rem', // 16:9 height for 10rem width
           overflow: 'hidden',
           backgroundColor: '#000'
         }}>
@@ -202,7 +203,12 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
             autoPlay
             muted
             playsInline
-            style={{ width: '100%'}}
+            style={{ 
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              display: 'block'
+            }}
           />
         </div>
       </div>

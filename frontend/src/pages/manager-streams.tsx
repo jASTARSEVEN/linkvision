@@ -423,6 +423,28 @@ export default function GlobalManagerStreams() {
     }
   };
  
+  // Reusable field with copy button for displaying immutable values
+  const FieldWithCopy = ({ label, value }: { label: string; value: string }) => (
+    <div className="flex flex-col gap-1">
+      <Label className="text-xs md:text-sm">{label}</Label>
+      <div className="flex items-center gap-2">
+        <Input
+          readOnly
+          value={value}
+          className="text-xs md:text-sm bg-white font-mono"
+        />
+        <Button
+          size="icon"
+          variant="outline"
+          className="h-8 w-8 md:h-9 md:w-9 shrink-0"
+          onClick={() => handleCopyToClipboard(value || "", label)}
+        >
+          <Copy className="w-3 h-3 md:w-4 md:h-4" />
+        </Button>
+      </div>
+    </div>
+  );
+ 
  
   const filteredInputs = inputs.filter((input) => {
     const q = searchQuery.toLowerCase();
@@ -497,11 +519,7 @@ export default function GlobalManagerStreams() {
                         <div className="flex-1 min-w-0 pr-2">
                           <h4 className="text-base md:text-lg font-semibold text-gray-900 truncate mb-1">
                             {input.name}
-                          </h4>
-                          <div className="flex items-center gap-2 text-xs md:text-sm text-gray-500">
-                            <div className="h-1.5 w-1.5 bg-green-400 rounded-full"></div>
-                            <span>Ready for streaming</span>
-                          </div>
+                          </h4> 
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <Button size="icon" variant="secondary" className="h-8 w-8 md:h-10 md:w-10" onClick={() => handleOpenInputDialog(input)}>
@@ -523,24 +541,9 @@ export default function GlobalManagerStreams() {
                               <Label className="text-sm font-semibold text-orange-800">RTMP Configuration</Label>
                             </div>
                             <div className="space-y-3 text-xs md:text-sm">
-                              <div className="flex flex-col gap-1">
-                                <span className="font-medium text-orange-700">URL:</span>
-                                <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                  {input.input_url_rtmp}
-                                </span>
-                              </div>
-                              <div className="flex flex-col gap-1">
-                                <span className="font-medium text-orange-700">Stream Key:</span>
-                                <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                  {input.input_url_rtmp_streamkey}
-                                </span>
-                              </div>
-                              <div className="flex flex-col gap-1">
-                                <span className="font-medium text-orange-700">RTMP Input URL:</span>
-                                <span className="text-orange-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                  {input.input_url_rtmp+input.input_url_rtmp_streamkey}
-                                </span>
-                              </div>
+                              {FieldWithCopy({ label: "URL", value: input.input_url_rtmp })}
+                              {FieldWithCopy({ label: "Stream Key", value: input.input_url_rtmp_streamkey })}
+                              {FieldWithCopy({ label: "RTMP Input URL", value: `${input.input_url_rtmp}${input.input_url_rtmp_streamkey}` })}
                             </div>
                           </div>
                         </div>
@@ -553,18 +556,11 @@ export default function GlobalManagerStreams() {
                               <Label className="text-sm font-semibold text-blue-800">SRT Configuration</Label>
                             </div>
                             <div className="space-y-3 text-xs md:text-sm">
-                              <div className="flex flex-col gap-1">
-                                <span className="font-medium text-blue-700">URL:</span>
-                                <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                  {input.input_url_srt}
-                                </span>
-                              </div>  
-                              <div className="flex flex-col gap-1"> 
-                                <span className="font-medium text-blue-700">SRT Input URL:</span>
-                                <span className="text-blue-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                                  {input.input_url_srt+'?passphrase='+input.input_url_srt_passphrase+'&streamid='+input.input_url_srt_streamid}
-                                </span> 
-                              </div>
+                              {FieldWithCopy({ label: "URL", value: input.input_url_srt })}
+                              {FieldWithCopy({
+                                label: "SRT Input URL",
+                                value: `${input.input_url_srt}?passphrase=${input.input_url_srt_passphrase}&streamid=${input.input_url_srt_streamid}`
+                              })}
                             </div>
                           </div>
                         </div>
@@ -577,10 +573,7 @@ export default function GlobalManagerStreams() {
                             <Label className="text-sm font-semibold text-purple-800">WebRTC Configuration</Label>
                           </div>
                           <div className="flex flex-col gap-2 text-xs md:text-sm">
-                            <span className="font-medium text-purple-700">URL:</span>
-                            <span className="text-purple-600 break-all text-xs bg-white px-2 py-1 rounded border">
-                              {input.input_url_webRTC}
-                            </span>
+                            {FieldWithCopy({ label: "URL", value: input.input_url_webRTC })}
                           </div>
                         </div>
                       </div>

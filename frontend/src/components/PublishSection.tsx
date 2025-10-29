@@ -1,21 +1,66 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useWHIPClient } from '@/hooks/useWHIPClient';
 import { Play, Square, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { api } from '@/lib/api';
 
-type PublishSectionProps = { thumbnailUrl: string };
+type PublishSectionProps = { thumbnailUrl: string, uid: string, tenantId?: number };
 
-const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
+const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tenantId }) => {
   const { start, stop, isActive } = useWHIPClient();
+  console.log('uid: input_uid', uid);
   const [publishUrl] = useState<string>(thumbnailUrl);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [isStopping, setIsStopping] = useState<boolean>(false);
+  const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
 
+  // Fetch output stream status on mount/refresh
+  useEffect(() => {
+    const fetchOutputStreamStatus = async () => {
+      if (!uid || !tenantId) {
+        console.log('Missing uid or tenantId, skipping status fetch');
+        return;
+      }
+
+      try {
+        const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
+        if (outputStream && typeof outputStream.status === 'boolean') {
+          setOutputStreamStatus(outputStream.status);
+          console.log('Fetched output stream status:', outputStream.status);
+        }
+      } catch (error: any) {
+        // Output stream might not exist yet, which is fine
+        console.log('Could not fetch output stream status:', error?.message || error);
+        setOutputStreamStatus(null);
+      }
+    };
+
+    fetchOutputStreamStatus();
+  }, [uid, tenantId]);
+
+  // Turn off camera and microphone when isActive() becomes false
+  useEffect(() => {
+    const active = isActive() || outputStreamStatus;
+    if (!active && videoRef.current?.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      if (stream) {
+        stream.getTracks().forEach((track: MediaStreamTrack) => {
+          track.stop();
+          console.log('Stopped track:', track.kind);
+        });
+        videoRef.current.srcObject = null;
+        console.log('Camera and microphone turned off because isActive() is false');
+      }
+    }
+  }, [isActive, outputStreamStatus]);
+
   // Debug logging
-  console.log('PublishSection rendered with thumbnailUrl:', thumbnailUrl);
-  console.log('publishUrl state:', publishUrl);
+  // console.log('PublishSection rendered with thumbnailUrl:', thumbnailUrl);
+  // console.log('publishUrl state:', publishUrl);
+  console.log('isActive: streaming status', outputStreamStatus);
+  console.log('outputStreamStatus from backend:', outputStreamStatus);
   
   const handleStartPublish = async (): Promise<void> => {
     if (!publishUrl) {
@@ -89,7 +134,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
           {/* Text on the left */}
           <div
             style={{
-              fontSize: '2rem',
+              fontSize: '1rem',
               fontWeight: '500'
             }}
           >
@@ -99,16 +144,16 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
           {/* Button on the right */}
           <button
             id="toggle-publish"
-            onClick={isActive() ? handleStopPublish : handleStartPublish}
+            onClick={outputStreamStatus ? handleStopPublish : handleStartPublish}
             disabled={isPublishing || isStopping}
-            aria-label={isActive() ? 'Stop publishing' : 'Start publishing'}
+            aria-label={(outputStreamStatus || isActive())? 'Stop publishing' : 'Start publishing'}
             style={{
               padding: '8px 16px',
               borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: isActive() ? 'rgba(239, 68, 68, 0.9)' : 'rgba(34, 197, 94, 0.9)',
+              background: (outputStreamStatus || isActive()) ? 'rgba(239, 68, 68, 0.9)' : 'rgba(34, 197, 94, 0.9)',
               color: '#fff',
               border: '1px solid rgba(255,255,255,0.2)',
               boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
@@ -128,7 +173,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl }) => {
                 <Loader2 size={16} className="animate-spin mr-2" />
                 Stopping...
               </>
-            ) : isActive() ? (
+            ) : (outputStreamStatus || isActive()) ? (
               <>
                 <Square size={16} className="mr-2" />
                 Stop

@@ -126,25 +126,50 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
         
 
         {/* Control section with text and button */}
+        
+        <div style={{ 
+          position: 'relative', 
+          width: '16rem',
+          height: '9rem', // 16:9 height for 10rem width
+          overflow: 'hidden',
+          backgroundColor: '#000',
+          margin: "auto",
+        }}>
+          <video
+            ref={videoRef}
+            id="localVideo"
+            autoPlay
+            muted
+            playsInline
+            style={{ 
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              display: 'block'
+            }}
+          />
+        </div>
         <div
           style={{ 
             bottom: '16px',
             left: '16px',
             right: '16px',
             display: 'flex',
+            marginTop: '1rem',
             justifyContent: 'space-between',
-            alignItems: 'center'
+            flexDirection: 'column',
+            alignItems: 'center',
           }}
         >
           {/* Text on the left */}
-          <div
+          {/* <div
             style={{
               fontSize: '1rem',
               fontWeight: '500'
             }}
           >
             WebRTC Streaming
-          </div>
+          </div> */}
 
           {/* Button on the right */}
           <button
@@ -189,27 +214,6 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
               </>
             )}
           </button>
-        </div>
-        <div style={{ 
-          position: 'relative', 
-          width: '10rem',
-          height: '5.625rem', // 16:9 height for 10rem width
-          overflow: 'hidden',
-          backgroundColor: '#000'
-        }}>
-          <video
-            ref={videoRef}
-            id="localVideo"
-            autoPlay
-            muted
-            playsInline
-            style={{ 
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-              display: 'block'
-            }}
-          />
         </div>
       </div>
 

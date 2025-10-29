@@ -31,26 +31,22 @@ const HlsPlay: React.FC<HlsPlayProps> = ({ thumbnailUrl }) => {
     }, [thumbnailUrl]);
 
   return (
-    <section className="flex flex-1 h-full">
-      <div className="row relative mt-2 flex-1">
-        <div className="relative w-full h-full flex">
-          <video
-            ref={videoRef}
-            id="remoteVideo"
-            preload="none"
-            autoPlay
-            playsInline
-            controls
-            style={{
-              width: '100%',
-              height: 'auto',
-              display: 'block',
-              backgroundColor: '#000',
-            }}
-          />
-        </div>
-      </div>
-    </section>
+    <div>
+      <video
+        ref={videoRef}
+        id="remoteVideo"
+        preload="none"
+        autoPlay
+        playsInline
+        controls
+        style={{
+          width: '100%',
+          height: 'auto',
+          display: 'block',
+          backgroundColor: '#000',
+        }}
+      />
+    </div>
   );
 };
 

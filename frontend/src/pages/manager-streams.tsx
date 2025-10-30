@@ -25,6 +25,7 @@ import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
 import { useWHIPClient } from "@/hooks/useWHIPClient";
 import PlaySection from "@/components/PlaySection";
+import PublishSection from "@/components/PublishSection";
 
 // Stream Interface
 interface Stream {
@@ -640,6 +641,7 @@ export default function GlobalManagerStreams() {
                                     publishUrl={input.input_url_webRTC}
                                     uid={input.input_uid}
                                   />
+                                  <PublishSection thumbnailUrl={input.input_url_webRTC} uid={input.input_uid} tenantId={input.tenant_id} />
                                 </div>
                               </DropdownMenuItem>
                             )}
@@ -672,11 +674,14 @@ export default function GlobalManagerStreams() {
                             <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
                           </div>
                           {input.input_protocol === "WEBRTC" && (
+                            <>
                             <WebRTCPublishButton
                               tenantId={input.tenant_id}
                               publishUrl={input.input_url_webRTC}
                               uid={input.input_uid}
                             />
+                            <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} />
+                            </>
                           )}
                           <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleOpenInputDialog(input)}>
                             <Edit className="w-4 h-4" />

@@ -705,6 +705,16 @@ class ApiService {
     }, true);
   }
 
+  /**
+   * Update output stream by ID
+   */
+  async updateOutputStream(outputId: number, data: any): Promise<any> {
+    return this.fetch(`/output-streams/${outputId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }, true);
+  }
+
   // ============================================================================
   // IMPERSONATION
   // ============================================================================

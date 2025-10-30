@@ -153,6 +153,17 @@ export default function GlobalManagerStreams() {
       setIsStopping(true);
       setOutputStreamStatus(false);
       try {
+        // Update backend output stream status=false using tenantId and input uid
+        if (tenantId && uid) {
+          try {
+            const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
+            if (outputStream?.id) {
+              await api.updateOutputStream(outputStream.id, { status: false });
+            }
+          } catch (e) {
+            console.warn('Failed to update output stream status to false:', e);
+          }
+        }
         const el = document.getElementById(`localVideo-${uid}`) as HTMLVideoElement | null;
         if (el) await stop(el);
       } finally {

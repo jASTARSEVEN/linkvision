@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -102,10 +102,11 @@ export default function GlobalManagerStreams() {
     publishUrl,
     uid,
   }: { tenantId?: number; publishUrl?: string; uid?: string }) {
-    const { start, stop } = useWHIPClient();
+    const { start, stop, isActive } = useWHIPClient();
+    const localVideoElRef = useRef<HTMLVideoElement | null>(null);
     const [isPublishing, setIsPublishing] = useState(false);
     const [isStopping, setIsStopping] = useState(false);
-    const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(null);
+    const [outputStreamStatus, setOutputStreamStatus] = useState<boolean>(false);
  
     useEffect(() => {
       const fetchOutputStreamStatus = async () => {
@@ -126,7 +127,7 @@ export default function GlobalManagerStreams() {
           // handleStopPublish()
           // Output stream might not exist yet, which is fine
           console.log('Could not fetch output stream status:', error?.message || error);
-          setOutputStreamStatus(null);
+          setOutputStreamStatus(false);
         }
       };
   
@@ -185,8 +186,13 @@ export default function GlobalManagerStreams() {
       if (!publishUrl) return;
       setIsPublishing(true);
       try {
-        const el = document.getElementById(`localVideo-${uid}`) as HTMLVideoElement | null;
-        if (el) await start(publishUrl, el);
+        if (!localVideoElRef.current) {
+          const el = document.createElement('video');
+          el.muted = true;
+          el.playsInline = true;
+          localVideoElRef.current = el;
+        }
+        await start(publishUrl, localVideoElRef.current);
       } finally {
         setIsPublishing(false);
       }
@@ -207,8 +213,10 @@ export default function GlobalManagerStreams() {
             console.warn('Failed to update output stream status to false:', e);
           }
         }
-        const el = document.getElementById(`localVideo-${uid}`) as HTMLVideoElement | null;
-        if (el) await stop(el);
+        if (localVideoElRef.current) {
+          await stop(localVideoElRef.current);
+          localVideoElRef.current = null;
+        }
       } finally {
         setIsStopping(false);
       }
@@ -218,12 +226,12 @@ export default function GlobalManagerStreams() {
       <>
         <button
           id={`toggle-publish-${uid}`}
-          onClick={(outputStreamStatus) ? handleStop : handleStart}
+          onClick={(outputStreamStatus || isActive()) ? handleStop : handleStart}
           disabled={isPublishing || isStopping}
-          aria-label={(outputStreamStatus) ? "Stop publishing" : "Start publishing"}
+          aria-label={(outputStreamStatus || isActive()) ? "Stop publishing" : "Start publishing"}
           className="h-9 w-auto px-3 md:h-10 inline-flex items-center justify-center rounded-md border border-white/20 text-white text-sm font-medium shadow-sm"
           style={{
-            background: (outputStreamStatus) ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
+            background: (outputStreamStatus || isActive()) ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
           }}
         >
           {isPublishing ? (
@@ -232,7 +240,7 @@ export default function GlobalManagerStreams() {
             <>
               <LoaderIcon className="w-4 h-4 animate-spin" /> 
             </>
-          ) : (outputStreamStatus)? (
+          ) : (outputStreamStatus || isActive())? (
             <>
               <Square className="w-4 h-4" /> 
             </>

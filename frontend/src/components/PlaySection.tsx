@@ -78,9 +78,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
           />
         </div>
       </div>
-
-      {error && <div className="error text-red-500 text-sm mt-2">{error}</div>}
-      {success && <div className="success text-green-500 text-sm mt-2">{success}</div>}
+ 
     </section>
   );
 };

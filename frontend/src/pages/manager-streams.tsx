@@ -88,7 +88,7 @@ export default function GlobalManagerStreams() {
   ];
 
   const outputProtocolOptions: ProtocolOption[] = [
-    { value: "HLS", label: "HLS" },
+    { value: "HLS", label: "HLS" }, 
     { value: "DASH", label: "DASH" },
     { value: "RTMP", label: "RTMP" },
     { value: "SRT", label: "SRT" },
@@ -97,12 +97,46 @@ export default function GlobalManagerStreams() {
 
   // WebRTC control button for header
   function WebRTCPublishButton({
+    tenantId,
     publishUrl,
     uid,
-  }: { publishUrl?: string; uid?: string }) {
+  }: { tenantId?: number; publishUrl?: string; uid?: string }) {
     const { start, stop, isActive } = useWHIPClient();
     const [isPublishing, setIsPublishing] = useState(false);
     const [isStopping, setIsStopping] = useState(false);
+    const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(null);
+
+    console.log('outputStreamStatus const active = isActive();', outputStreamStatus);
+    console.log('uid uid uid', uid);
+    console.log('tenantId tenantId tenantId', tenantId);
+    useEffect(() => {
+      const fetchOutputStreamStatus = async () => {
+        if (!uid || !tenantId) {
+          console.log('Missing uid or tenantId, skipping status fetch');
+          return;
+        }
+  
+        try {
+          const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
+          console.log('outputStreamoutputStreamoutputStream', outputStreamStatus);
+          console.log('outputStreamoutputStreamoutputStream1', outputStream);
+          if (outputStream && typeof outputStream.status === 'boolean') {
+            if (outputStream.status) {
+              setOutputStreamStatus(outputStream.status);
+              handleStart();
+            }  
+            console.log('Fetched output stream status:', outputStream.status);
+          }
+        } catch (error: any) {
+          // handleStopPublish()
+          // Output stream might not exist yet, which is fine
+          console.log('Could not fetch output stream status:', error?.message || error);
+          setOutputStreamStatus(null);
+        }
+      };
+  
+      fetchOutputStreamStatus();
+    }, [uid, tenantId]);
 
     const handleStart = async () => {
       if (!publishUrl) return;
@@ -117,6 +151,7 @@ export default function GlobalManagerStreams() {
 
     const handleStop = async () => {
       setIsStopping(true);
+      setOutputStreamStatus(false);
       try {
         const el = document.getElementById(`localVideo-${uid}`) as HTMLVideoElement | null;
         if (el) await stop(el);
@@ -127,34 +162,33 @@ export default function GlobalManagerStreams() {
 
     const active = isActive();
 
+    console.log('outputStreamStatus const active = isActive();', outputStreamStatus);
+
     return (
       <>
         <button
           id={`toggle-publish-${uid}`}
-          onClick={active ? handleStop : handleStart}
+          onClick={(active || outputStreamStatus) ? handleStop : handleStart}
           disabled={isPublishing || isStopping}
-          aria-label={active ? "Stop publishing" : "Start publishing"}
+          aria-label={(active || outputStreamStatus) ? "Stop publishing" : "Start publishing"}
           className="h-9 w-auto px-3 md:h-10 inline-flex items-center justify-center rounded-md border border-white/20 text-white text-sm font-medium shadow-sm"
           style={{
-            background: active ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
+            background: (active || outputStreamStatus) ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
           }}
         >
           {isPublishing ? (
             <LoaderIcon className="w-4 h-4 animate-spin" />
           ) : isStopping ? (
             <>
-              <LoaderIcon className="w-4 h-4 animate-spin mr-2" />
-              Stopping
+              <LoaderIcon className="w-4 h-4 animate-spin" /> 
             </>
-          ) : active ? (
+          ) : (active || outputStreamStatus)? (
             <>
-              <Square className="w-4 h-4 mr-2" />
-              Stop
+              <Square className="w-4 h-4" /> 
             </>
           ) : (
             <>
-              <Play className="w-4 h-4 mr-2" />
-              Start
+              <Play className="w-4 h-4" /> 
             </>
           )}
         </button>
@@ -531,6 +565,7 @@ export default function GlobalManagerStreams() {
                               <DropdownMenuItem asChild>
                                 <div className="w-full">
                                   <WebRTCPublishButton
+                                    tenantId={input.tenant_id}
                                     publishUrl={input.input_url_webRTC}
                                     uid={input.input_uid}
                                   />
@@ -567,6 +602,7 @@ export default function GlobalManagerStreams() {
                           </div>
                           {input.input_protocol === "WEBRTC" && (
                             <WebRTCPublishButton
+                              tenantId={input.tenant_id}
                               publishUrl={input.input_url_webRTC}
                               uid={input.input_uid}
                             />

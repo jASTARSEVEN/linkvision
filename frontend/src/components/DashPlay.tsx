@@ -92,15 +92,13 @@ const DashPlay: React.FC<DashPlayProps> = ({ thumbnailUrl }) => {
             ref={videoRef}
             id="remoteVideo"
             preload="metadata"
-            playsInline
-            controls={!showPlayButton}
+            playsInline 
             autoPlay
             style={{
               width: '100%',
               height: 'auto',
               display: 'block',
-              backgroundColor: '#000',
-              cursor: showPlayButton ? 'pointer' : 'default',
+              backgroundColor: '#000' 
             }}
             onClick={handleVideoClick}
             onLoadedMetadata={() => {

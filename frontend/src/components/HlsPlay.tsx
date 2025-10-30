@@ -33,20 +33,19 @@ const HlsPlay: React.FC<HlsPlayProps> = ({ thumbnailUrl }) => {
   return (
     <div className="space-y-4" style={{ width: '16rem' }}>
       <div style={{ width: '100%', height: '9rem', backgroundColor: '#000', overflow: 'hidden' }}>  
-        <video
-          ref={videoRef}
-          id="remoteVideo"
-          preload="metadata"
-          autoPlay
-          playsInline
-          controls
-          style={{
-            width: '100%',
-            height: 'auto',
-            display: 'block',
-            backgroundColor: '#000',
-          }}
-        />
+      <video
+        ref={videoRef}
+        id="remoteVideo"
+        preload="none"
+        autoPlay
+        playsInline 
+        style={{
+          width: '100%',
+          height: 'auto',
+          display: 'block',
+          backgroundColor: '#000',
+        }}
+      />
       </div>
     </div>
   );

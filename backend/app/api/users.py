@@ -571,7 +571,7 @@ async def cloudflare_webhook(request: Request, db: Session = Depends(get_db)):
         # Broadcast status change via WebSocket
         asyncio.create_task(manager.broadcast({
             "event": "stream_status_changed",
-            "stream_id": output_stream.id,
+            "stream_id": output_stream.input_uid,
             "status": output_stream.status,
             "tenant_id": output_stream.tenant_id
         }))

@@ -134,52 +134,7 @@ export default function GlobalManagerStreams() {
   //     fetchOutputStreamStatus();
   //   }, [uid, tenantId]);
 
-  //   useEffect(() => {
-  //     // Derive WebSocket URL from API base URL or use env variable
-  //     const getWebSocketUrl = () => {
-  //       if (import.meta.env.VITE_WS_URL) {
-  //         return import.meta.env.VITE_WS_URL;
-  //       }
-  //       const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
-  //       // Convert http:// to ws:// and remove /api/v1
-  //       const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
-  //       return `${wsUrl}/ws/streams`;
-  //     }; 
-  //     const ws = new WebSocket(getWebSocketUrl());
-  
-  //     ws.onopen = () => {
-  //       console.log("🟢 Connected to stream status updates");
-  //     };
-  
-  //     ws.onmessage = async (msg) => {
-  //       try {
-  //         const data = JSON.parse(msg.data);
-  //         console.log("📨 WebSocket message received:", data);
-          
-  //         if (data.event === "stream_status_changed") {
-  //           console.log("🔄 Stream status changed:", data);
-  //           if(data.stream_id === uid) {
-  //             setOutputStreamStatus(data.status); 
-  //           }
-  //         }
-  //       } catch (err) {
-  //         console.error("Error parsing WebSocket message:", err);
-  //       }
-  //     };
-  
-  //     ws.onerror = (error) => {
-  //       console.error("❌ WebSocket error:", error);
-  //     };
-  
-  //     ws.onclose = () => {
-  //       console.log("🔴 WebSocket disconnected");
-  //     };
-  
-  //     // Cleanup on unmount
-  //     return () => {
-  //       ws.close();
-  //     };
-  //   }, []);
+  //   
 
     
   //   const handleStart = async () => {

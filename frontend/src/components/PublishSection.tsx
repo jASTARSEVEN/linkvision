@@ -15,7 +15,6 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
   const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
-
   // Fetch output stream status on mount/refresh
   useEffect(() => {
     const fetchOutputStreamStatus = async () => {
@@ -145,7 +144,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
               width: '100%',
               height: '100%',
               objectFit: 'contain',
-              display: 'block'
+              display: 'none'
             }}
           />
         </div>

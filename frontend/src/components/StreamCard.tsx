@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
-// import PlaySection from "./PlaySection";
+import PlaySection from "./PlaySection";
 // import DashPlay from "./DashPlay";
 // import HlsPlay from "./HlsPlay";
 import StreamStatusBadge from "./StreamStatusBadge";
@@ -36,22 +36,9 @@ export default function StreamCard({
           allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
           allowFullScreen={true}
         ></iframe> 
-        {/* {thumbnailUrl?.includes("m3u8") ? (
-          <iframe
-            src={thumbnailUrl}
-            style={{ border: 'none', position: 'absolute', top: 0, left: 0, height: '100%', width: '100%' }}
-            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-            allowFullScreen={true}
-          ></iframe> 
-        ) : thumbnailUrl?.includes("mpd") ? (
-          <DashPlay thumbnailUrl={thumbnailUrl} /> 
-        ) : thumbnailUrl?.includes("webRTC") ? (
-          <PlaySection thumbnailUrl={thumbnailUrl} /> 
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-accent">
-            <Play className="w-12 h-12 text-muted-foreground" />
-          </div>
-        )} */}
+        {thumbnailUrl?.includes("webRTC") && (
+          <PlaySection thumbnailUrl={thumbnailUrl} />
+        )}
         
         <div className="absolute top-2 left-2 flex justify-between w-[96%]">
           <StreamStatusBadge status={status ? "live" : "offline"} /> 

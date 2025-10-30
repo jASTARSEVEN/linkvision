@@ -641,7 +641,7 @@ export default function GlobalManagerStreams() {
                                     publishUrl={input.input_url_webRTC}
                                     uid={input.input_uid}
                                   />
-                                  <PublishSection thumbnailUrl={input.input_url_webRTC} uid={input.input_uid} tenantId={input.tenant_id} />
+                                  <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} />
                                 </div>
                               </DropdownMenuItem>
                             )}

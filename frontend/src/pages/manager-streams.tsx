@@ -24,6 +24,7 @@ import { api } from "@/lib/api";
 import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
 import { useWHIPClient } from "@/hooks/useWHIPClient";
+import PlaySection from "@/components/PlaySection";
 
 // Stream Interface
 interface Stream {
@@ -105,10 +106,7 @@ export default function GlobalManagerStreams() {
     const [isPublishing, setIsPublishing] = useState(false);
     const [isStopping, setIsStopping] = useState(false);
     const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(null);
-
-    console.log('outputStreamStatus const active = isActive();', outputStreamStatus);
-    console.log('uid uid uid', uid);
-    console.log('tenantId tenantId tenantId', tenantId);
+ 
     useEffect(() => {
       const fetchOutputStreamStatus = async () => {
         if (!uid || !tenantId) {
@@ -117,13 +115,10 @@ export default function GlobalManagerStreams() {
         }
   
         try {
-          const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
-          console.log('outputStreamoutputStreamoutputStream', outputStreamStatus);
-          console.log('outputStreamoutputStreamoutputStream1', outputStream);
+          const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid); 
           if (outputStream && typeof outputStream.status === 'boolean') {
             if (outputStream.status) {
-              setOutputStreamStatus(outputStream.status);
-              handleStart();
+              setOutputStreamStatus(outputStream.status); 
             }  
             console.log('Fetched output stream status:', outputStream.status);
           }
@@ -163,8 +158,7 @@ export default function GlobalManagerStreams() {
           if (data.event === "stream_status_changed") {
             console.log("🔄 Stream status changed:", data);
             if(data.stream_id === uid) {
-              setOutputStreamStatus(data.status);
-              handleStart();
+              setOutputStreamStatus(data.status); 
             }
           }
         } catch (err) {
@@ -220,20 +214,16 @@ export default function GlobalManagerStreams() {
       }
     };
 
-    const active = isActive();
-
-    console.log('outputStreamStatus const active = isActive();', outputStreamStatus);
-
     return (
       <>
         <button
           id={`toggle-publish-${uid}`}
-          onClick={(active || outputStreamStatus) ? handleStop : handleStart}
+          onClick={(outputStreamStatus) ? handleStop : handleStart}
           disabled={isPublishing || isStopping}
-          aria-label={(active || outputStreamStatus) ? "Stop publishing" : "Start publishing"}
+          aria-label={(outputStreamStatus) ? "Stop publishing" : "Start publishing"}
           className="h-9 w-auto px-3 md:h-10 inline-flex items-center justify-center rounded-md border border-white/20 text-white text-sm font-medium shadow-sm"
           style={{
-            background: (active || outputStreamStatus) ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
+            background: (outputStreamStatus) ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
           }}
         >
           {isPublishing ? (
@@ -242,7 +232,7 @@ export default function GlobalManagerStreams() {
             <>
               <LoaderIcon className="w-4 h-4 animate-spin" /> 
             </>
-          ) : (active || outputStreamStatus)? (
+          ) : (outputStreamStatus)? (
             <>
               <Square className="w-4 h-4" /> 
             </>
@@ -896,11 +886,7 @@ export default function GlobalManagerStreams() {
                           </div>
                           <div className="col-span-1" style={{ marginTop: '1rem',display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
                             {input.input_protocol === "WEBRTC" && (
-                              <div className="space-y-4" style={{ width: '16rem' }}>
-                                <div style={{ width: '100%', height: '9rem', backgroundColor: '#000', overflow: 'hidden' }}>
-                                  <video id={`localVideo-${input.input_uid}`} autoPlay muted playsInline style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
-                                </div>
-                              </div>
+                              <PlaySection thumbnailUrl={input.webrtc_playback_url} />
                             )}
                             {/* HLS Player */}
                             {input.protocol?.toUpperCase() === "HLS" && input.hls_playback_url && (

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as dashjs from 'dashjs'
-import { Play } from 'lucide-react'
 
 interface DashPlayProps {
   thumbnailUrl?: string;

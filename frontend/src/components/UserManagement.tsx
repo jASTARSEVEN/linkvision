@@ -56,6 +56,7 @@ export default function UserManagement() {
     email: "",
     password: "",
     role: "user" as string,
+    tenant_id: -1 as number,
   });
 
   // Form state for editing user
@@ -192,6 +193,7 @@ export default function UserManagement() {
         email: newUser.email,
         password: newUser.password,
         role: newUser.role,
+        tenant_id: newUser.tenant_id ? newUser.tenant_id : -1,
       });
 
       setUsers([...users, createdUser]);
@@ -208,6 +210,7 @@ export default function UserManagement() {
         email: "",
         password: "",
         role: "user",
+        tenant_id: -1,
       });
       setIsAddDialogOpen(false);
     } catch (error: any) {
@@ -228,6 +231,7 @@ export default function UserManagement() {
       email: "",
       password: "",
       role: "user",
+      tenant_id: -1,
     });
     setIsAddDialogOpen(false);
   };
@@ -748,6 +752,27 @@ export default function UserManagement() {
                 </SelectContent>
               </Select>
             </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="user-tenant">Tenant</Label>
+              <Select
+                value={newUser.tenant_id === -1 ? "" : newUser.tenant_id.toString()}
+                onValueChange={(value: string) =>
+                  setNewUser({ ...newUser, tenant_id: value ? parseInt(value) : -1 })
+                }
+              >
+                <SelectTrigger id="user-tenant">
+                  <SelectValue placeholder="Select tenant" />
+                </SelectTrigger>
+                <SelectContent>
+                  {tenants.map((tenant) => (
+                    <SelectItem key={tenant.id} value={tenant.id.toString()}>
+                      {tenant.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           
           <DialogFooter>
@@ -760,7 +785,7 @@ export default function UserManagement() {
             </Button>
             <Button 
               onClick={handleAddUser}
-              disabled={isSaving || !newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim()}
+              disabled={isSaving || !newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim() || newUser.tenant_id === -1}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {isSaving ? "Creating..." : "Create User"}

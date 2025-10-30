@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useRef as useRefHook } from 'react';
 import { useWHEPClient } from '@/hooks/useWHEPClient'; 
 
 interface PlaySectionProps {
@@ -10,7 +10,9 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
   // const [error, setError] = useState<string>('');
   // const [success, setSuccess] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
-  const { start, stop } = useWHEPClient(); 
+  const retryTimerRef = useRefHook<number | null>(null);
+  const attemptsRef = useRefHook<number>(0);
+  const { start, stop, isActive } = useWHEPClient(); 
 
   const handleStartPlay = async (): Promise<void> => {
     const url = playUrl.trim();
@@ -30,6 +32,38 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
       // });
     } catch (e: any) {
       console.error(e);
+      const message = String(e?.message || e || '');
+      // If live is not started yet (409), retry with backoff up to a limit
+      if (message.includes('409') || message.toLowerCase().includes('live broadcast not started')) {
+        // Avoid multiple timers
+        if (retryTimerRef.current == null) {
+          const retryDelayMs = 3000; // 3s
+          const maxAttempts = 60; // ~3 minutes
+          retryTimerRef.current = window.setInterval(async () => {
+            if (isActive()) {
+              // Success - stop retrying
+              if (retryTimerRef.current != null) {
+                clearInterval(retryTimerRef.current);
+                retryTimerRef.current = null;
+              }
+              return;
+            }
+            if (attemptsRef.current >= maxAttempts) {
+              if (retryTimerRef.current != null) {
+                clearInterval(retryTimerRef.current);
+                retryTimerRef.current = null;
+              }
+              return;
+            }
+            attemptsRef.current += 1;
+            try {
+              await start(url, videoRef.current);
+            } catch (err) {
+              // Keep retrying until success or max attempts
+            }
+          }, retryDelayMs) as unknown as number;
+        }
+      }
       // toast({
       //   title: 'Error',
       //   description: 'Play failed: ' + (e?.message ?? String(e)),
@@ -54,6 +88,11 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
 
     // Properly close connection when leaving / refreshing
     return () => {
+      if (retryTimerRef.current != null) {
+        clearInterval(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+      attemptsRef.current = 0;
       stop(videoRef.current);
     };
   }, []);

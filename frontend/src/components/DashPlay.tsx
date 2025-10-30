@@ -10,7 +10,7 @@ const DashPlay: React.FC<DashPlayProps> = ({ thumbnailUrl }) => {
     const [isPlaying, setIsPlaying] = useState(false)
     const [showPlayButton, setShowPlayButton] = useState(true)
     const [hasUserInteracted, setHasUserInteracted] = useState(false)
-
+    console.log(showPlayButton, 'showPlayButton');
   useEffect(() => {
     if (!videoRef.current) return
     const player = dashjs.MediaPlayer().create()

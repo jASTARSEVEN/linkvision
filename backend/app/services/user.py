@@ -45,8 +45,7 @@ class UserService:
             username=user_data.username,
             full_name=user_data.full_name,
             hashed_password=hashed_password,
-            role=user_data.role if user_data.role else UserRole.USER,
-            tenant_id=user_data.tenant_id,
+            role=user_data.role if user_data.role else UserRole.USER, 
         )
 
         db.add(user)

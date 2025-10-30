@@ -88,7 +88,7 @@ class StreamService:
             input_url_srt_passphrase=result["srt"]["passphrase"],
             input_url_webRTC=result["webRTC"]["url"],
             tenant_id=stream_data.tenant_id,
-            status=0,  # 0 = offline
+            status=True,
         )
          
         output_stream = OutputStream(
@@ -181,11 +181,11 @@ class StreamService:
     @staticmethod
     def start_stream(db: Session, stream: Stream) -> StreamSession:
         """Start a streaming session"""
-        if stream.status == 2:  # 2 = live
+        if stream.status:
             raise ValueError("Stream is already live")
         
         # Update stream status
-        stream.status = 1  # 1 = starting
+        stream.status = True
         
         # Create session
         session = StreamSession(
@@ -197,8 +197,7 @@ class StreamService:
         db.add(session)
         db.commit()
         
-        # Update to live
-        stream.status = 2  # 2 = live
+        # Already live (boolean true)
         db.commit()
         
         db.refresh(session)
@@ -207,11 +206,11 @@ class StreamService:
     @staticmethod
     def stop_stream(db: Session, stream: Stream) -> None:
         """Stop a streaming session"""
-        if stream.status != 2:  # 2 = live
+        if not stream.status:
             raise ValueError("Stream is not live")
 
         # Update stream status
-        stream.status = 3  # 3 = stopping
+        stream.status = False
 
         # End active session
         active_session = db.query(StreamSession).filter(
@@ -225,7 +224,7 @@ class StreamService:
                 active_session.ended_at - active_session.started_at
             ).total_seconds()
 
-        stream.status = 0  # 0 = offline
+        stream.status = False
         db.commit()
     
     @staticmethod
@@ -246,9 +245,7 @@ class StreamService:
     def get_live_streams(db: Session, current_user: User, limit: int = 50) -> List[Stream]:
         """Get all live streams"""
         if current_user.role == UserRole.SUPER_ADMIN:
-            streams = db.query(Stream).filter(
-                Stream.status == 0  # 0 = live
-            ).limit(limit).all()
+            streams = db.query(Stream).limit(limit).all()
         elif current_user.role == UserRole.TENANT_ADMIN:
             # Resolve tenant_ids from AssignManager using current user's id
             assignments = db.query(AssignManager).filter(
@@ -260,8 +257,7 @@ class StreamService:
             if not tenant_ids:
                 streams = []
             else:
-                streams = db.query(Stream).filter(
-                    Stream.status == 0,  # 0 = live
+                streams = db.query(Stream).filter( 
                     Stream.tenant_id.in_(tenant_ids)
                 ).limit(limit).all()
         

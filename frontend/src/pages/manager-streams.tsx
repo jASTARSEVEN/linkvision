@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 // import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-// import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api";
 import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
@@ -492,6 +492,22 @@ export default function GlobalManagerStreams() {
                         {input.name}
                       </div>
                       <div className="flex items-center gap-2 shrink-0"> 
+                        <div className="flex items-center gap-2 mr-2">
+                          <Checkbox
+                            id={`show-stream-${input.id}`}
+                            checked={Boolean(input.status)}
+                            onCheckedChange={async (checked) => {
+                              try {
+                                await api.updateStream(input.id, { status: Boolean(checked) }); 
+                                // Optimistically update UI
+                                setInputs((prev) => prev.map((s) => s.id === input.id ? { ...s, status: checked ? 1 : 0 } : s));
+                              } catch (e: any) {
+                                toast({ title: "Error", description: e?.message || "Failed to update status", variant: "destructive" });
+                              }
+                            }}
+                          />
+                          <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
+                        </div>
                         {input.input_protocol === "WEBRTC" && (
                           <WebRTCPublishButton
                             publishUrl={input.input_url_webRTC}

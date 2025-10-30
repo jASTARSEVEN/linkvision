@@ -27,8 +27,8 @@ class Stream(Base):
     input_url_srt_passphrase = Column(String, nullable=True)
     input_url_webRTC = Column(String, nullable=True)
 
-    # Settings (integer-typed status)
-    status = Column(Integer, default=0, nullable=False)  # 0=offline, 1=starting, 2=live, 3=stopping, 4=error
+    # Settings (boolean-typed status)
+    status = Column(Boolean, default=True, nullable=False)  # False=offline, True=live
 
     # Tenant (integer id)
     tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True)

@@ -38,7 +38,7 @@ class StreamUpdate(BaseModel):
     input_url_srt_passphrase: Optional[str] = Field(None, max_length=500)
     input_url_webRTC: Optional[str] = Field(None, max_length=500)
     tenant_id: Optional[int] = None
-    status: Optional[int] = None
+    status: Optional[bool] = None
 
 
 class StreamResponse(StreamBase):
@@ -46,7 +46,7 @@ class StreamResponse(StreamBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    status: int
+    status: bool
     tenant_id: Optional[int] = None
     tenant_name: Optional[str] = None
     input_uid: Optional[str] = None

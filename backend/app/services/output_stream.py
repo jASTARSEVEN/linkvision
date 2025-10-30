@@ -72,9 +72,16 @@ class OutputStreamService:
         if not tenant_ids:
             return []
 
-        query = db.query(OutputStream).filter(OutputStream.tenant_id.in_(tenant_ids))
-
-        output_streams = query.all()
+        # Only include output streams whose related stream (matched by input_uid) is active (status=True)
+        output_streams = (
+            db.query(OutputStream)
+            .join(Stream, Stream.input_uid == OutputStream.input_uid)
+            .filter(
+                OutputStream.tenant_id.in_(tenant_ids),
+                Stream.status.is_(True)
+            )
+            .all()
+        )
 
         # Enrich each output stream with tenant name and stream name
         for output_stream in output_streams:

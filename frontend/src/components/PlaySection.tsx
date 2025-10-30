@@ -152,7 +152,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) =>
         await stop(videoRef.current);
         // Start fresh playback
         await handleStartPlay();
-      } catch (err) {
+      } catch (err) { 
         console.error('Init playback failed', err);
       }
     };

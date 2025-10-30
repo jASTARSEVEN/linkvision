@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -10,7 +11,8 @@ import {
   Search,
   Copy,
   Trash2,
-  Edit
+  Edit,
+  MoreHorizontal
 } from "lucide-react";
 import { Play, Square, Loader2 as LoaderIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -68,6 +70,15 @@ interface ProtocolOption {
 
 export default function GlobalManagerStreams() {
   const { toast } = useToast();
+  const [isNarrow, setIsNarrow] = useState(false);
+
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 499px)');
+    const onChange = () => setIsNarrow(mql.matches);
+    onChange();
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
 
   // Protocol options
   const inputProtocolOptions: ProtocolOption[] = [
@@ -487,40 +498,87 @@ export default function GlobalManagerStreams() {
                 <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200">
                   <CardContent className="p-5 md:p-6">
                     {/* Stream Header */}
-                    <div className="flex items-start justify-between mb-5 pb-1 border-b">
-                      <div className="min-w-0 pr-2" style={{paddingTop: '0.75rem', fontWeight: '750'}}>
+                    <div className="flex items-center justify-between mb-5 pb-1 border-b">
+                      <div className="min-w-0 pr-2" style={{ fontWeight: '750' }}>
                         {input.name}
                       </div>
-                      <div className="flex items-center gap-2 shrink-0"> 
-                        <div className="flex items-center gap-2 mr-2">
-                          <Checkbox
-                            id={`show-stream-${input.id}`}
-                            checked={Boolean(input.status)}
-                            onCheckedChange={async (checked) => {
-                              try {
-                                await api.updateStream(input.id, { status: Boolean(checked) }); 
-                                // Optimistically update UI
-                                setInputs((prev) => prev.map((s) => s.id === input.id ? { ...s, status: checked ? 1 : 0 } : s));
-                              } catch (e: any) {
-                                toast({ title: "Error", description: e?.message || "Failed to update status", variant: "destructive" });
-                              }
-                            }}
-                          />
-                          <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
+                      {isNarrow ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10">
+                              <MoreHorizontal className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuItem asChild>
+                              <div className="flex items-center gap-2 w-full">
+                                <Checkbox
+                                  id={`show-stream-${input.id}`}
+                                  checked={Boolean(input.status)}
+                                  onCheckedChange={async (checked) => {
+                                    try {
+                                      await api.updateStream(input.id, { status: Boolean(checked) });
+                                      setInputs((prev) => prev.map((s) => s.id === input.id ? { ...s, status: checked ? 1 : 0 } : s));
+                                    } catch (e: any) {
+                                      toast({ title: "Error", description: e?.message || "Failed to update status", variant: "destructive" });
+                                    }
+                                  }}
+                                />
+                                <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
+                              </div>
+                            </DropdownMenuItem>
+                            {input.input_protocol === "WEBRTC" && (
+                              <DropdownMenuItem asChild>
+                                <div className="w-full">
+                                  <WebRTCPublishButton
+                                    publishUrl={input.input_url_webRTC}
+                                    uid={input.input_uid}
+                                  />
+                                </div>
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => handleOpenInputDialog(input)} className="cursor-pointer">
+                              <Edit className="w-4 h-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDeleteInput(input)} className="cursor-pointer">
+                              <Trash2 className="w-4 h-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-2 mr-2">
+                            <Checkbox
+                              id={`show-stream-${input.id}`}
+                              checked={Boolean(input.status)}
+                              onCheckedChange={async (checked) => {
+                                try {
+                                  await api.updateStream(input.id, { status: Boolean(checked) });
+                                  setInputs((prev) => prev.map((s) => s.id === input.id ? { ...s, status: checked ? 1 : 0 } : s));
+                                } catch (e: any) {
+                                  toast({ title: "Error", description: e?.message || "Failed to update status", variant: "destructive" });
+                                }
+                              }}
+                            />
+                            <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
+                          </div>
+                          {input.input_protocol === "WEBRTC" && (
+                            <WebRTCPublishButton
+                              publishUrl={input.input_url_webRTC}
+                              uid={input.input_uid}
+                            />
+                          )}
+                          <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleOpenInputDialog(input)}>
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleDeleteInput(input)}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
-                        {input.input_protocol === "WEBRTC" && (
-                          <WebRTCPublishButton
-                            publishUrl={input.input_url_webRTC}
-                            uid={input.input_uid}
-                          />
-                        )}
-                        <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleOpenInputDialog(input)}>
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleDeleteInput(input)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-1 gap-6">

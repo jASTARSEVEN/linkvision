@@ -145,8 +145,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) =>
     }
   };
 
-  useEffect(() => {
-    window.location.reload();
+  useEffect(() => { 
     const initPlayback = async () => {
       try {
         // Clean up any stale session from previous connection

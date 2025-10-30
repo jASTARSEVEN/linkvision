@@ -7,20 +7,20 @@ interface PlaySectionProps {
 
 const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
   const [playUrl] = useState<string>(thumbnailUrl || '');
-  const [error, setError] = useState<string>('');
-  const [success, setSuccess] = useState<string>('');
+  // const [error, setError] = useState<string>('');
+  // const [success, setSuccess] = useState<string>('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const { start, stop } = useWHEPClient(); 
 
   const handleStartPlay = async (): Promise<void> => {
     const url = playUrl.trim();
     if (!url) {
-      setError('Paste your playback (webRTCPlayback) URL from Cloudflare live input.');
+      // setError('Paste your playback (webRTCPlayback) URL from Cloudflare live input.');
       return;
     }
 
-    setError('');
-    setSuccess('');
+    // setError('');
+    // setSuccess('');
 
     try {
       await start(url, videoRef.current);

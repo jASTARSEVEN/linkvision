@@ -59,7 +59,7 @@ export const useWHEPClient = () => {
 
       const resp = await fetch(whepUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/sdp' },
+        headers: { 'Content-Type': 'application/sdp', 'Accept': 'application/sdp' },
         body: offer.sdp,
       });
 

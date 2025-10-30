@@ -3,6 +3,7 @@ import { useWHIPClient } from '@/hooks/useWHIPClient';
 import { Play, Square, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { api } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 
 type PublishSectionProps = { thumbnailUrl: string, uid: string, tenantId?: number };
 
@@ -160,44 +161,25 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
           </div> */}
 
           {/* Button on the right */}
-          <button
+          <Button
             id="toggle-publish"
+            size="icon"
+            variant="secondary"
+            className="h-9 w-9 md:h-10 md:w-10"
             onClick={(outputStreamStatus || isActive()) ? handleStopPublish : handleStartPublish}
             disabled={isPublishing || isStopping}
             aria-label={(outputStreamStatus || isActive())? 'Stop publishing' : 'Start publishing'}
-            style={{
-              padding: '8px 16px',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: (outputStreamStatus || isActive()) ? 'rgba(239, 68, 68, 0.9)' : 'rgba(34, 197, 94, 0.9)',
-              color: '#fff',
-              border: '1px solid rgba(255,255,255,0.2)',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
-              cursor: (isPublishing || isStopping) ? 'not-allowed' : 'pointer',
-              fontSize: '14px',
-              fontWeight: '500' 
-            }}
           >
             {isPublishing ? (
-              <>
-                <Loader2 size={16} className="animate-spin" /> 
-              </>
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : isStopping ? (
-              <>
-                <Loader2 size={16} className="animate-spin" /> 
-              </>
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (outputStreamStatus || isActive()) ? (
-              <>
-                <Square size={16} /> 
-              </>
+              <Square className="w-4 h-4" />
             ) : (
-              <>
-                <Play size={16} /> 
-              </>
+              <Play className="w-4 h-4" />
             )}
-          </button>
+          </Button>
         </div>
       </div>
 

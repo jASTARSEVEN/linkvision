@@ -257,6 +257,8 @@ export default function UserDashboard() {
                     /> 
                   </div>
                 ))}
+              </div>
+              
                 {recentStream && (
                   <div className="mb-4">
                     <StreamCard
@@ -274,8 +276,6 @@ export default function UserDashboard() {
                     />
                   </div>
                 )}
-              </div>
-              
               {/* Pagination Controls */}
               {totalPages > 1 && (
                 <div className="flex items-center justify-center gap-2 mt-6">

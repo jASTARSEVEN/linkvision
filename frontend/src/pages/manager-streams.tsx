@@ -12,6 +12,7 @@ import {
   Trash2,
   Edit
 } from "lucide-react";
+import { Play, Square, Loader2 as LoaderIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 // import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -20,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { api } from "@/lib/api";
 import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
-import PublishSection from "@/components/PublishSection";
+import { useWHIPClient } from "@/hooks/useWHIPClient";
 
 // Stream Interface
 interface Stream {
@@ -83,6 +84,73 @@ export default function GlobalManagerStreams() {
     { value: "WEBRTC", label: "WebRTC" }
   ];
 
+  // WebRTC control button for header
+  function WebRTCPublishButton({
+    publishUrl,
+    uid,
+  }: { publishUrl?: string; uid?: string }) {
+    const { start, stop, isActive } = useWHIPClient();
+    const [isPublishing, setIsPublishing] = useState(false);
+    const [isStopping, setIsStopping] = useState(false);
+
+    const handleStart = async () => {
+      if (!publishUrl) return;
+      setIsPublishing(true);
+      try {
+        const el = document.getElementById(`localVideo-${uid}`) as HTMLVideoElement | null;
+        if (el) await start(publishUrl, el);
+      } finally {
+        setIsPublishing(false);
+      }
+    };
+
+    const handleStop = async () => {
+      setIsStopping(true);
+      try {
+        const el = document.getElementById(`localVideo-${uid}`) as HTMLVideoElement | null;
+        if (el) await stop(el);
+      } finally {
+        setIsStopping(false);
+      }
+    };
+
+    const active = isActive();
+
+    return (
+      <>
+        <button
+          id={`toggle-publish-${uid}`}
+          onClick={active ? handleStop : handleStart}
+          disabled={isPublishing || isStopping}
+          aria-label={active ? "Stop publishing" : "Start publishing"}
+          className="h-9 w-auto px-3 md:h-10 inline-flex items-center justify-center rounded-md border border-white/20 text-white text-sm font-medium shadow-sm"
+          style={{
+            background: active ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
+          }}
+        >
+          {isPublishing ? (
+            <LoaderIcon className="w-4 h-4 animate-spin" />
+          ) : isStopping ? (
+            <>
+              <LoaderIcon className="w-4 h-4 animate-spin mr-2" />
+              Stopping
+            </>
+          ) : active ? (
+            <>
+              <Square className="w-4 h-4 mr-2" />
+              Stop
+            </>
+          ) : (
+            <>
+              <Play className="w-4 h-4 mr-2" />
+              Start
+            </>
+          )}
+        </button>
+      </>
+    );
+  }
+
   // Input Management State
   const [inputs, setInputs] = useState<Stream[]>([]);
   const [isLoadingInputs, setIsLoadingInputs] = useState(true);
@@ -110,8 +178,7 @@ export default function GlobalManagerStreams() {
   const loadStreams = useCallback(async () => {
     try {
       setIsLoadingInputs(true);
-      const data = await api.getStreams();
-      console.log("@data#", data);
+      const data = await api.getStreams(); 
       setInputs(data);
     } catch (error: any) {
       toast({
@@ -421,12 +488,16 @@ export default function GlobalManagerStreams() {
                   <CardContent className="p-5 md:p-6">
                     {/* Stream Header */}
                     <div className="flex items-start justify-between mb-5 pb-1 border-b">
-                      <div className="flex-1 min-w-0 pr-2">
-                        <h4 className="text-lg md:text-xl font-bold text-gray-900 mb-1">
-                          {input.name}
-                        </h4> 
+                      <div className="min-w-0 pr-2" style={{paddingTop: '0.75rem', fontWeight: '750'}}>
+                        {input.name}
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0"> 
+                        {input.input_protocol === "WEBRTC" && (
+                          <WebRTCPublishButton
+                            publishUrl={input.input_url_webRTC}
+                            uid={input.input_uid}
+                          />
+                        )}
                         <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleOpenInputDialog(input)}>
                           <Edit className="w-4 h-4" />
                         </Button>
@@ -439,8 +510,8 @@ export default function GlobalManagerStreams() {
                     <div className="grid grid-cols-1 gap-6">
                       {/* Input Configuration Section */}
                       <div className="space-y-4"> 
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                          <div className="space-y-4 col-span-2">
+                        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                          <div className="space-y-4 col-span-3">
                             {input.input_protocol === "RTMP" && (
                               <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
                                 <div className="flex items-center gap-2 mb-3">
@@ -654,13 +725,11 @@ export default function GlobalManagerStreams() {
 
                           </div>
                           <div className="col-span-1" style={{ marginTop: '1rem',display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-                              {input.input_protocol === "WEBRTC" && (
-                              <div className="space-y-4">
-                                <PublishSection 
-                                  thumbnailUrl={input.input_url_webRTC} 
-                                  uid={input.input_uid || ""} 
-                                  tenantId={input.tenant_id}
-                                />
+                            {input.input_protocol === "WEBRTC" && (
+                              <div className="space-y-4" style={{ width: '16rem' }}>
+                                <div style={{ width: '100%', height: '9rem', backgroundColor: '#000', overflow: 'hidden' }}>
+                                  <video id={`localVideo-${input.input_uid}`} autoPlay muted playsInline style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+                                </div>
                               </div>
                             )}
                             {/* HLS Player */}

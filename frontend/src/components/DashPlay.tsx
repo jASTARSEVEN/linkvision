@@ -84,30 +84,33 @@ const DashPlay: React.FC<DashPlayProps> = ({ thumbnailUrl }) => {
     }
   }
 
+                                 
   return (
     <div className="relative">
-      <video
-        ref={videoRef}
-        id="remoteVideo"
-        preload="metadata"
-        playsInline
-        controls={!showPlayButton}
-        autoPlay
-        style={{
-          width: '100%',
-          height: 'auto',
-          display: 'block',
-          backgroundColor: '#000',
-          cursor: showPlayButton ? 'pointer' : 'default',
-        }}
-        onClick={handleVideoClick}
-        onLoadedMetadata={() => {
-          // Show play button if video loaded but autoplay was blocked
-          if (!hasUserInteracted && videoRef.current && videoRef.current.paused) {
-            setShowPlayButton(true)
-          }
-        }}
-      />
+      <div className="space-y-4" style={{ width: '16rem' }}>
+        <div style={{ width: '100%', height: '9rem', backgroundColor: '#000', overflow: 'hidden' }}>
+          <video
+            ref={videoRef}
+            id="remoteVideo"
+            preload="metadata"
+            playsInline
+            controls={!showPlayButton}
+            autoPlay
+            style={{
+              width: '100%',
+              height: 'auto',
+              display: 'block',
+              backgroundColor: '#000',
+              cursor: showPlayButton ? 'pointer' : 'default',
+            }}
+            onClick={handleVideoClick}
+            onLoadedMetadata={() => {
+              // Show play button if video loaded but autoplay was blocked
+              if (!hasUserInteracted && videoRef.current && videoRef.current.paused) {
+                setShowPlayButton(true)
+              }
+            }}
+          />
 
       {/* {showPlayButton && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
@@ -120,6 +123,8 @@ const DashPlay: React.FC<DashPlayProps> = ({ thumbnailUrl }) => {
           </button>
         </div>
       )} */}
+        </div>
+      </div>
     </div> 
   );
 };

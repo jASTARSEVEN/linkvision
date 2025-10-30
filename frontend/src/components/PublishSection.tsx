@@ -131,8 +131,8 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
           width: '16rem',
           height: '9rem', // 16:9 height for 10rem width
           overflow: 'hidden',
-          backgroundColor: '#000',
-          margin: "auto",
+          backgroundColor: '#000', 
+          display: 'none'
         }}>
           <video
             ref={videoRef}
@@ -153,8 +153,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
             bottom: '16px',
             left: '16px',
             right: '16px',
-            display: 'flex',
-            marginTop: '1rem',
+            display: 'flex', 
             justifyContent: 'space-between',
             flexDirection: 'column',
             alignItems: 'center',
@@ -194,22 +193,19 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
           >
             {isPublishing ? (
               <>
-                <Loader2 size={16} className="animate-spin mr-2" /> 
+                <Loader2 size={16} className="animate-spin" /> 
               </>
             ) : isStopping ? (
               <>
-                <Loader2 size={16} className="animate-spin mr-2" />
-                Stopping...
+                <Loader2 size={16} className="animate-spin" /> 
               </>
             ) : (outputStreamStatus || isActive()) ? (
               <>
-                <Square size={16} className="mr-2" />
-                Stop
+                <Square size={16} /> 
               </>
             ) : (
               <>
-                <Play size={16} className="mr-2" />
-                Start
+                <Play size={16} /> 
               </>
             )}
           </button>

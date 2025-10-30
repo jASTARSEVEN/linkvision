@@ -102,7 +102,7 @@ export default function GlobalManagerStreams() {
     publishUrl,
     uid,
   }: { tenantId?: number; publishUrl?: string; uid?: string }) {
-    const { start, stop, isActive } = useWHIPClient();
+    const { start, stop } = useWHIPClient();
     const [isPublishing, setIsPublishing] = useState(false);
     const [isStopping, setIsStopping] = useState(false);
     const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(null);

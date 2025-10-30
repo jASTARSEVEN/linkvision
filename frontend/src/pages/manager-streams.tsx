@@ -867,7 +867,7 @@ export default function GlobalManagerStreams() {
                           </div>
                           <div className="col-span-1" style={{ marginTop: '1rem',display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
                             {input.input_protocol === "WEBRTC" && (
-                              <PlaySection thumbnailUrl={input.webrtc_playback_url} />
+                              <PlaySection thumbnailUrl={input.webrtc_playback_url} input_uid={input.input_uid} />
                             )}
                             {/* HLS Player */}
                             {input.protocol?.toUpperCase() === "HLS" && input.hls_playback_url && (

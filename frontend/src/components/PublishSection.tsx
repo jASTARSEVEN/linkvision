@@ -121,7 +121,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
 
   return (
     <section>
-      <div className="row relative" style={{ marginTop: '8px' }}>
+      <div className="row relative">
         
 
         {/* Control section with text and button */}
@@ -148,17 +148,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
             }}
           />
         </div>
-        <div
-          style={{ 
-            bottom: '16px',
-            left: '16px',
-            right: '16px',
-            display: 'flex', 
-            justifyContent: 'space-between',
-            flexDirection: 'column',
-            alignItems: 'center',
-          }}
-        >
+        <div>
           {/* Text on the left */}
           {/* <div
             style={{
@@ -187,8 +177,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
               boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
               cursor: (isPublishing || isStopping) ? 'not-allowed' : 'pointer',
               fontSize: '14px',
-              fontWeight: '500',
-              minWidth: '80px'
+              fontWeight: '500' 
             }}
           >
             {isPublishing ? (

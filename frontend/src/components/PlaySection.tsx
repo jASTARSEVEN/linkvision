@@ -3,9 +3,10 @@ import { useWHEPClient } from '@/hooks/useWHEPClient';
 
 interface PlaySectionProps {
   thumbnailUrl?: string;
+  input_uid?: string;
 }
 
-const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
+const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) => {
   const [playUrl] = useState<string>(thumbnailUrl || '');
   // const [error, setError] = useState<string>('');
   // const [success, setSuccess] = useState<string>('');
@@ -38,12 +39,20 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl }) => {
           console.log("📨 WebSocket message received:", data);
           
           if (data.event === "stream_status_changed") {
-            console.log("🔄 Stream status changed:", data);
-            // Refresh streams list
-            try { 
-              console.log("✅ Streams refreshed after status change"); 
-            } catch (err) {
-              console.error("Failed to refresh streams:", err);
+            console.log("🔄 Stream status changed:", data.stream_id);
+            if (data.stream_id === input_uid) {
+              const initPlayback = async () => {
+                try {
+                  // Clean up any stale session from previous connection
+                  await stop(videoRef.current);
+                  // Start fresh playback
+                  await handleStartPlay();
+                } catch (err) {
+                  console.error('Init playback failed', err);
+                }
+              };
+          
+              initPlayback();
             }
           }
         } catch (err) {

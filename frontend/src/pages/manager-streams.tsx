@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import {
   Edit,
   MoreHorizontal
 } from "lucide-react";
-import { Play, Square, Loader2 as LoaderIcon } from "lucide-react";
+// import { Play, Square, Loader2 as LoaderIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 // import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,7 +23,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api";
 import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
-import { useWHIPClient } from "@/hooks/useWHIPClient";
+// import { useWHIPClient } from "@/hooks/useWHIPClient";
 import PlaySection from "@/components/PlaySection";
 import PublishSection from "@/components/PublishSection";
 
@@ -98,175 +98,175 @@ export default function GlobalManagerStreams() {
   ];
   
   // WebRTC control button for header
-  function WebRTCPublishButton({
-    tenantId,
-    publishUrl,
-    uid,
-  }: { tenantId?: number; publishUrl?: string; uid?: string }) {
-    const { start, stop, isActive } = useWHIPClient(); 
-    const [isPublishing, setIsPublishing] = useState(false);
-    const [isStopping, setIsStopping] = useState(false);
-    const [outputStreamStatus, setOutputStreamStatus] = useState<boolean>(false);
-    const videoRef = useRef<HTMLVideoElement>(null);
-    useEffect(() => {
-      const fetchOutputStreamStatus = async () => {
-        if (!uid || !tenantId) {
-          console.log('Missing uid or tenantId, skipping status fetch');
-          return;
-        }
+  // function WebRTCPublishButton({
+  //   tenantId,
+  //   publishUrl,
+  //   uid,
+  // }: { tenantId?: number; publishUrl?: string; uid?: string }) {
+  //   const { start, stop, isActive } = useWHIPClient(); 
+  //   const [isPublishing, setIsPublishing] = useState(false);
+  //   const [isStopping, setIsStopping] = useState(false);
+  //   const [outputStreamStatus, setOutputStreamStatus] = useState<boolean>(false);
+  //   const videoRef = useRef<HTMLVideoElement>(null);
+  //   useEffect(() => {
+  //     const fetchOutputStreamStatus = async () => {
+  //       if (!uid || !tenantId) {
+  //         console.log('Missing uid or tenantId, skipping status fetch');
+  //         return;
+  //       }
   
-        try {
-          const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid); 
-          if (outputStream && typeof outputStream.status === 'boolean') {
-            if (outputStream.status) {
-              setOutputStreamStatus(outputStream.status); 
-            }  
-            console.log('Fetched output stream status:', outputStream.status);
-          }
-        } catch (error: any) {
-          // handleStopPublish()
-          // Output stream might not exist yet, which is fine
-          console.log('Could not fetch output stream status:', error?.message || error);
-          setOutputStreamStatus(false);
-        }
-      };
+  //       try {
+  //         const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid); 
+  //         if (outputStream && typeof outputStream.status === 'boolean') {
+  //           if (outputStream.status) {
+  //             setOutputStreamStatus(outputStream.status); 
+  //           }  
+  //           console.log('Fetched output stream status:', outputStream.status);
+  //         }
+  //       } catch (error: any) {
+  //         // handleStopPublish()
+  //         // Output stream might not exist yet, which is fine
+  //         console.log('Could not fetch output stream status:', error?.message || error);
+  //         setOutputStreamStatus(false);
+  //       }
+  //     };
   
-      fetchOutputStreamStatus();
-    }, [uid, tenantId]);
+  //     fetchOutputStreamStatus();
+  //   }, [uid, tenantId]);
 
-    useEffect(() => {
-      // Derive WebSocket URL from API base URL or use env variable
-      const getWebSocketUrl = () => {
-        if (import.meta.env.VITE_WS_URL) {
-          return import.meta.env.VITE_WS_URL;
-        }
-        const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
-        // Convert http:// to ws:// and remove /api/v1
-        const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
-        return `${wsUrl}/ws/streams`;
-      }; 
-      const ws = new WebSocket(getWebSocketUrl());
+  //   useEffect(() => {
+  //     // Derive WebSocket URL from API base URL or use env variable
+  //     const getWebSocketUrl = () => {
+  //       if (import.meta.env.VITE_WS_URL) {
+  //         return import.meta.env.VITE_WS_URL;
+  //       }
+  //       const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
+  //       // Convert http:// to ws:// and remove /api/v1
+  //       const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
+  //       return `${wsUrl}/ws/streams`;
+  //     }; 
+  //     const ws = new WebSocket(getWebSocketUrl());
   
-      ws.onopen = () => {
-        console.log("🟢 Connected to stream status updates");
-      };
+  //     ws.onopen = () => {
+  //       console.log("🟢 Connected to stream status updates");
+  //     };
   
-      ws.onmessage = async (msg) => {
-        try {
-          const data = JSON.parse(msg.data);
-          console.log("📨 WebSocket message received:", data);
+  //     ws.onmessage = async (msg) => {
+  //       try {
+  //         const data = JSON.parse(msg.data);
+  //         console.log("📨 WebSocket message received:", data);
           
-          if (data.event === "stream_status_changed") {
-            console.log("🔄 Stream status changed:", data);
-            if(data.stream_id === uid) {
-              setOutputStreamStatus(data.status); 
-            }
-          }
-        } catch (err) {
-          console.error("Error parsing WebSocket message:", err);
-        }
-      };
+  //         if (data.event === "stream_status_changed") {
+  //           console.log("🔄 Stream status changed:", data);
+  //           if(data.stream_id === uid) {
+  //             setOutputStreamStatus(data.status); 
+  //           }
+  //         }
+  //       } catch (err) {
+  //         console.error("Error parsing WebSocket message:", err);
+  //       }
+  //     };
   
-      ws.onerror = (error) => {
-        console.error("❌ WebSocket error:", error);
-      };
+  //     ws.onerror = (error) => {
+  //       console.error("❌ WebSocket error:", error);
+  //     };
   
-      ws.onclose = () => {
-        console.log("🔴 WebSocket disconnected");
-      };
+  //     ws.onclose = () => {
+  //       console.log("🔴 WebSocket disconnected");
+  //     };
   
-      // Cleanup on unmount
-      return () => {
-        ws.close();
-      };
-    }, []);
+  //     // Cleanup on unmount
+  //     return () => {
+  //       ws.close();
+  //     };
+  //   }, []);
 
     
-    const handleStart = async () => {
-      if (!publishUrl) return;
-      setIsPublishing(true);
-      try {
-        if (!videoRef.current) {
-          const el = document.createElement('video');
-          el.muted = true;
-          el.playsInline = true;
-            videoRef.current = el;
-        }
-        await start(publishUrl, videoRef.current);
-      } finally {
-        setIsPublishing(false);
-      }
-    };
+  //   const handleStart = async () => {
+  //     if (!publishUrl) return;
+  //     setIsPublishing(true);
+  //     try {
+  //       if (!videoRef.current) {
+  //         const el = document.createElement('video');
+  //         el.muted = true;
+  //         el.playsInline = true;
+  //           videoRef.current = el;
+  //       }
+  //       await start(publishUrl, videoRef.current);
+  //     } finally {
+  //       setIsPublishing(false);
+  //     }
+  //   };
 
-    const handleStop = async () => {
-      setIsStopping(true);
-      setOutputStreamStatus(false);
-      try {
-        // Update backend output stream status=false using tenantId and input uid
-        if (tenantId && uid) {
-          try {
-            const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
-            if (outputStream?.id) {
-              await api.updateOutputStream(outputStream.id, { status: false });
-            }
-          } catch (e) {
-            console.warn('Failed to update output stream status to false:', e);
-          }
-        }
-        if (videoRef.current) {
-          await stop(videoRef.current);
-          videoRef.current = null;
-        }
-      } finally {
-        setIsStopping(false);
-      }
-    };
+  //   const handleStop = async () => {
+  //     setIsStopping(true);
+  //     setOutputStreamStatus(false);
+  //     try {
+  //       // Update backend output stream status=false using tenantId and input uid
+  //       if (tenantId && uid) {
+  //         try {
+  //           const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
+  //           if (outputStream?.id) {
+  //             await api.updateOutputStream(outputStream.id, { status: false });
+  //           }
+  //         } catch (e) {
+  //           console.warn('Failed to update output stream status to false:', e);
+  //         }
+  //       }
+  //       if (videoRef.current) {
+  //         await stop(videoRef.current);
+  //         videoRef.current = null;
+  //       }
+  //     } finally {
+  //       setIsStopping(false);
+  //     }
+  //   };
 
-    return (
-      <>
-        <button
-          id={`toggle-publish-${uid}`}
-          onClick={(outputStreamStatus || isActive()) ? handleStop : handleStart}
-          disabled={isPublishing || isStopping}
-          aria-label={(outputStreamStatus || isActive()) ? "Stop publishing" : "Start publishing"}
-          className="h-9 w-auto px-3 md:h-10 inline-flex items-center justify-center rounded-md border border-white/20 text-white text-sm font-medium shadow-sm"
-          style={{
-            background: (outputStreamStatus || isActive()) ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
-          }}
-        >
-          {isPublishing ? (
-            <LoaderIcon className="w-4 h-4 animate-spin" />
-          ) : isStopping ? (
-            <>
-              <LoaderIcon className="w-4 h-4 animate-spin" /> 
-            </>
-          ) : (outputStreamStatus || isActive())? (
-            <>
-              <Square className="w-4 h-4" /> 
-            </>
-          ) : (
-            <>
-              <Play className="w-4 h-4" /> 
-            </>
-          )}
-        </button>
+  //   return (
+  //     <>
+  //       <button
+  //         id={`toggle-publish-${uid}`}
+  //         onClick={(outputStreamStatus || isActive()) ? handleStop : handleStart}
+  //         disabled={isPublishing || isStopping}
+  //         aria-label={(outputStreamStatus || isActive()) ? "Stop publishing" : "Start publishing"}
+  //         className="h-9 w-auto px-3 md:h-10 inline-flex items-center justify-center rounded-md border border-white/20 text-white text-sm font-medium shadow-sm"
+  //         style={{
+  //           background: (outputStreamStatus || isActive()) ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
+  //         }}
+  //       >
+  //         {isPublishing ? (
+  //           <LoaderIcon className="w-4 h-4 animate-spin" />
+  //         ) : isStopping ? (
+  //           <>
+  //             <LoaderIcon className="w-4 h-4 animate-spin" /> 
+  //           </>
+  //         ) : (outputStreamStatus || isActive())? (
+  //           <>
+  //             <Square className="w-4 h-4" /> 
+  //           </>
+  //         ) : (
+  //           <>
+  //             <Play className="w-4 h-4" /> 
+  //           </>
+  //         )}
+  //       </button>
 
-        <video
-          ref={videoRef}
-          id="localVideo"
-          autoPlay
-          muted
-          playsInline
-          style={{ 
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain',
-            display: 'none'
-          }}
-        /> 
-      </>
-    );
-  }
+  //       <video
+  //         ref={videoRef}
+  //         id="localVideo"
+  //         autoPlay
+  //         muted
+  //         playsInline
+  //         style={{ 
+  //           width: '100%',
+  //           height: '100%',
+  //           objectFit: 'contain',
+  //           display: 'none'
+  //         }}
+  //       /> 
+  //     </>
+  //   );
+  // }
 
   // Input Management State
   const [inputs, setInputs] = useState<Stream[]>([]);
@@ -636,11 +636,11 @@ export default function GlobalManagerStreams() {
                             {input.input_protocol === "WEBRTC" && (
                               <DropdownMenuItem asChild>
                                 <div className="w-full">
-                                  <WebRTCPublishButton
+                                  {/* <WebRTCPublishButton
                                     tenantId={input.tenant_id}
                                     publishUrl={input.input_url_webRTC}
                                     uid={input.input_uid}
-                                  />
+                                  /> */}
                                   <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} />
                                 </div>
                               </DropdownMenuItem>
@@ -675,11 +675,11 @@ export default function GlobalManagerStreams() {
                           </div>
                           {input.input_protocol === "WEBRTC" && (
                             <>
-                            <WebRTCPublishButton
+                            {/* <WebRTCPublishButton
                               tenantId={input.tenant_id}
                               publishUrl={input.input_url_webRTC}
                               uid={input.input_uid}
-                            />
+                            /> */}
                             <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} />
                             </>
                           )}

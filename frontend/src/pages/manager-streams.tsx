@@ -516,7 +516,7 @@ export default function GlobalManagerStreams() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl md:text-3xl font-bold">Stream Management</h2>
-          <p className="text-muted-foreground mt-2 text-sm md:text-base">
+          <p className="text-muted-foreground text-sm md:text-base">
             Manage input sources and output destinations for your streams
           </p>
         </div> 
@@ -865,7 +865,7 @@ export default function GlobalManagerStreams() {
                             )}
 
                           </div>
-                          <div className="col-span-1" style={{ marginTop: '1rem',display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+                          <div className="col-span-1" style={{display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
                             {input.input_protocol === "WEBRTC" && (
                               <PlaySection thumbnailUrl={input.webrtc_playback_url} input_uid={input.input_uid} />
                             )}

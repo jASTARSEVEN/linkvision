@@ -13,7 +13,7 @@ export default function StreamStatusBadge({ status, className }: StreamStatusBad
     live: {
       icon: CircleDot,
       label: "Live",
-      className: "bg-chart-2/20 text-chart-2 border-chart-2/30",
+      className: "text-chart-2 border-chart-2/30 bg-green-100",
       iconClassName: "animate-pulse-slow",
     },
     offline: {

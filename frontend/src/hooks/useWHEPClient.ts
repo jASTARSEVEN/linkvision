@@ -96,13 +96,13 @@ export const useWHEPClient = () => {
   }, []);
 
   const stop = useCallback(async (videoElement: HTMLVideoElement | null) => {
-    try {
-      if (locationRef.current) {
-        await fetch(locationRef.current, { method: 'DELETE' });
-      }
-    } catch (e) {
-      console.warn('WHEP stop warning:', e);
-    }
+    // try {
+    //   if (locationRef.current) {
+    //     await fetch(locationRef.current, { method: 'DELETE' });
+    //   }
+    // } catch (e) {
+    //   console.warn('WHEP stop warning:', e);
+    // }
 
     if (pcRef.current) {
       try {

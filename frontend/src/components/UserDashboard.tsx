@@ -111,6 +111,7 @@ export default function UserDashboard() {
     };
   }, []);
 
+ 
   // Reset pagination when search query changes
   useEffect(() => {
     setCurrentPage(1);

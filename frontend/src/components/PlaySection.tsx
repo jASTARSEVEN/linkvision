@@ -44,6 +44,19 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) =>
               const initPlayback = async () => {
                 try {
                   // Clean up any stale session from previous connection
+                  if (videoRef.current) {
+                    try {
+                      const s = videoRef.current.srcObject as MediaStream | null
+                      if (s) {
+                        s.getTracks().forEach((t) => t.stop())
+                        s.getTracks().forEach((t) => s.removeTrack(t))
+                      }
+                      videoRef.current.srcObject = null
+                      videoRef.current.load()
+                    } catch (e) {
+                      console.warn('Error formatting old media', e)
+                    }
+                  } 
                   await stop(videoRef.current);
                   // Start fresh playback
                   await handleStartPlay();
@@ -133,6 +146,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) =>
   };
 
   useEffect(() => {
+    window.location.reload();
     const initPlayback = async () => {
       try {
         // Clean up any stale session from previous connection
@@ -143,7 +157,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) =>
         console.error('Init playback failed', err);
       }
     };
-
+ 
     initPlayback();
 
     // Properly close connection when leaving / refreshing

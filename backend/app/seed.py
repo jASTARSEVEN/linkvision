@@ -80,7 +80,6 @@ def create_super_admin(
 def create_demo_tenant(
     db: Session,
     name: str = "Demo Tenant",
-    slug: str = "demo",
     description: str = "Demo tenant for testing"
 ) -> Tenant:
     """
@@ -89,7 +88,6 @@ def create_demo_tenant(
     Args:
         db: Database session
         name: Tenant name
-        slug: Tenant slug
         description: Tenant description
     
     Returns:
@@ -97,7 +95,7 @@ def create_demo_tenant(
     """
     # Check if tenant exists
     existing_tenant = db.query(Tenant).filter(
-        Tenant.slug == slug
+        Tenant.name == name
     ).first()
     
     if existing_tenant:
@@ -107,7 +105,6 @@ def create_demo_tenant(
     # Create tenant
     tenant = Tenant(
         name=name,
-        slug=slug,
         description=description,
         is_active=True,
         max_users=100,

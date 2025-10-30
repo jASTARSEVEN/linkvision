@@ -20,8 +20,8 @@ from app.models.assign_manager import AssignManager
 from app.models.output_stream import OutputStream, OutputProtocol
 from app.websocket import manager
  
-CF_BASE_URL = f"https://api.cloudflare.com/client/v4/accounts/{settings.CLOUDFLARE_ACCOUNT_ID}/stream/live_inputs"
-CLOUDFLARE_API_TOKEN = settings.CLOUDFLARE_API_TOKEN
+CF_BASE_URL = f"https://api.cloudflare.com/client/v4/accounts/{settings.cloudflare_account_id}/stream/live_inputs"
+CLOUDFLARE_API_TOKEN = settings.cloudflare_api_token
 # Shared HTTP timeout for Cloudflare API calls to avoid blocking other actions
 HTTPX_TIMEOUT = httpx.Timeout(30.0, connect=15.0)
 

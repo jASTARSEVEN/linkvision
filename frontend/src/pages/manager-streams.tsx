@@ -102,12 +102,11 @@ export default function GlobalManagerStreams() {
     publishUrl,
     uid,
   }: { tenantId?: number; publishUrl?: string; uid?: string }) {
-    const { start, stop, isActive } = useWHIPClient();
-    const localVideoElRef = useRef<HTMLVideoElement | null>(null);
+    const { start, stop, isActive } = useWHIPClient(); 
     const [isPublishing, setIsPublishing] = useState(false);
     const [isStopping, setIsStopping] = useState(false);
     const [outputStreamStatus, setOutputStreamStatus] = useState<boolean>(false);
- 
+    const videoRef = useRef<HTMLVideoElement>(null);
     useEffect(() => {
       const fetchOutputStreamStatus = async () => {
         if (!uid || !tenantId) {
@@ -186,13 +185,13 @@ export default function GlobalManagerStreams() {
       if (!publishUrl) return;
       setIsPublishing(true);
       try {
-        if (!localVideoElRef.current) {
+        if (!videoRef.current) {
           const el = document.createElement('video');
           el.muted = true;
           el.playsInline = true;
-          localVideoElRef.current = el;
+            videoRef.current = el;
         }
-        await start(publishUrl, localVideoElRef.current);
+        await start(publishUrl, videoRef.current);
       } finally {
         setIsPublishing(false);
       }
@@ -213,9 +212,9 @@ export default function GlobalManagerStreams() {
             console.warn('Failed to update output stream status to false:', e);
           }
         }
-        if (localVideoElRef.current) {
-          await stop(localVideoElRef.current);
-          localVideoElRef.current = null;
+        if (videoRef.current) {
+          await stop(videoRef.current);
+          videoRef.current = null;
         }
       } finally {
         setIsStopping(false);
@@ -250,6 +249,20 @@ export default function GlobalManagerStreams() {
             </>
           )}
         </button>
+
+        <video
+          ref={videoRef}
+          id="localVideo"
+          autoPlay
+          muted
+          playsInline
+          style={{ 
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            display: 'none'
+          }}
+        /> 
       </>
     );
   }

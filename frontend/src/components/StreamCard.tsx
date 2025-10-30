@@ -41,7 +41,7 @@ export default function StreamCard({
         )}
         
         <div className="absolute top-2 left-2 flex justify-between w-[96%]">
-          <StreamStatusBadge status={status ? "live" : "offline"} /> 
+          <StreamStatusBadge status={status ? "offline" : "live"} /> 
         </div>
 
         {/* {showControls && (

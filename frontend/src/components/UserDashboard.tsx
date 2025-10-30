@@ -27,7 +27,7 @@ export default function UserDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  
+  const [recentStream, setRecentStream] = useState<OutputStream | null>(null);
   // Layout mode state
   const [layoutMode, setLayoutMode] = useState<'single' | 'quad' | 'nine'>('single');
   
@@ -83,6 +83,11 @@ export default function UserDashboard() {
           try {
             const streamsData = await api.getMyStreams();
             setStreams(streamsData);
+            const changedId = data.stream_id;
+            if (changedId) {
+              const s = streamsData.find(x => x.id === Number(changedId)) ?? null;
+              setRecentStream(s || null);
+            }
             console.log("✅ Streams refreshed after status change");
             toast({
               title: "Success",
@@ -252,6 +257,23 @@ export default function UserDashboard() {
                     /> 
                   </div>
                 ))}
+                {recentStream && (
+                  <div className="mb-4">
+                    <StreamCard
+                      id={recentStream.id.toString()}
+                      title={recentStream.stream_name}
+                      thumbnailUrl={
+                        recentStream.protocol === "HLS"
+                          ? recentStream.hls_playback_url
+                          : recentStream.protocol === "DASH"
+                          ? recentStream.dash_playback_url
+                          : recentStream.webrtc_playback_url
+                      }
+                      tenantName={recentStream.tenant_name}
+                      status={recentStream.status}
+                    />
+                  </div>
+                )}
               </div>
               
               {/* Pagination Controls */}

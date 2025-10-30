@@ -162,9 +162,10 @@ export default function GlobalManagerStreams() {
           
           if (data.event === "stream_status_changed") {
             console.log("🔄 Stream status changed:", data);
-
-            setOutputStreamStatus(data.status);
-            handleStart();
+            if(data.stream_id === uid) {
+              setOutputStreamStatus(data.status);
+              handleStart();
+            }
           }
         } catch (err) {
           console.error("Error parsing WebSocket message:", err);

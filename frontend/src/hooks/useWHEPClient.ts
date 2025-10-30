@@ -112,7 +112,7 @@ export const useWHEPClient = () => {
     }
 
     if (remoteStreamRef.current) {
-      remoteStreamRef.current.getTracks().forEach((t) => t.stop());
+      // remoteStreamRef.current.getTracks().forEach((t) => t.stop());
       remoteStreamRef.current = null;
     }
 

@@ -305,7 +305,7 @@ export default function GlobalManagerStreams() {
       if (import.meta.env.VITE_WS_URL) {
         return import.meta.env.VITE_WS_URL;
       }
-      const apiUrl = import.meta.env.VITE_API_URL || `http://localhost:8000/api/v1`;
+      const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
       // Convert http:// to ws:// and remove /api/v1
       const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
       return `${wsUrl}/ws/user/${userId}`;

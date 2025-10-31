@@ -7,7 +7,7 @@ interface PlaySectionProps {
   input_uid?: string;
 }
 
-const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) => {
+const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid: _input_uid }) => {
   const [playUrl] = useState<string>(thumbnailUrl || '');
   // const [error, setError] = useState<string>('');
   // const [success, setSuccess] = useState<string>('');

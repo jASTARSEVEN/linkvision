@@ -108,6 +108,7 @@ class StreamService:
         db.add(output_stream)
         db.commit()
         db.refresh(stream)
+        db.refresh(output_stream)
 
         return stream
     

@@ -13,6 +13,7 @@ from app.schemas.user import UserCreate, UserUpdate
 from app.services.auth import AuthService
 from app.services.user_tenant import UserTenantService
 from app.services.tenant import TenantService
+from app.services.assign_manager import AssignManagerService
 
 
 class UserService:
@@ -57,6 +58,7 @@ class UserService:
         if user_data.tenant_id:
             try:
                 UserTenantService.invite_user_to_tenant(db, user.id, user_data.tenant_id)
+                AssignManagerService.get_managers_for_tenant(db, user_data.tenant_id)
             except ValueError as e:
                 # If UserTenant creation fails, rollback and delete the user
                 db.rollback()
@@ -74,7 +76,9 @@ class UserService:
     @staticmethod
     def get_users_by_tenant_id(db: Session, tenant_id: int, skip: int = 0, limit: int = 100) -> List[User]:
         """Get all users by tenant ID with pagination"""
-        query = db.query(User).filter(User.tenant_id == tenant_id, User.role == UserRole.USER)
+        query = db.query(User).join(UserTenant, User.id == UserTenant.user_id).filter(
+            UserTenant.tenant_id == tenant_id
+        ).distinct()
         return query.offset(skip).limit(limit).all()
 
     @staticmethod
@@ -153,7 +157,9 @@ class UserService:
         
         # Filter by tenant if specified
         if tenant_id is not None:
-            base_query = base_query.filter(User.tenant_id == tenant_id)
+            base_query = base_query.join(UserTenant, User.id == UserTenant.user_id).filter(
+                UserTenant.tenant_id == tenant_id
+            ).distinct()
         
         # Role-based filtering
         if current_user_role == UserRole.TENANT_ADMIN:

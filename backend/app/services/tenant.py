@@ -11,6 +11,7 @@ from app.models.assign_manager import AssignManager
 from app.models.user import User 
 from app.models.stream import Stream
 from app.models.output_stream import OutputStream
+from app.models.user_tenant import UserTenant
 from app.services.stream import StreamService
 
 
@@ -68,8 +69,7 @@ class TenantService:
             Tenant.updated_at,
             func.count(func.distinct(User.id)).label("user_count"),
             func.count(func.distinct(Stream.id)).label("stream_count")
-        ).outerjoin(User, Tenant.id == User.tenant_id)\
-        .outerjoin(Stream, Tenant.id == Stream.tenant_id)\
+        ).outerjoin(Stream, Tenant.id == Stream.tenant_id)\
         .group_by(Tenant.id)\
         .order_by(Tenant.id)\
         .all()
@@ -114,7 +114,10 @@ class TenantService:
             db.delete(assignManager)
 
         # 4) Detach users from this tenant (set tenant_id to NULL)
-        users = db.query(User).filter(User.tenant_id == tenant.id).all()
+        
+        users = db.query(User).join(UserTenant, User.id == UserTenant.user_id).filter(
+            UserTenant.tenant_id == tenant.id
+        ).distinct().all()
         for user in users:
             user.tenant_id = None
 

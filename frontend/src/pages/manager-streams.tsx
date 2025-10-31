@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -267,9 +267,25 @@ export default function GlobalManagerStreams() {
   useEffect(() => {
     loadStreams();
   }, [loadStreams]);
+  
+  const wsRef = useRef<WebSocket | null>(null);
+  const loadStreamsRef = useRef(loadStreams);
+  const toastRef = useRef(toast);
+
+  // Keep refs updated with latest functions
+  useEffect(() => {
+    loadStreamsRef.current = loadStreams;
+    toastRef.current = toast;
+  }, [loadStreams, toast]);
 
   // WebSocket connection for real-time stream updates
   useEffect(() => {
+    // Don't reconnect if we already have a connection
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      console.log('WebSocket already connected, skipping new connection');
+      return;
+    }
+
     // Derive WebSocket URL from API base URL or use env variable
     const getWebSocketUrl = () => {
       if (import.meta.env.VITE_WS_URL) {
@@ -281,6 +297,7 @@ export default function GlobalManagerStreams() {
       return `${wsUrl}/ws/streams`;
     }; 
     const ws = new WebSocket(getWebSocketUrl());
+    wsRef.current = ws;
 
     ws.onopen = () => console.log("Connected to stream updates");
     ws.onmessage = (msg) => {
@@ -292,23 +309,33 @@ export default function GlobalManagerStreams() {
       } else if (data.event === "output_stream_updated") {
         console.log("🔄 Output stream updated:", data);
         
-        toast({
+        // Use refs to get latest functions
+        toastRef.current({
           title: "Streaming Configuration Updated",
           description: `Playback URLs Updated`,
         });
 
         // Reload streams to get updated playback URLs
-        loadStreams();
+        loadStreamsRef.current();
       } else if (data.event === "output_stream_created") {
         console.log("✨ Output stream created:", data);
         // Reload streams to get new output stream data
-        loadStreams();
+        loadStreamsRef.current();
       }
     };
-    ws.onclose = () => console.log("Disconnected");
+    ws.onclose = () => {
+      console.log("Disconnected");
+      wsRef.current = null;
+    };
 
-    return () => ws.close();
-  }, [loadStreams, toast]);
+    // Cleanup only on unmount - don't depend on loadStreams or toast
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+    };
+  }, []); // Empty dependency array - connect once on mount
 
   // Input Management Functions
   const handleOpenInputDialog = (input?: Stream) => {
@@ -610,7 +637,7 @@ export default function GlobalManagerStreams() {
                               Delete
                             </DropdownMenuItem>
                           </DropdownMenuContent>
-                        </DropdownMenu>
+                        </DropdownMenu>                                                       
                       ) : (
                         <div className="flex items-center gap-2 shrink-0">
                           <div className="flex items-center gap-2 mr-2">

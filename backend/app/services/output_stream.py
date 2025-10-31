@@ -9,7 +9,8 @@ from app.schemas.output_stream import OutputStreamCreate, OutputStreamUpdate
 from app.models.user import User
 from app.models.user_tenant import UserTenant
 from app.models.tenant import Tenant
-from app.models.stream import Stream
+from app.models.stream import Stream 
+from app.websocket import manager
 
 
 class OutputStreamService:
@@ -108,11 +109,27 @@ class OutputStreamService:
         """Update an output stream"""
         update_data = output_data.model_dump(exclude_unset=True)
 
+        # Check if socketData is present and remove it from update_data
+        # (socketData is not a model field, it's just a flag to trigger websocket broadcast)
+        socket_data_present = update_data.pop('socketData', None) is not None
+
         for field, value in update_data.items():
             setattr(output_stream, field, value)
 
         db.commit()
         db.refresh(output_stream)
+        
+        # Broadcast websocket event if socketData was present
+        print("ldjsfklajslkjdflajslkdfjlasjldf!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!", socket_data_present)
+        if not socket_data_present:
+            # Use the sync-safe broadcast method that can be called from sync context
+            manager.broadcast_sync({
+                "event": "stream_status_changed_user",
+                "status": output_stream.status,
+                "stream_id": output_stream.input_uid,
+                "output_stream_id": output_stream.id,
+                "tenant_id": output_stream.tenant_id
+            })
 
         return output_stream
 

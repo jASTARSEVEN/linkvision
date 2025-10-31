@@ -1,6 +1,7 @@
 """
 Main FastAPI application
 """
+from tokenize import String
 from fastapi import FastAPI, Request, status, WebSocket, WebSocketDisconnect 
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -194,6 +195,18 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.receive_text()  # Keep alive
     except WebSocketDisconnect:
         manager.disconnect(websocket)
+
+
+@app.websocket("/ws/user/{user_id}")
+async def websocket_user_endpoint(websocket: WebSocket, user_id: str):
+    """Frontend subscribes here to receive live stream status updates."""
+    await manager.connect(websocket)
+    try:
+        while True:
+            data = await websocket.receive_text() 
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+        print(f"Client {user_id} disconnected")
 
         
 if __name__ == "__main__":

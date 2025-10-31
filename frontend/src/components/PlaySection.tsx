@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useRef as useRefHook } from 'react';
 import { useWHEPClient } from '@/hooks/useWHEPClient'; 
+import { api } from '@/lib/api';
 
 interface PlaySectionProps {
   thumbnailUrl?: string;
@@ -15,77 +16,140 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) =>
   const attemptsRef = useRefHook<number>(0);
   const { start, stop, isActive } = useWHEPClient(); 
 
-    // WebSocket connection for real-time status updates
-    useEffect(() => {
-      // Derive WebSocket URL from API base URL or use env variable
-      const getWebSocketUrl = () => {
-        if (import.meta.env.VITE_WS_URL) {
-          return import.meta.env.VITE_WS_URL;
-        }
-        const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
-        // Convert http:// to ws:// and remove /api/v1
-        const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
-        return `${wsUrl}/ws/streams`;
-      }; 
-      const ws = new WebSocket(getWebSocketUrl());
+  const [user, setUser] = useState<any | null>(null);
+  // const wsRef = useRef<WebSocket | null>(null);
+  console.log('@@@user: current user', user);
+  useEffect(() => {
+    const getUser = async () => {
+      const user = await api.getCurrentUser();
+      setUser(user);
+    }
+    getUser();
+  }, []);
+  const wsRef = useRef<WebSocket | null>(null);
+  const stopRef = useRefHook(stop);
+  const inputUidRef = useRefHook(input_uid);
   
-      ws.onopen = () => {
-        console.log("🟢 Connected to stream status updates");
-      };
+  // Keep refs updated with latest values
+  useEffect(() => {
+    stopRef.current = stop;
+    inputUidRef.current = input_uid;
+  }, [stop, input_uid]);
   
-      ws.onmessage = async (msg) => {
-        try {
-          const data = JSON.parse(msg.data);
-          console.log("📨 WebSocket message received:", data);
-          
-          if (data.event === "stream_status_changed") {
-            console.log("🔄 Stream status changed:", data.stream_id);
-            if (data.stream_id === input_uid) {
-              const initPlayback = async () => {
-                try {
-                  // Clean up any stale session from previous connection
-                  if (videoRef.current) {
-                    try {
-                      const s = videoRef.current.srcObject as MediaStream | null
-                      if (s) {
-                        s.getTracks().forEach((t) => t.stop())
-                        s.getTracks().forEach((t) => s.removeTrack(t))
-                      }
-                      videoRef.current.srcObject = null
-                      videoRef.current.load()
-                    } catch (e) {
-                      console.warn('Error formatting old media', e)
+  // WebSocket connection for real-time status updates
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) {
+      console.log('User not loaded yet, skipping WebSocket connection');
+      return;
+    }
+
+    // Don't reconnect if we already have a connection
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      console.log('WebSocket already connected, skipping new connection');
+      return;
+    }
+
+    const getWebSocketUrl = () => {
+      if (import.meta.env.VITE_WS_URL) {
+        return `${import.meta.env.VITE_WS_URL}/${userId}`;
+      }
+      const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
+      // Convert http:// to ws:// and remove /api/v1
+      const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
+      return `${wsUrl}/ws/user/${userId}`;
+    }; 
+    const ws = new WebSocket(getWebSocketUrl());
+    wsRef.current = ws;
+  
+    ws.onopen = () => {
+      console.log("🟢 Connected to stream status updates");
+    };
+  
+    ws.onmessage = async (msg) => {
+      try {
+        const data = JSON.parse(msg.data);
+        console.log("📨 WebSocket message received:", data);
+        
+        if (data.event === "stream_status_changed_user") {
+          console.log("🔄 Stream status changed:", data.stream_id);
+          // Use ref to get latest input_uid value
+          if (data.stream_id === inputUidRef.current && data.status === true) {
+            const initPlayback = async () => {
+              try {
+                // Clean up any stale session from previous connection
+                if (videoRef.current) {
+                  try {
+                    const s = videoRef.current.srcObject as MediaStream | null
+                    if (s) {
+                      s.getTracks().forEach((t) => t.stop())
+                      s.getTracks().forEach((t) => s.removeTrack(t))
                     }
-                  } 
-                  await stop(videoRef.current);
-                  // Start fresh playback
-                  await handleStartPlay();
-                } catch (err) {
-                  console.error('Init playback failed', err);
+                    videoRef.current.srcObject = null
+                    videoRef.current.load()
+                  } catch (e) {
+                    console.warn('Error formatting old media', e)
+                  }
+                } 
+                // Use ref to get latest stop function
+                await stopRef.current(videoRef.current);
+                // Start fresh playback
+                await handleStartPlay();
+              } catch (err) {
+                console.error('Init playback failed', err);
+              }
+            };
+        
+            initPlayback();
+          } else if (data.stream_id === inputUidRef.current && data.status === false) {
+            // Clear video content and display black when status is false
+            if (videoRef.current) {
+              
+              try {
+                // Stop the WHEP client
+                await stopRef.current(videoRef.current);
+                
+                // Stop all media tracks
+                const stream = videoRef.current.srcObject as MediaStream | null;
+                if (stream) {
+                  stream.getTracks().forEach((track) => track.stop());
+                  stream.getTracks().forEach((track) => stream.removeTrack(track));
                 }
-              };
-          
-              initPlayback();
+                
+                // Clear video source
+                videoRef.current.srcObject = null;
+                
+                // Pause and reload to ensure black display
+                videoRef.current.pause();
+                videoRef.current.load();
+              } catch (err) {
+                console.error('Error clearing video content:', err);
+              }
             }
           }
-        } catch (err) {
-          console.error("Error parsing WebSocket message:", err);
         }
-      };
+      } catch (err) {
+        console.error("Error parsing WebSocket message:", err);
+      }
+    };
   
-      ws.onerror = (error) => {
-        console.error("❌ WebSocket error:", error);
-      };
+    ws.onerror = (error) => {
+      console.error("❌ WebSocket error:", error);
+    };
   
-      ws.onclose = () => {
-        console.log("🔴 WebSocket disconnected");
-      };
+    ws.onclose = () => {
+      console.log("🔴 WebSocket disconnected");
+      wsRef.current = null;
+    };
   
-      // Cleanup on unmount
-      return () => {
-        ws.close();
-      };
-    }, []);   
+    // Cleanup on unmount or when userId changes
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+    };
+  }, []); // Only depend on userId - use refs for other values   
   
   const handleStartPlay = async (): Promise<void> => {
     const url = playUrl.trim();
@@ -179,8 +243,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) =>
             id="remoteVideo"
             preload="none"
             autoPlay
-            playsInline
-            controls
+            playsInline 
             style={{
               width: '100%',
               height: 'auto',

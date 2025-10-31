@@ -9,13 +9,24 @@ type PublishSectionProps = { thumbnailUrl: string, uid: string, tenantId?: numbe
 
 const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tenantId }) => {
   const { start, stop, isActive } = useWHIPClient();
-  console.log('uid: input_uid', uid);
   const [publishUrl] = useState<string>(thumbnailUrl);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [isStopping, setIsStopping] = useState<boolean>(false);
   const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
+
+  const [user, setUser] = useState<any | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  
+  useEffect(() => {
+    const getUser = async () => {
+      const user = await api.getCurrentUser();
+      setUser(user);
+    }
+    getUser();
+  }, []);
+  
   // Fetch output stream status on mount/refresh
   useEffect(() => {
     const fetchOutputStreamStatus = async () => {
@@ -42,30 +53,62 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
     };
 
     fetchOutputStreamStatus();
-  }, [uid, tenantId]);
-
-  // Turn off camera and microphone when isActive() becomes false
-  // useEffect(() => {
-  //   const active = isActive() || outputStreamStatus;
-  //   if (!active && videoRef.current?.srcObject) {
-  //     const stream = videoRef.current.srcObject as MediaStream;
-  //     if (stream) {
-  //       stream.getTracks().forEach((track: MediaStreamTrack) => {
-  //         track.stop();
-  //         console.log('Stopped track:', track.kind);
-  //       });
-  //       videoRef.current.srcObject = null;
-  //       console.log('Camera and microphone turned off because isActive() is false');
-  //     }
-  //   }
-  // }, [isActive, outputStreamStatus]);
-
-  // Debug logging
-  // console.log('PublishSection rendered with thumbnailUrl:', thumbnailUrl);
-  // console.log('publishUrl state:', publishUrl);
-  console.log('isActive: streaming status', outputStreamStatus);
-  console.log('outputStreamStatus from backend:', outputStreamStatus);
+  }, [uid, tenantId]); 
   
+  // WebSocket connection setup
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) {
+      console.log('User not loaded yet, skipping WebSocket connection');
+      return;
+    }
+
+    // Don't reconnect if we already have a connection
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      console.log('WebSocket already connected, skipping new connection');
+      return;
+    }
+
+    const getWebSocketUrl = () => {
+      if (import.meta.env.VITE_WS_URL) {
+        return `${import.meta.env.VITE_WS_URL}/${userId}`;
+      }
+      const apiUrl = import.meta.env.VITE_API_URL || `http://localhost:8000/api/v1`;
+      // Convert http:// to ws:// and https:// to wss://, then remove /api/v1
+      const wsUrl = apiUrl
+        .replace('https://', 'wss://')
+        .replace('http://', 'ws://')
+        .replace('/api/v1', '');
+      return `${wsUrl}/ws/user/${userId}`;
+    };
+
+    const wsUrl = getWebSocketUrl();
+    console.log('Connecting to WebSocket:', wsUrl);
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+
+    ws.onopen = () => {
+      console.log('🟢 WebSocket connected');
+    };
+
+    ws.onerror = (error) => {
+      console.error('❌ WebSocket error:', error);
+    };
+
+    ws.onclose = () => {
+      console.log('🔴 WebSocket disconnected');
+      wsRef.current = null;
+    };
+
+    // Cleanup on unmount or when userId changes
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+    };
+  }, [user?.id]);
+
   const handleStartPublish = async (): Promise<void> => {
     if (!publishUrl) {
       toast({
@@ -80,6 +123,21 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
     try {
       if (videoRef.current) {
         await start(publishUrl, videoRef.current);
+        
+        // Update outputStream status to true after successful start
+        if (tenantId && uid) {
+          try {
+            const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid); 
+            if (outputStream && outputStream.id) {
+              await api.updateOutputStream(outputStream.id, { status: true , socketData: "user"});
+              setOutputStreamStatus(true);
+              console.log('Output stream status updated to true');
+            }
+          } catch (updateError: any) {
+            console.error('Failed to update output stream status:', updateError?.message || updateError);
+            // Don't throw here - the publish was successful, status update is just a bonus
+          }
+        }
         // toast({
         //   title: "Success",
         //   description: "Publishing started successfully!",
@@ -98,11 +156,26 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
   };
 
   const handleStopPublish = async (): Promise<void> => {
-    setOutputStreamStatus(false)
     setIsStopping(true);
     try {
       if (videoRef.current) {
-        await stop(videoRef.current);
+        await stop(videoRef.current); 
+        videoRef.current.srcObject = null;
+        
+        // Update outputStream status to false after successful stop
+        if (tenantId && uid) {
+          try {
+            const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
+            if (outputStream && outputStream.id) {
+              await api.updateOutputStream(outputStream.id, { status: false, socketData: "user" });
+              setOutputStreamStatus(false);
+              console.log('Output stream status updated to false');
+            }
+          } catch (updateError: any) {
+            console.error('Failed to update output stream status:', updateError?.message || updateError);
+            // Don't throw here - the stop was successful, status update is just a bonus
+          }
+        }
         // toast({
         //   title: "Success",
         //   description: "Publishing stopped successfully!",
@@ -167,8 +240,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
             variant="secondary"
             className="h-9 w-9 md:h-10 md:w-10"
             onClick={(outputStreamStatus || isActive()) ? handleStopPublish : handleStartPublish}
-            disabled={isPublishing || isStopping}
-            aria-label={(outputStreamStatus || isActive())? 'Stop publishing' : 'Start publishing'}
+            disabled={isPublishing || isStopping} 
           >
             {isPublishing ? (
               <Loader2 className="w-4 h-4 animate-spin" />

@@ -98,7 +98,7 @@ export const useWHIPClient = () => {
     try {
       if (locationRef.current) {
         console.log('Stopping WHIP stream at location:', locationRef.current);
-        await fetch(locationRef.current, { method: 'DELETE' });
+        // await fetch(locationRef.current, { method: 'DELETE' });
         console.log('Successfully sent DELETE request to stop stream');
       } else {
         console.warn('No location header available - stream may not have been started properly');
@@ -116,16 +116,9 @@ export const useWHIPClient = () => {
       pcRef.current.close();
       pcRef.current = null;
     }
-    
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-      localStreamRef.current = null;
-    }
-    
-    if (videoElement) {
-      videoElement.srcObject = null;
-    }
-    
+     
+    localStreamRef.current = null; 
+    videoElement.srcObject = null; 
     isActiveRef.current = false;
   }, []);
 

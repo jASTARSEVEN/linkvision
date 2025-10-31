@@ -555,19 +555,19 @@ async def cloudflare_webhook(request: Request, db: Session = Depends(get_db)):
             return {"success": False, "message": "Output stream not found"}
         
         # Update status based on event type
-        if event_type == "live_input.connected":
-            output_stream.status = True
-            logger.info(f"Updated output stream {output_stream.id} status to True (connected)")
-        elif event_type == "live_input.disconnected":
-            output_stream.status = False
-            logger.info(f"Updated output stream {output_stream.id} status to False (disconnected)")
-        else:
-            logger.warning(f"Unknown event type: {event_type}")
-            return {"success": False, "message": f"Unknown event type: {event_type}"}
+        # if event_type == "live_input.connected":
+        #     output_stream.status = True
+        #     logger.info(f"Updated output stream {output_stream.id} status to True (connected)")
+        # elif event_type == "live_input.disconnected":
+        #     output_stream.status = False
+        #     logger.info(f"Updated output stream {output_stream.id} status to False (disconnected)")
+        # else:
+        #     logger.warning(f"Unknown event type: {event_type}")
+        #     return {"success": False, "message": f"Unknown event type: {event_type}"}
         
-        db.commit()
-        db.refresh(output_stream)
-        
+        # db.commit()
+        # db.refresh(output_stream)
+
         # Broadcast status change via WebSocket
         asyncio.create_task(manager.broadcast({
             "event": "stream_status_changed",
@@ -576,8 +576,7 @@ async def cloudflare_webhook(request: Request, db: Session = Depends(get_db)):
             "tenant_id": output_stream.tenant_id
         }))
         logger.info(f"Broadcasted stream status change via WebSocket for stream {output_stream.id}")
-        
-        print("TESTEST")
+         
         return {"success": True, "message": f"Updated output stream {output_stream.id} status"}
         
     except HTTPException:

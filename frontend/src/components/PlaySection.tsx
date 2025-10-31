@@ -101,7 +101,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) =>
             };
         
             initPlayback();
-          } else if (data.stream_id === inputUidRef.current && data.status === false) {
+          } else {
             // Clear video content and display black when status is false
             if (videoRef.current) {
               
@@ -126,6 +126,12 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, input_uid }) =>
                 console.error('Error clearing video content:', err);
               }
             }
+            if (videoRef.current) {
+              videoRef.current.srcObject = null;
+              videoRef.current.pause();
+              videoRef.current.load();
+            }
+            console.log("ddddddddddddddddd")
           }
         }
       } catch (err) {

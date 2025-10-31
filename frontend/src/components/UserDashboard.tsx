@@ -80,7 +80,7 @@ export default function UserDashboard() {
       if (import.meta.env.VITE_WS_URL) {
         return `${import.meta.env.VITE_WS_URL}/${userId}`;
       }
-      const apiUrl = import.meta.env.VITE_API_URL || `http://localhost:8000/api/v1`;
+      const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
       // Convert http:// to ws:// and https:// to wss://, then remove /api/v1
       const wsUrl = apiUrl
         .replace('https://', 'wss://')

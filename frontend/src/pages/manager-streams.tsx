@@ -41,6 +41,7 @@ interface Stream {
   input_uid?: string; // Unique identifier for the input stream
   input_protocol?: string;
   output_protocol?: string;
+  output_status?: boolean;
   protocol?: string;
   input_url_rtmp: string;
   input_url_rtmp_streamkey: string;
@@ -128,6 +129,10 @@ export default function GlobalManagerStreams() {
       setIsLoadingInputs(true);
       const data = await api.getStreams(); 
       setInputs(data);
+      setStreamStatus(data.reduce((acc, stream) => {
+        acc[stream.input_uid || ""] = stream.output_status || false;
+        return acc;
+      }, {} as Record<string, boolean>));
     } catch (error: any) {
       toast({
         title: "Error",
@@ -145,6 +150,7 @@ export default function GlobalManagerStreams() {
   }, [loadStreams]);
   
   const [user, setUser] = useState<any | null>(null);
+  const [outputstreamstatus, setOutputstreamstatus] = useState<boolean | null>(null);
   
   useEffect(() => {
     const getUser = async () => {
@@ -163,7 +169,8 @@ export default function GlobalManagerStreams() {
       onStreamStopped: () => {
       },
       onStreamStatusChanged: (data) => {
-        setStreamStatus((prev) => ({ ...prev, [data.stream_id]: data.status }));
+        setStreamStatus((prev) => ({ ...prev, [data.input_uid || ""]: data.output_status || false }));
+        setOutputstreamstatus(data.output_status || false);
       },
       onOutputStreamCreated: () => {
         // Reload streams to get new output stream data
@@ -458,7 +465,7 @@ export default function GlobalManagerStreams() {
                                     publishUrl={input.input_url_webRTC}
                                     uid={input.input_uid}
                                   /> */}
-                                  <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} />
+                                  <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} status={outputstreamstatus || false}/>
                                 </div>
                               </DropdownMenuItem>
                             )}

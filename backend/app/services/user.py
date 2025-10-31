@@ -3,6 +3,7 @@ User service
 """
 import string
 from typing import List, Optional
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.user import User, UserRole
@@ -216,9 +217,20 @@ class UserService:
             return []
 
         # Get users from all specified tenants
-        query = db.query(User).filter(
-            User.tenant_id.in_(tenant_ids),
-            User.role == UserRole.USER  # Only regular users, not managers
+        # Users can belong to tenants in two ways:
+        # 1. Through primary tenant_id field
+        # 2. Through user_tenants relationship
+        query = (
+            db.query(User)
+            .outerjoin(UserTenant, User.id == UserTenant.user_id)
+            .filter(
+                or_(
+                    User.tenant_id.in_(tenant_ids),
+                    UserTenant.tenant_id.in_(tenant_ids)
+                ),
+                User.role == UserRole.USER  # Only regular users, not managers
+            )
+            .distinct()
         )
 
         return query.offset(skip).limit(limit).all()

@@ -5,14 +5,14 @@ import { useToast } from '@/hooks/use-toast';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 
-type PublishSectionProps = { thumbnailUrl: string, uid: string, tenantId?: number };
+type PublishSectionProps = { thumbnailUrl: string, uid: string, tenantId?: number, status?: boolean };
 
-const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tenantId }) => {
+const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tenantId, status }) => {
   const { start, stop, isActive } = useWHIPClient();
   const [publishUrl] = useState<string>(thumbnailUrl);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [isStopping, setIsStopping] = useState<boolean>(false);
-  const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(null);
+  const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(status || null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
   // Fetch output stream status on mount/refresh

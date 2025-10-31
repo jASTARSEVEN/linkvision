@@ -202,7 +202,7 @@ export default function UserManagement() {
         title: "Success",
         description: "User created successfully",
       });
-
+      await loadUsers();
       // Reset form and close dialog
       setNewUser({
         username: "",

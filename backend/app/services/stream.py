@@ -57,6 +57,7 @@ class StreamService:
             
             if output_stream:
                 stream.protocol = output_stream.protocol.value if output_stream.protocol else None
+                stream.output_status = output_stream.status
                 stream.webrtc_playback_url = output_stream.webrtc_playback_url
                 stream.hls_playback_url = output_stream.hls_playback_url
                 stream.dash_playback_url = output_stream.dash_playback_url

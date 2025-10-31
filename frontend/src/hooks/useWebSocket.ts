@@ -35,6 +35,7 @@ export function useWebSocket({ userId, enabled = true, handlers }: UseWebSocketO
 
   const getWebSocketUrl = useCallback((userId: number): string => {
     return `wss://${window.location.host}/ws/user/${userId}`;
+    // return `ws://localhost:8000/ws/user/${userId}`;
   }, []);
 
   /**

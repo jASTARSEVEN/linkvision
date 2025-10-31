@@ -4,6 +4,7 @@
 
 import { AuthManager } from './auth';
 
+// const API_BASE_URL = `http://localhost:8000/api/v1`;
 const API_BASE_URL = `https://${window.location.host}/api/v1`;
 
 export interface LoginCredentials {

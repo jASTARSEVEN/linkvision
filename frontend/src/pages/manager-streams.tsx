@@ -347,13 +347,13 @@ export default function GlobalManagerStreams() {
   // Reusable field with copy button for displaying immutable values
   const FieldWithCopy = ({ label, value }: { label: string; value: string }) => (
     <div className="flex flex-col gap-1">
-      {label !== "" && <Label className="text-xs md:text-sm">{label}</Label>}
+      {label !== "" && <Label className="text-xs md:text-sm text-foreground">{label}</Label>}
       
       <div className="flex items-center gap-2">
         <Input
           readOnly
           value={value}
-          className="text-xs md:text-sm bg-white font-mono"
+          className="text-xs md:text-sm bg-muted text-foreground font-mono border-input"
         />
         <Button
           size="icon"
@@ -404,7 +404,7 @@ export default function GlobalManagerStreams() {
                 placeholder="Search streams..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
+                className="pl-9 text-foreground bg-background"
               />
             </div>
           </div>
@@ -523,10 +523,10 @@ export default function GlobalManagerStreams() {
                         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
                           <div className="space-y-4 col-span-3">
                             {input.input_protocol === "RTMP" && (
-                              <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                              <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50 rounded-lg p-4">
                                 <div className="flex items-center gap-2 mb-3">
-                                  <Radio className="w-4 h-4 text-orange-600" />
-                                  <Label className="text-sm font-semibold text-orange-800">RTMP Input</Label>
+                                  <Radio className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                                  <Label className="text-sm font-semibold text-orange-900 dark:text-orange-300">RTMP Input</Label>
                                 </div>
                                 <div className="space-y-3 text-xs md:text-sm">
                                   {FieldWithCopy({ label: "", value: input.input_url_rtmp })}
@@ -537,10 +537,10 @@ export default function GlobalManagerStreams() {
                             )}
 
                             {input.input_protocol === "SRT" && (
-                              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                              <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50 rounded-lg p-4">
                                 <div className="flex items-center gap-2 mb-3">
-                                  <Radio className="w-4 h-4 text-blue-600" />
-                                  <Label className="text-sm font-semibold text-blue-800">SRT Input</Label>
+                                  <Radio className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                  <Label className="text-sm font-semibold text-blue-900 dark:text-blue-300">SRT Input</Label>
                                 </div>
                                 <div className="space-y-3 text-xs md:text-sm">
                                   {FieldWithCopy({ label: "", value: input.input_url_srt })}
@@ -554,10 +554,10 @@ export default function GlobalManagerStreams() {
 
                             {input.input_protocol === "WEBRTC" && (
                               <div className="space-y-4">
-                                <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                                <div className="bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50 rounded-lg p-4">
                                   <div className="flex items-center gap-2 mb-3">
-                                    <Radio className="w-4 h-4 text-purple-600" />
-                                    <Label className="text-sm font-semibold text-purple-800">WebRTC Input</Label>
+                                    <Radio className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                                    <Label className="text-sm font-semibold text-purple-900 dark:text-purple-300">WebRTC Input</Label>
                                   </div>
                                   <div className="space-y-3 text-xs md:text-sm">
                                     {FieldWithCopy({ label: " ", value: input.input_url_webRTC })}
@@ -570,25 +570,25 @@ export default function GlobalManagerStreams() {
                             {input.protocol?.toUpperCase() === "HLS" && (
                               <div className={`rounded-lg p-4 ${
                                 input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 border border-orange-200" 
+                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                                   : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 border border-blue-200"
-                                  : "bg-purple-50 border border-purple-200"
+                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
                               }`}>
                                 <div className="flex items-center gap-2 mb-3">
                                   <Radio className={`w-4 h-4 ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-600" 
+                                      ? "text-orange-600 dark:text-orange-400" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-600"
-                                      : "text-purple-600"
+                                      ? "text-blue-600 dark:text-blue-400"
+                                      : "text-purple-600 dark:text-purple-400"
                                   }`} />
                                   <Label className={`text-sm font-semibold ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-800" 
+                                      ? "text-orange-900 dark:text-orange-300" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-800"
-                                      : "text-purple-800"
+                                      ? "text-blue-900 dark:text-blue-300"
+                                      : "text-purple-900 dark:text-purple-300"
                                   }`}>HLS Playback</Label>
                                 </div>
                                 <div className="space-y-3 text-xs md:text-sm">
@@ -601,25 +601,25 @@ export default function GlobalManagerStreams() {
                             {input.protocol?.toUpperCase() === "DASH" && (
                               <div className={`rounded-lg p-4 ${
                                 input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 border border-orange-200" 
+                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                                   : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 border border-blue-200"
-                                  : "bg-purple-50 border border-purple-200"
+                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
                               }`}>
                                 <div className="flex items-center gap-2 mb-3">
                                   <Radio className={`w-4 h-4 ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-600" 
+                                      ? "text-orange-600 dark:text-orange-400" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-600"
-                                      : "text-purple-600"
+                                      ? "text-blue-600 dark:text-blue-400"
+                                      : "text-purple-600 dark:text-purple-400"
                                   }`} />
                                   <Label className={`text-sm font-semibold ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-800" 
+                                      ? "text-orange-900 dark:text-orange-300" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-800"
-                                      : "text-purple-800"
+                                      ? "text-blue-900 dark:text-blue-300"
+                                      : "text-purple-900 dark:text-purple-300"
                                   }`}>DASH Playback</Label>
                                 </div>
                                 <div className="space-y-3 text-xs md:text-sm">
@@ -632,25 +632,25 @@ export default function GlobalManagerStreams() {
                             {input.protocol?.toUpperCase() === "WEBRTC" && (
                               <div className={`rounded-lg p-4 ${
                                 input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 border border-orange-200" 
+                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                                   : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 border border-blue-200"
-                                  : "bg-purple-50 border border-purple-200"
+                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
                               }`}>
                                 <div className="flex items-center gap-2 mb-3">
                                   <Radio className={`w-4 h-4 ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-600" 
+                                      ? "text-orange-600 dark:text-orange-400" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-600"
-                                      : "text-purple-600"
+                                      ? "text-blue-600 dark:text-blue-400"
+                                      : "text-purple-600 dark:text-purple-400"
                                   }`} />
                                   <Label className={`text-sm font-semibold ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-800" 
+                                      ? "text-orange-900 dark:text-orange-300" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-800"
-                                      : "text-purple-800"
+                                      ? "text-blue-900 dark:text-blue-300"
+                                      : "text-purple-900 dark:text-purple-300"
                                   }`}>WebRTC Playback</Label>
                                 </div>
                                 <div className="space-y-3 text-xs md:text-sm">
@@ -663,25 +663,25 @@ export default function GlobalManagerStreams() {
                             {input.protocol?.toUpperCase() === "RTMP" && (
                               <div className={`rounded-lg p-4 ${
                                 input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 border border-orange-200" 
+                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                                   : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 border border-blue-200"
-                                  : "bg-purple-50 border border-purple-200"
+                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
                               }`}>
                                 <div className="flex items-center gap-2 mb-3">
                                   <Radio className={`w-4 h-4 ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-600" 
+                                      ? "text-orange-600 dark:text-orange-400" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-600"
-                                      : "text-purple-600"
+                                      ? "text-blue-600 dark:text-blue-400"
+                                      : "text-purple-600 dark:text-purple-400"
                                   }`} />
                                   <Label className={`text-sm font-semibold ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-800" 
+                                      ? "text-orange-900 dark:text-orange-300" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-800"
-                                      : "text-purple-800"
+                                      ? "text-blue-900 dark:text-blue-300"
+                                      : "text-purple-900 dark:text-purple-300"
                                   }`}>RTMP Playback</Label>
                                 </div>
                                 <div className="space-y-3 text-xs md:text-sm">
@@ -694,25 +694,25 @@ export default function GlobalManagerStreams() {
                             {input.protocol?.toUpperCase() === "SRT" && (
                               <div className={`rounded-lg p-4 ${
                                 input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 border border-orange-200" 
+                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                                   : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 border border-blue-200"
-                                  : "bg-purple-50 border border-purple-200"
+                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
                               }`}>
                                 <div className="flex items-center gap-2 mb-3">
                                   <Radio className={`w-4 h-4 ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-600" 
+                                      ? "text-orange-600 dark:text-orange-400" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-600"
-                                      : "text-purple-600"
+                                      ? "text-blue-600 dark:text-blue-400"
+                                      : "text-purple-600 dark:text-purple-400"
                                   }`} />
                                   <Label className={`text-sm font-semibold ${
                                     input.input_protocol === "RTMP" 
-                                      ? "text-orange-800" 
+                                      ? "text-orange-900 dark:text-orange-300" 
                                       : input.input_protocol === "SRT"
-                                      ? "text-blue-800"
-                                      : "text-purple-800"
+                                      ? "text-blue-900 dark:text-blue-300"
+                                      : "text-purple-900 dark:text-purple-300"
                                   }`}>SRT Playback</Label>
                                 </div>
                                 <div className="space-y-3 text-xs md:text-sm">
@@ -723,10 +723,10 @@ export default function GlobalManagerStreams() {
 
                             {/* Status message when no playback URLs yet */}
                             {!input.protocol && (input.input_protocol === "RTMP" || input.input_protocol === "SRT") && (
-                              <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                              <div className="bg-gray-50 dark:bg-gray-900/30 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
                                 <div className="flex items-center gap-2.5">
-                                  <Radio className="w-4 h-4 text-gray-400" />
-                                  <span className="text-sm text-gray-600">
+                                  <Radio className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                                  <span className="text-sm text-gray-600 dark:text-gray-400">
                                     Playback URLs will be available when streaming starts
                                   </span>
                                 </div>
@@ -780,7 +780,7 @@ export default function GlobalManagerStreams() {
             <div className="grid gap-3 md:gap-4 py-2 md:py-4 flex-1">
               <div className="grid gap-3 md:gap-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="input-name" className="text-sm md:text-base">
+                  <Label htmlFor="input-name" className="text-sm md:text-base text-foreground">
                     Name <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -788,11 +788,11 @@ export default function GlobalManagerStreams() {
                     placeholder="e.g., Main Camera Feed"
                     value={inputForm.name}
                     onChange={(e) => setInputForm({ ...inputForm, name: e.target.value })}
-                    className="text-sm md:text-base"
+                    className="text-sm md:text-base text-foreground bg-background"
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="tenant-select" className="text-sm md:text-base">Tenant <span className="text-destructive">*</span></Label>
+                  <Label htmlFor="tenant-select" className="text-sm md:text-base text-foreground">Tenant <span className="text-destructive">*</span></Label>
                   <Select
                     value={inputForm.tenant_id ? String(inputForm.tenant_id) : undefined}
                     onValueChange={(value: string) => setInputForm({ ...inputForm, tenant_id: Number(value) })}
@@ -810,7 +810,7 @@ export default function GlobalManagerStreams() {
                   </Select>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="input-protocol-select" className="text-sm md:text-base">
+                  <Label htmlFor="input-protocol-select" className="text-sm md:text-base text-foreground">
                     Input Protocol  
                   </Label>
                   <Select
@@ -849,7 +849,7 @@ export default function GlobalManagerStreams() {
                   </Select>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="output-protocol-select" className="text-sm md:text-base">
+                  <Label htmlFor="output-protocol-select" className="text-sm md:text-base text-foreground">
                     Output Protocol  
                   </Label>
                   <Select

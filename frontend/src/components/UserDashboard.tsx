@@ -2,10 +2,10 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, Play, Video, Loader2, LayoutGrid, Square, Grid3X3, ChevronLeft, ChevronRight } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import StreamCard from "./StreamCard";
 import { api } from "@/lib/api";
-import { useToast } from "@/hooks/use-toast";
+import { useWebSocket } from "@/hooks/useWebSocket";
 
 interface OutputStream {
   id: number;
@@ -26,15 +26,13 @@ export default function UserDashboard() {
   const [streams, setStreams] = useState<OutputStream[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { toast } = useToast(); 
-  // Layout mode state
   const [layoutMode, setLayoutMode] = useState<'single' | 'quad' | 'nine'>('single');
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(9); // Default for nine view
   const [user, setUser] = useState<any | null>(null);
-  const wsRef = useRef<WebSocket | null>(null);
+  
   useEffect(() => {
     const getUser = async () => {
       const user = await api.getCurrentUser();
@@ -43,104 +41,43 @@ export default function UserDashboard() {
     getUser();
   }, []);
   
-  // Fetch streams data
-  useEffect(() => {
-    const fetchStreams = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const streamsData = await api.getMyStreams();
-        setStreams(streamsData);
-      } catch (err) {
-        console.error("Failed to fetch streams:", err);
-        setError(err instanceof Error ? err.message : "Failed to fetch streams");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchStreams();
+  // Fetch streams data function
+  const fetchStreams = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const streamsData = await api.getMyStreams();
+      setStreams(streamsData);
+    } catch (err) {
+      console.error("Failed to fetch streams:", err);
+      setError(err instanceof Error ? err.message : "Failed to fetch streams");
+    } finally {
+      setLoading(false);
+    }
   }, []);
-  
-  // WebSocket connection setup
+
+  // Fetch streams on mount
   useEffect(() => {
-    const userId = user?.id;
-    if (!userId) {
-      console.log('User not loaded yet, skipping WebSocket connection');
-      return;
-    }
-
-    // Don't reconnect if we already have a connection
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      console.log('WebSocket already connected, skipping new connection');
-      return;
-    }
-
-    const getWebSocketUrl = () => {
-      if (import.meta.env.VITE_WS_URL) {
-        return `${import.meta.env.VITE_WS_URL}/${userId}`;
-      }
-      const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
-      // Convert http:// to ws:// and https:// to wss://, then remove /api/v1
-      const wsUrl = apiUrl
-        .replace('https://', 'wss://')
-        .replace('http://', 'ws://')
-        .replace('/api/v1', '');
-      return `${wsUrl}/ws/user/${userId}`;
-    };
-
-    const wsUrl = getWebSocketUrl();
-    console.log('Connecting to WebSocket:', wsUrl);
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      console.log('🟢 WebSocket connected');
-    };
- 
-    ws.onmessage = async (msg) => {
-      try {
-        const data = JSON.parse(msg.data);
-        console.log("📨 WebSocket message received:", data);
-        
-        if (data.event === "stream_status_changed") {
-          console.log("🔄 stream_status_changed event received", data);
-          // Refresh streams list
-          try {
-            const streamsData = await api.getMyStreams();
-            setStreams(streamsData); 
-            console.log("✅ Streams refreshed after status change");
-            toast({
-              title: "Success",
-              description: "Live stream status updated",
-            });
-          } catch (err) {
-            console.error("Failed to refresh streams:", err);
-          }
+    fetchStreams();
+  }, [fetchStreams]);
+  
+  // WebSocket connection for real-time stream updates
+  // Only connect after user is loaded (user !== null) and has an ID
+  useWebSocket({
+    userId: user?.id ?? null,
+    enabled: user !== null && typeof user?.id === 'number',
+    handlers: {
+      onStreamStatusChanged: async () => {
+        // Refresh streams list
+        try {
+          const streamsData = await api.getMyStreams();
+          setStreams(streamsData); 
+        } catch (err) {
+          console.error("Failed to refresh streams:", err);
         }
-      } catch (err) {
-        console.error("Error parsing WebSocket message:", err);
-      }
-    };
-
-    ws.onerror = (error) => {
-      console.error('❌ WebSocket error:', error);
-    };
-
-    ws.onclose = () => {
-      console.log('🔴 WebSocket disconnected');
-      // setTimeout(connect, reconnectDelay);
-      wsRef.current = null;
-    };
-
-    // Cleanup on unmount or when userId changes
-    return () => {
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
-      }
-    };
-  }, [user?.id, toast]);
+      },
+    },
+  });
  
   // Reset pagination when search query changes
   useEffect(() => {

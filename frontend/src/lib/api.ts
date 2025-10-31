@@ -4,8 +4,7 @@
 
 import { AuthManager } from './auth';
 
-//const API_BASE_URL = import.meta.env.VITE_API_URL || `http://${window.location.host}:8000/api/v1`;
-const API_BASE_URL = import.meta.env.VITE_API_URL || `http://localhost:8000/api/v1`;
+const API_BASE_URL = `https://${window.location.host}/api/v1`;
 
 export interface LoginCredentials {
   email: string;

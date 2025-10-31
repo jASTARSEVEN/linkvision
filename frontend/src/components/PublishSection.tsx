@@ -15,18 +15,6 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
   const [outputStreamStatus, setOutputStreamStatus] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
-
-  const [user, setUser] = useState<any | null>(null);
-  const wsRef = useRef<WebSocket | null>(null);
-  
-  useEffect(() => {
-    const getUser = async () => {
-      const user = await api.getCurrentUser();
-      setUser(user);
-    }
-    getUser();
-  }, []);
-  
   // Fetch output stream status on mount/refresh
   useEffect(() => {
     const fetchOutputStreamStatus = async () => {
@@ -54,60 +42,6 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
 
     fetchOutputStreamStatus();
   }, [uid, tenantId]); 
-  
-  // WebSocket connection setup
-  useEffect(() => {
-    const userId = user?.id;
-    if (!userId) {
-      console.log('User not loaded yet, skipping WebSocket connection');
-      return;
-    }
-
-    // Don't reconnect if we already have a connection
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      console.log('WebSocket already connected, skipping new connection');
-      return;
-    }
-
-    const getWebSocketUrl = () => {
-      if (import.meta.env.VITE_WS_URL) {
-        return `${import.meta.env.VITE_WS_URL}/${userId}`;
-      }
-      const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
-      // Convert http:// to ws:// and https:// to wss://, then remove /api/v1
-      const wsUrl = apiUrl
-        .replace('https://', 'wss://')
-        .replace('http://', 'ws://')
-        .replace('/api/v1', '');
-      return `${wsUrl}/ws/user/${userId}`;
-    };
-
-    const wsUrl = getWebSocketUrl();
-    console.log('Connecting to WebSocket:', wsUrl);
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
-
-    ws.onopen = () => {
-      console.log('🟢 WebSocket connected');
-    };
-
-    ws.onerror = (error) => {
-      console.error('❌ WebSocket error:', error);
-    };
-
-    ws.onclose = () => {
-      console.log('🔴 WebSocket disconnected');
-      wsRef.current = null;
-    };
-
-    // Cleanup on unmount or when userId changes
-    return () => {
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
-      }
-    };
-  }, [user?.id]);
 
   const handleStartPublish = async (): Promise<void> => {
     if (!publishUrl) {

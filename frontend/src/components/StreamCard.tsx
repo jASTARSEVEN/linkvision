@@ -37,7 +37,7 @@ export default function StreamCard({
           allowFullScreen={true}
         ></iframe> 
         {thumbnailUrl?.includes("webRTC") && (
-          <PlaySection thumbnailUrl={thumbnailUrl} />
+          <PlaySection thumbnailUrl={thumbnailUrl} status={status} />
         )}
         
         <div className="absolute top-2 left-2 flex justify-between w-[96%]">

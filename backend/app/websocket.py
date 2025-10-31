@@ -49,6 +49,7 @@ class ConnectionManager:
     async def broadcast(self, message: dict):
         """Broadcast a message to all connected WebSocket clients"""
         disconnected = []
+        
         for conn in self.active_connections:
             try:
                 print(f"🔄 Broadcasting message to {len(self.active_connections)} client(s): {message}")

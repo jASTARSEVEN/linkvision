@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,8 @@ import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
 // import { useWHIPClient } from "@/hooks/useWHIPClient";
 import PlaySection from "@/components/PlaySection";
-import PublishSection from "@/components/PublishSection"; 
+import PublishSection from "@/components/PublishSection";
+import { useWebSocket } from "@/hooks/useWebSocket"; 
 
 // Stream Interface
 interface Stream {
@@ -97,132 +98,6 @@ export default function GlobalManagerStreams() {
     { value: "WEBRTC", label: "WebRTC" }
   ];
   
-  // WebRTC control button for header
-  // function WebRTCPublishButton({
-  //   tenantId,
-  //   publishUrl,
-  //   uid,
-  // }: { tenantId?: number; publishUrl?: string; uid?: string }) {
-  //   const { start, stop, isActive } = useWHIPClient(); 
-  //   const [isPublishing, setIsPublishing] = useState(false);
-  //   const [isStopping, setIsStopping] = useState(false);
-  //   const [outputStreamStatus, setOutputStreamStatus] = useState<boolean>(false);
-  //   const videoRef = useRef<HTMLVideoElement>(null);
-  //   useEffect(() => {
-  //     const fetchOutputStreamStatus = async () => {
-  //       if (!uid || !tenantId) {
-  //         console.log('Missing uid or tenantId, skipping status fetch');
-  //         return;
-  //       }
-  
-  //       try {
-  //         const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid); 
-  //         if (outputStream && typeof outputStream.status === 'boolean') {
-  //           if (outputStream.status) {
-  //             setOutputStreamStatus(outputStream.status); 
-  //           }  
-  //           console.log('Fetched output stream status:', outputStream.status);
-  //         }
-  //       } catch (error: any) {
-  //         // handleStopPublish()
-  //         // Output stream might not exist yet, which is fine
-  //         console.log('Could not fetch output stream status:', error?.message || error);
-  //         setOutputStreamStatus(false);
-  //       }
-  //     };
-  
-  //     fetchOutputStreamStatus();
-  //   }, [uid, tenantId]);
-
-  //   
-
-    
-  //   const handleStart = async () => {
-  //     if (!publishUrl) return;
-  //     setIsPublishing(true);
-  //     try {
-  //       if (!videoRef.current) {
-  //         const el = document.createElement('video');
-  //         el.muted = true;
-  //         el.playsInline = true;
-  //           videoRef.current = el;
-  //       }
-  //       await start(publishUrl, videoRef.current);
-  //     } finally {
-  //       setIsPublishing(false);
-  //     }
-  //   };
-
-  //   const handleStop = async () => {
-  //     setIsStopping(true);
-  //     setOutputStreamStatus(false);
-  //     try {
-  //       // Update backend output stream status=false using tenantId and input uid
-  //       if (tenantId && uid) {
-  //         try {
-  //           const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
-  //           if (outputStream?.id) {
-  //             await api.updateOutputStream(outputStream.id, { status: false });
-  //           }
-  //         } catch (e) {
-  //           console.warn('Failed to update output stream status to false:', e);
-  //         }
-  //       }
-  //       if (videoRef.current) {
-  //         await stop(videoRef.current);
-  //         videoRef.current = null;
-  //       }
-  //     } finally {
-  //       setIsStopping(false);
-  //     }
-  //   };
-
-  //   return (
-  //     <>
-  //       <button
-  //         id={`toggle-publish-${uid}`}
-  //         onClick={(outputStreamStatus || isActive()) ? handleStop : handleStart}
-  //         disabled={isPublishing || isStopping}
-  //         aria-label={(outputStreamStatus || isActive()) ? "Stop publishing" : "Start publishing"}
-  //         className="h-9 w-auto px-3 md:h-10 inline-flex items-center justify-center rounded-md border border-white/20 text-white text-sm font-medium shadow-sm"
-  //         style={{
-  //           background: (outputStreamStatus || isActive()) ? "rgba(239, 68, 68, 0.9)" : "rgba(34, 197, 94, 0.9)",
-  //         }}
-  //       >
-  //         {isPublishing ? (
-  //           <LoaderIcon className="w-4 h-4 animate-spin" />
-  //         ) : isStopping ? (
-  //           <>
-  //             <LoaderIcon className="w-4 h-4 animate-spin" /> 
-  //           </>
-  //         ) : (outputStreamStatus || isActive())? (
-  //           <>
-  //             <Square className="w-4 h-4" /> 
-  //           </>
-  //         ) : (
-  //           <>
-  //             <Play className="w-4 h-4" /> 
-  //           </>
-  //         )}
-  //       </button>
-
-  //       <video
-  //         ref={videoRef}
-  //         id="localVideo"
-  //         autoPlay
-  //         muted
-  //         playsInline
-  //         style={{ 
-  //           width: '100%',
-  //           height: '100%',
-  //           objectFit: 'contain',
-  //           display: 'none'
-  //         }}
-  //       /> 
-  //     </>
-  //   );
-  // }
-
   // Input Management State
   const [inputs, setInputs] = useState<Stream[]>([]);
   const [isLoadingInputs, setIsLoadingInputs] = useState(true);
@@ -245,6 +120,7 @@ export default function GlobalManagerStreams() {
   // Delete confirmation dialog state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [inputToDelete, setInputToDelete] = useState<Stream | null>(null);
+  const [streamStatus, setStreamStatus] = useState<Record<string, boolean>>({});
   
   // Data Loading Functions
   const loadStreams = useCallback(async () => {
@@ -269,6 +145,7 @@ export default function GlobalManagerStreams() {
   }, [loadStreams]);
   
   const [user, setUser] = useState<any | null>(null);
+  
   useEffect(() => {
     const getUser = async () => {
       const user = await api.getCurrentUser();
@@ -276,80 +153,24 @@ export default function GlobalManagerStreams() {
     }
     getUser();
   }, []);
-  const wsRef = useRef<WebSocket | null>(null);
-  const loadStreamsRef = useRef(loadStreams);
-  const toastRef = useRef(toast);
 
-  // Keep refs updated with latest functions
-  useEffect(() => {
-    loadStreamsRef.current = loadStreams;
-    toastRef.current = toast;
-  }, [loadStreams, toast]);
-
-  // WebSocket connection for real-time stream updates
-  useEffect(() => {
-    const userId = user?.id;
-    if (!userId) {
-      console.log('User not loaded yet, skipping WebSocket connection');
-      return;
-    }
-
-    // Don't reconnect if we already have a connection
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      console.log('WebSocket already connected, skipping new connection');
-      return;
-    }
-
-    // Derive WebSocket URL from API base URL or use env variable
-    const getWebSocketUrl = () => {
-      if (import.meta.env.VITE_WS_URL) {
-        return import.meta.env.VITE_WS_URL;
-      }
-      const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
-      // Convert http:// to ws:// and remove /api/v1
-      const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
-      return `${wsUrl}/ws/user/${userId}`;
-    }; 
-    const ws = new WebSocket(getWebSocketUrl());
-    wsRef.current = ws;
-
-    ws.onopen = () => console.log("Connected to stream updates");
-    ws.onmessage = (msg) => {
-      const data = JSON.parse(msg.data);
-      if (data.event === "stream_started") {
-        console.log("🎥 Stream started:", data);
-      } else if (data.event === "stream_stopped") {
-        console.log("🛑 Stream stopped:", data);
-      } else if (data.event === "output_stream_updated") {
-        console.log("🔄 Output stream updated:", data);
-        
-        // Use refs to get latest functions
-        toastRef.current({
-          title: "Streaming Configuration Updated",
-          description: `Playback URLs Updated`,
-        });
-
-        // Reload streams to get updated playback URLs
-        loadStreamsRef.current();
-      } else if (data.event === "output_stream_created") {
-        console.log("✨ Output stream created:", data);
+  useWebSocket({
+    userId: user?.id ?? null,
+    enabled: user !== null && typeof user?.id === 'number',
+    handlers: {
+      onStreamStarted: () => {
+      },
+      onStreamStopped: () => {
+      },
+      onStreamStatusChanged: (data) => {
+        setStreamStatus((prev) => ({ ...prev, [data.stream_id]: data.status }));
+      },
+      onOutputStreamCreated: () => {
         // Reload streams to get new output stream data
-        loadStreamsRef.current();
-      }
-    };
-    ws.onclose = () => {
-      console.log("Disconnected");
-      wsRef.current = null;
-    };
-
-    // Cleanup only on unmount - don't depend on loadStreams or toast
-    return () => {
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
-      }
-    };
-  }, []); // Empty dependency array - connect once on mount
+        loadStreams();
+      },
+    },
+  });
 
   // Input Management Functions
   const handleOpenInputDialog = (input?: Stream) => {
@@ -388,7 +209,7 @@ export default function GlobalManagerStreams() {
     // Default fallback
     return outputProtocolOptions;
   };
-
+ 
   useEffect(() => {
     const loadTenants = async () => {
       try {
@@ -908,7 +729,10 @@ export default function GlobalManagerStreams() {
                           </div>
                           <div className="col-span-1" style={{display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
                             {input.input_protocol === "WEBRTC" && (
-                              <PlaySection thumbnailUrl={input.webrtc_playback_url} input_uid={input.input_uid} />
+                              <PlaySection
+                                thumbnailUrl={input.webrtc_playback_url}
+                                status={streamStatus[input.input_uid || ""] || false}
+                              />
                             )}
                             {/* HLS Player */}
                             {input.protocol?.toUpperCase() === "HLS" && input.hls_playback_url && (

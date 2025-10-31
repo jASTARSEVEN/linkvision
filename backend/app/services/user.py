@@ -33,7 +33,7 @@ class UserService:
             raise ValueError("Username already taken")
 
         # Validate tenant exists if tenant_id is provided
-        if user_data.tenant_id:
+        if user_data.tenant_id and user_data.tenant_id != -1:
             tenant = TenantService.get_tenant_by_id(db, user_data.tenant_id)
             if not tenant:
                 raise ValueError(f"Tenant with ID {user_data.tenant_id} not found")
@@ -55,10 +55,9 @@ class UserService:
         db.refresh(user)
 
         # Create UserTenant assignment if tenant_id is provided
-        if user_data.tenant_id:
+        if user_data.tenant_id and user_data.tenant_id != -1:
             try:
                 UserTenantService.invite_user_to_tenant(db, user.id, user_data.tenant_id)
-                AssignManagerService.get_managers_for_tenant(db, user_data.tenant_id)
             except ValueError as e:
                 # If UserTenant creation fails, rollback and delete the user
                 db.rollback()

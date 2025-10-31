@@ -740,7 +740,7 @@ export default function UserManagement() {
               <Select
                 value={newUser.role}
                 onValueChange={(value: string) => 
-                  setNewUser({ ...newUser, role: value })
+                  setNewUser({ ...newUser, role: value, tenant_id: value === "tenant_admin" ? -1 : newUser.tenant_id })
                 }
               >
                 <SelectTrigger id="user-role">
@@ -760,8 +760,9 @@ export default function UserManagement() {
                 onValueChange={(value: string) =>
                   setNewUser({ ...newUser, tenant_id: value ? parseInt(value) : -1 })
                 }
+                disabled={newUser.role === "tenant_admin"}
               >
-                <SelectTrigger id="user-tenant">
+                <SelectTrigger id="user-tenant" disabled={newUser.role === "tenant_admin"}>
                   <SelectValue placeholder="Select tenant" />
                 </SelectTrigger>
                 <SelectContent>
@@ -785,7 +786,7 @@ export default function UserManagement() {
             </Button>
             <Button 
               onClick={handleAddUser}
-              disabled={isSaving || !newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim() || newUser.tenant_id === -1}
+              disabled={isSaving || !newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim() || (newUser.role !== "tenant_admin" && newUser.tenant_id === -1)}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {isSaving ? "Creating..." : "Create User"}

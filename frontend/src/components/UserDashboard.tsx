@@ -103,7 +103,7 @@ export default function UserDashboard() {
         const data = JSON.parse(msg.data);
         console.log("📨 WebSocket message received:", data);
         
-        if (data.event === "stream_status_changed_user") {
+        if (data.event === "stream_status_changed") {
           console.log("🔄 stream_status_changed event received", data);
           // Refresh streams list
           try {

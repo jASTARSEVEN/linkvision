@@ -25,7 +25,7 @@ import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
 // import { useWHIPClient } from "@/hooks/useWHIPClient";
 import PlaySection from "@/components/PlaySection";
-import PublishSection from "@/components/PublishSection";
+import PublishSection from "@/components/PublishSection"; 
 
 // Stream Interface
 interface Stream {
@@ -268,6 +268,14 @@ export default function GlobalManagerStreams() {
     loadStreams();
   }, [loadStreams]);
   
+  const [user, setUser] = useState<any | null>(null);
+  useEffect(() => {
+    const getUser = async () => {
+      const user = await api.getCurrentUser();
+      setUser(user);
+    }
+    getUser();
+  }, []);
   const wsRef = useRef<WebSocket | null>(null);
   const loadStreamsRef = useRef(loadStreams);
   const toastRef = useRef(toast);
@@ -280,6 +288,12 @@ export default function GlobalManagerStreams() {
 
   // WebSocket connection for real-time stream updates
   useEffect(() => {
+    const userId = user?.id;
+    if (!userId) {
+      console.log('User not loaded yet, skipping WebSocket connection');
+      return;
+    }
+
     // Don't reconnect if we already have a connection
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       console.log('WebSocket already connected, skipping new connection');
@@ -291,10 +305,10 @@ export default function GlobalManagerStreams() {
       if (import.meta.env.VITE_WS_URL) {
         return import.meta.env.VITE_WS_URL;
       }
-      const apiUrl = import.meta.env.VITE_API_URL || `https://${window.location.host}/api/v1`;
+      const apiUrl = import.meta.env.VITE_API_URL || `http://localhost:8000/api/v1`;
       // Convert http:// to ws:// and remove /api/v1
       const wsUrl = apiUrl.replace('https://', 'wss://').replace('/api/v1', '');
-      return `${wsUrl}/ws/streams`;
+      return `${wsUrl}/ws/user/${userId}`;
     }; 
     const ws = new WebSocket(getWebSocketUrl());
     wsRef.current = ws;

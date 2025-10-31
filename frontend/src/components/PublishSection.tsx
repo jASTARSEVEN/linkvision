@@ -129,7 +129,7 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
           try {
             const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid); 
             if (outputStream && outputStream.id) {
-              await api.updateOutputStream(outputStream.id, { status: true , socketData: "user"});
+              await api.updateOutputStream(outputStream.id, { status: true });
               setOutputStreamStatus(true);
               console.log('Output stream status updated to true');
             }
@@ -159,15 +159,14 @@ const PublishSection: React.FC<PublishSectionProps> = ({ thumbnailUrl, uid, tena
     setIsStopping(true);
     try {
       if (videoRef.current) {
-        await stop(videoRef.current); 
-        videoRef.current.srcObject = null;
+        await stop(videoRef.current);  
         
         // Update outputStream status to false after successful stop
         if (tenantId && uid) {
           try {
             const outputStream = await api.getOutputStreamByTenantInput(tenantId, uid);
             if (outputStream && outputStream.id) {
-              await api.updateOutputStream(outputStream.id, { status: false, socketData: "user" });
+              await api.updateOutputStream(outputStream.id, { status: false });
               setOutputStreamStatus(false);
               console.log('Output stream status updated to false');
             }

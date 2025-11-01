@@ -96,13 +96,9 @@ export const useWHIPClient = () => {
 
   const stop = useCallback(async (videoElement: HTMLVideoElement) => {
     try {
-      if (locationRef.current) {
-        console.log('Stopping WHIP stream at location:', locationRef.current);
-        // await fetch(locationRef.current, { method: 'DELETE' });
-        console.log('Successfully sent DELETE request to stop stream');
-      } else {
-        console.warn('No location header available - stream may not have been started properly');
-      }
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      videoElement.srcObject = stream;
+      stream.getTracks().forEach(track => track.stop()); 
     } catch (e) {
       console.warn('Failed to tell server to stop:', e);
     }

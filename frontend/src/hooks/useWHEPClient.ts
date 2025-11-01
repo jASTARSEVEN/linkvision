@@ -96,14 +96,18 @@ export const useWHEPClient = () => {
   }, []);
 
   const stop = useCallback(async (videoElement: HTMLVideoElement | null) => {
-    // try {
-    //   if (locationRef.current) {
-    //     await fetch(locationRef.current, { method: 'DELETE' });
-    //   }
-    // } catch (e) {
-    //   console.warn('WHEP stop warning:', e);
-    // }
 
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: false });
+      if (videoElement) {
+        videoElement.srcObject = stream;
+      } 
+      stream.getTracks().forEach(track => track.stop()); 
+    } catch (e) {
+      console.warn('Failed to tell server to stop:', e);
+    }
+ 
+    
     if (pcRef.current) {
       try {
         pcRef.current.close();
@@ -115,14 +119,13 @@ export const useWHEPClient = () => {
       // remoteStreamRef.current.getTracks().forEach((t) => t.stop());
       remoteStreamRef.current = null;
     }
-
+ 
     if (videoElement) {
-      videoElement.srcObject = null;
+      videoElement.srcObject = null;  
     }
-
     isActiveRef.current = false;
     console.log('🛑 WHEP playback stopped');
-  }, []);
+  }, []); 
 
   const isActive = useCallback(() => isActiveRef.current, []);
 

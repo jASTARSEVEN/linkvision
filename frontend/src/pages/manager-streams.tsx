@@ -169,8 +169,9 @@ export default function GlobalManagerStreams() {
       onStreamStopped: () => {
       },
       onStreamStatusChanged: (data) => {
-        setStreamStatus((prev) => ({ ...prev, [data.input_uid || ""]: data.output_status || false }));
-        setOutputstreamstatus(data.output_status || false);
+        setStreamStatus((prev) => ({ ...prev, [data.stream_id || ""]: data.status || false }));
+        console.log("@outputstreamstatus, data.input_uid ",data.stream_id , " data.output_status ", data.status);
+        setOutputstreamstatus(data.status || false);
       },
       onOutputStreamCreated: () => {
         // Reload streams to get new output stream data
@@ -179,7 +180,7 @@ export default function GlobalManagerStreams() {
     },
   });
 
-  // Input Management Functions
+  // Input Management Functions 
   const handleOpenInputDialog = (input?: Stream) => {
     if (input) {
       setEditingInput(input);

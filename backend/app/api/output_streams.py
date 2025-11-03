@@ -88,7 +88,8 @@ def get_output_stream(
 
     # Check access - user must be in same tenant or be super admin
     if (output_stream.tenant_id != current_user.tenant_id and
-        current_user.role != UserRole.SUPER_ADMIN):
+        current_user.role != UserRole.SUPER_ADMIN and
+        current_user.role != UserRole.TENANT_ADMIN):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to access this output stream"
@@ -117,7 +118,7 @@ def update_output_stream(
 
     # Check access - user must be in same tenant or be super admin
     if (output_stream.tenant_id != current_user.tenant_id and
-        current_user.role != UserRole.SUPER_ADMIN):
+        current_user.role != UserRole.SUPER_ADMIN and current_user.role != UserRole.TENANT_ADMIN):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to update this output stream"
@@ -152,7 +153,7 @@ def delete_output_stream(
 
     # Check access - user must be in same tenant or be super admin
     if (output_stream.tenant_id != current_user.tenant_id and
-        current_user.role != UserRole.SUPER_ADMIN):
+        current_user.role != UserRole.SUPER_ADMIN and current_user.role != UserRole.TENANT_ADMIN):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to delete this output stream"
@@ -182,7 +183,7 @@ def get_output_stream_by_playback_url(
 
     # Check access - user must be in same tenant or be super admin
     if (output_stream.tenant_id != current_user.tenant_id and
-        current_user.role != UserRole.SUPER_ADMIN):
+        current_user.role != UserRole.SUPER_ADMIN and current_user.role != UserRole.TENANT_ADMIN):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not authorized to access this output stream"

@@ -568,6 +568,24 @@ async def cloudflare_webhook(request: Request, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(output_stream)
 
+        # # Get protocol and status values from output_stream
+        # protocol = output_stream.protocol
+        # logger.info(f"Retrieved output stream {output_stream.id}: protocol={protocol}, status={status}")
+
+        # if protocol == "WEBRTC":
+        #     asyncio.create_task(manager.broadcast({
+        #         "event": "stream_status_changed",
+        #         "stream_id": output_stream.input_uid,
+        #         "status": output_stream.status,
+        #         "tenant_id": output_stream.tenant_id
+        #     }))
+        # elif protocol == "HLS":
+        #     asyncio.create_task(manager.broadcast({
+        #         "event": "stream_status_changed",
+        #         "stream_id": output_stream.input_uid,
+        #         "status": output_stream.status,
+        #         "tenant_id": output_stream.tenant_id
+        #     }))
         # Broadcast status change via WebSocket
         asyncio.create_task(manager.broadcast({
             "event": "stream_status_changed",

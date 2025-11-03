@@ -169,7 +169,7 @@ export default function GlobalManagerStreams() {
       onStreamStopped: () => {
       },
       onStreamStatusChanged: (data) => {
-        setStreamStatus((prev) => ({ ...prev, [data.stream_id || ""]: data.status || false }));
+        // setStreamStatus((prev) => ({ ...prev, [data.stream_id || ""]: data.status || false }));
         console.log("@outputstreamstatus, data.input_uid ",data.stream_id , " data.output_status ", data.status);
         setOutputstreamstatus(data.status || false);
       },
@@ -739,7 +739,7 @@ export default function GlobalManagerStreams() {
                             {input.input_protocol === "WEBRTC" && (
                               <PlaySection
                                 thumbnailUrl={input.webrtc_playback_url}
-                                status={streamStatus[input.input_uid || ""] || false}
+                                status={outputstreamstatus || false} 
                               />
                             )}
                             {/* HLS Player */}

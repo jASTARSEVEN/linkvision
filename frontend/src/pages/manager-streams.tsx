@@ -145,7 +145,7 @@ export default function GlobalManagerStreams() {
   }, [loadStreams]);
   
   const [user, setUser] = useState<any | null>(null);
-  const [outputstreamstatus, setOutputstreamstatus] = useState<boolean | null>(null);
+  // const [outputstreamstatus, setOutputstreamstatus] = useState<boolean>(false);
   
   useEffect(() => {
     const getUser = async () => {
@@ -163,10 +163,11 @@ export default function GlobalManagerStreams() {
       },
       onStreamStopped: () => {
       },
-      onStreamStatusChanged: (data) => {
+      onStreamStatusChanged: async () => {
         // setStreamStatus((prev) => ({ ...prev, [data.stream_id || ""]: data.status || false }));
-        console.log("@outputstreamstatus, data.input_uid ",data.stream_id , " data.output_status ", data.status);
-        setOutputstreamstatus(data.status || false);
+        // console.log("@outputstreamstatus, data.input_uid ",data.stream_id , " data.output_status ", data.status);
+        const streamsData = await api.getStreams(); 
+        setInputs(streamsData);   
       },
       onOutputStreamCreated: () => {
         // Reload streams to get new output stream data
@@ -461,7 +462,7 @@ export default function GlobalManagerStreams() {
                                     publishUrl={input.input_url_webRTC}
                                     uid={input.input_uid}
                                   /> */}
-                                  <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} status={outputstreamstatus || false}/>
+                                  <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} status={input.output_status} />
                                 </div>
                               </DropdownMenuItem>
                             )}
@@ -500,7 +501,7 @@ export default function GlobalManagerStreams() {
                               publishUrl={input.input_url_webRTC}
                               uid={input.input_uid}
                             /> */}
-                            <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} />
+                            <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} status={input.output_status} />
                             </>
                           )}
                           <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleOpenInputDialog(input)}>
@@ -734,7 +735,7 @@ export default function GlobalManagerStreams() {
                             {input.input_protocol === "WEBRTC" && (
                               <PlaySection
                                 thumbnailUrl={input.webrtc_playback_url}
-                                status={outputstreamstatus || false} 
+                                status={input.output_status} 
                               />
                             )}
                             {/* HLS Player */}

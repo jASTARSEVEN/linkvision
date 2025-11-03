@@ -32,7 +32,6 @@ export default function UserLayout({ children }: UserLayoutProps) {
             </div>
             <div>
               <h1 className="font-semibold text-sm md:text-base">LIGStream</h1>
-              <p className="text-xs text-muted-foreground hidden sm:block">Acme Corporation</p>
             </div>
           </div>
 

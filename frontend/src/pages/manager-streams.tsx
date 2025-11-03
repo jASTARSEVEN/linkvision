@@ -86,17 +86,17 @@ export default function GlobalManagerStreams() {
 
   // Protocol options
   const inputProtocolOptions: ProtocolOption[] = [
+    { value: "WEBRTC", label: "WebRTC" },
     { value: "RTMP", label: "RTMP" },
-    { value: "SRT", label: "SRT" },
-    { value: "WEBRTC", label: "WebRTC" }
+    { value: "SRT", label: "SRT" }
   ];
 
   const outputProtocolOptions: ProtocolOption[] = [
+    { value: "WEBRTC", label: "WebRTC" },
     { value: "HLS", label: "HLS" }, 
     { value: "DASH", label: "DASH" },
     { value: "RTMP", label: "RTMP" },
-    { value: "SRT", label: "SRT" },
-    { value: "WEBRTC", label: "WebRTC" }
+    { value: "SRT", label: "SRT" }
   ];
   
   // Input Management State
@@ -110,8 +110,8 @@ export default function GlobalManagerStreams() {
     name: "",
     input_url: "",
     output_url: "",
-    input_protocol: "RTMP",
-    output_protocol: "HLS",
+    input_protocol: "WEBRTC",
+    output_protocol: "WEBRTC",
   });
   const [tenants, setTenants] = useState<TenantOption[]>([]);
   const [isLoadingTenants, setIsLoadingTenants] = useState<boolean>(false);
@@ -186,8 +186,8 @@ export default function GlobalManagerStreams() {
       setEditingInput(input);
       setInputForm({
         ...input,
-        input_protocol: input.input_protocol || "RTMP",
-        output_protocol: input.output_protocol || "HLS",
+        input_protocol: input.input_protocol || "WEBRTC",
+        output_protocol: input.output_protocol || "WEBRTC",
       });
     } else {
       setEditingInput(null);
@@ -195,8 +195,8 @@ export default function GlobalManagerStreams() {
         name: "",
         input_url: "",
         output_url: "",
-        input_protocol: "RTMP",
-        output_protocol: "HLS",
+        input_protocol: "WEBRTC",
+        output_protocol: "WEBRTC",
       });
     }
     setIsInputDialogOpen(true);

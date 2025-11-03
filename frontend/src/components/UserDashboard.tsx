@@ -71,7 +71,7 @@ export default function UserDashboard() {
         // Refresh streams list
         try {
           const streamsData = await api.getMyStreams();
-          setStreams(streamsData); 
+          setStreams(streamsData);  
         } catch (err) {
           console.error("Failed to refresh streams:", err);
         }

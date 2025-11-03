@@ -121,7 +121,6 @@ export default function GlobalManagerStreams() {
   // Delete confirmation dialog state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [inputToDelete, setInputToDelete] = useState<Stream | null>(null);
-  const [streamStatus, setStreamStatus] = useState<Record<string, boolean>>({});
   
   // Data Loading Functions
   const loadStreams = useCallback(async () => {
@@ -129,10 +128,6 @@ export default function GlobalManagerStreams() {
       setIsLoadingInputs(true);
       const data = await api.getStreams(); 
       setInputs(data);
-      setStreamStatus(data.reduce((acc, stream) => {
-        acc[stream.input_uid || ""] = stream.output_status || false;
-        return acc;
-      }, {} as Record<string, boolean>));
     } catch (error: any) {
       toast({
         title: "Error",

@@ -24,8 +24,7 @@ import { api } from "@/lib/api";
 import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
 // import { useWHIPClient } from "@/hooks/useWHIPClient";
-import PlaySection from "@/components/PlaySection";
-import PublishSection from "@/components/PublishSection";
+import PlaySection from "@/components/PlaySection"; 
 import { useWebSocket } from "@/hooks/useWebSocket"; 
 
 // Stream Interface

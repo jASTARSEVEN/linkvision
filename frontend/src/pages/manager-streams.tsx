@@ -331,6 +331,7 @@ export default function GlobalManagerStreams() {
     try {
       await navigator.clipboard.writeText(text);
       toast({ 
+        title: "Copied", 
         description: `Copied to clipboard`,
       });
     } catch (error) {

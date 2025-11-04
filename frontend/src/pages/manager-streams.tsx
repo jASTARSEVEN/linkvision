@@ -139,6 +139,7 @@ export default function GlobalManagerStreams() {
     }
   }, [toast]);
 
+  console.log("@inputs-inputs", inputs);
   // Load data on mount
   useEffect(() => {
     loadStreams();
@@ -167,6 +168,7 @@ export default function GlobalManagerStreams() {
         // setStreamStatus((prev) => ({ ...prev, [data.stream_id || ""]: data.status || false }));
         // console.log("@outputstreamstatus, data.input_uid ",data.stream_id , " data.output_status ", data.status);
         const streamsData = await api.getStreams(); 
+        console.log("@streamsData-streamsData", streamsData);
         setInputs(streamsData);   
       },
       onOutputStreamCreated: () => {
@@ -374,7 +376,6 @@ export default function GlobalManagerStreams() {
     );
   });
   
-  console.log("@filteredInputs#playbackURLs", filteredInputs);
 
   return (
     <div className="p-4 md:p-6 lg:p-8 space-y-6">
@@ -453,19 +454,7 @@ export default function GlobalManagerStreams() {
                                 />
                                 <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
                               </div>
-                            </DropdownMenuItem>
-                            {input.input_protocol === "WEBRTC" && (
-                              <DropdownMenuItem asChild>
-                                <div className="w-full">
-                                  {/* <WebRTCPublishButton
-                                    tenantId={input.tenant_id}
-                                    publishUrl={input.input_url_webRTC}
-                                    uid={input.input_uid}
-                                  /> */}
-                                  <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} status={input.output_status} />
-                                </div>
-                              </DropdownMenuItem>
-                            )}
+                            </DropdownMenuItem> 
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={() => handleOpenInputDialog(input)} className="cursor-pointer">
                               <Edit className="w-4 h-4" />
@@ -493,17 +482,7 @@ export default function GlobalManagerStreams() {
                               }}
                             />
                             <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
-                          </div>
-                          {input.input_protocol === "WEBRTC" && (
-                            <>
-                            {/* <WebRTCPublishButton
-                              tenantId={input.tenant_id}
-                              publishUrl={input.input_url_webRTC}
-                              uid={input.input_uid}
-                            /> */}
-                            <PublishSection thumbnailUrl={input.input_url_webRTC || ""} uid={input.input_uid || ""} tenantId={input.tenant_id} status={input.output_status} />
-                            </>
-                          )}
+                          </div> 
                           <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleOpenInputDialog(input)}>
                             <Edit className="w-4 h-4" />
                           </Button>

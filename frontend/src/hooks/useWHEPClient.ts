@@ -117,7 +117,7 @@ export const useWHEPClient = () => {
 
     if (remoteStreamRef.current) {
       // remoteStreamRef.current.getTracks().forEach((t) => t.stop());
-      remoteStreamRef.current = null;
+      remoteStreamRef.current = null; 
     }
  
     if (videoElement) {

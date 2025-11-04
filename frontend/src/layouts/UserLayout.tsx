@@ -23,8 +23,8 @@ export default function UserLayout({ children }: UserLayoutProps) {
   }, [isDark]);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="border-b bg-background sticky top-0 z-50">
+    <div className="h-screen flex flex-col overflow-hidden">
+      <header className="border-b bg-background flex-shrink-0 z-50">
         <div className="flex items-center justify-between p-3 md:p-4">
           <div className="flex items-center gap-2 md:gap-3">
             <div className="w-7 h-7 md:w-8 md:h-8 bg-primary rounded-lg flex items-center justify-center">
@@ -92,7 +92,7 @@ export default function UserLayout({ children }: UserLayoutProps) {
         </div>
       </header>
 
-      <main className="flex-1 p-4 md:p-8">
+      <main className="flex-1 overflow-auto p-4 md:p-8">
         {children}
       </main>
     </div>

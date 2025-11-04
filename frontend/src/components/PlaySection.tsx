@@ -22,39 +22,7 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, status }) => {
     try {
       await start(url, videoRef.current);
     } catch (e: any) {
-      console.error(e);
-      // const message = String(e?.message || e || '');
-      // If live is not started yet (409), retry with backoff up to a limit
-      // if (message.includes('409') || message.toLowerCase().includes('live broadcast not started')) {
-      //   // Avoid multiple timers
-      //   if (retryTimerRef.current == null) {
-      //     const retryDelayMs = 3000; // 3s
-      //     const maxAttempts = 60; // ~3 minutes
-      //     retryTimerRef.current = window.setInterval(async () => {
-      //       if (isActive()) {
-      //         // Success - stop retrying
-      //         if (retryTimerRef.current != null) {
-      //           clearInterval(retryTimerRef.current);
-      //           retryTimerRef.current = null;
-      //         }
-      //         return;
-      //       }
-      //       if (attemptsRef.current >= maxAttempts) {
-      //         if (retryTimerRef.current != null) {
-      //           clearInterval(retryTimerRef.current);
-      //           retryTimerRef.current = null;
-      //         }
-      //         return;
-      //       }
-      //       attemptsRef.current += 1;
-      //       try {
-      //         await start(url, videoRef.current);
-      //       } catch (err) {
-      //         // Keep retrying until success or max attempts
-      //       }
-      //     }, retryDelayMs) as unknown as number;
-      //   }
-      // }
+      console.error(e); 
     }
   };
 
@@ -71,16 +39,11 @@ const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, status }) => {
     };
 
     status && initPlayback();
-
-    // Properly close connection when leaving / refreshing
-    // return () => {
-    //   if (retryTimerRef.current != null) {
-    //     clearInterval(retryTimerRef.current);
-    //     retryTimerRef.current = null;
-    //   }
-    //   attemptsRef.current = 0;
-    //   stop(videoRef.current);
-    // };
+    
+    if(!status) {
+      stop(videoRef.current);
+    }
+ 
   }, [status]);
 
   return (

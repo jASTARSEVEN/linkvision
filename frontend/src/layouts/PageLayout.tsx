@@ -101,9 +101,9 @@ export default function PageLayout({ children }: PageLayoutProps) {
 
   // Sidebar content component to avoid duplication
   const SidebarContent = () => (
-    <>
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Sidebar Header */}
-      <div className="p-4 border-b">
+      <div className="p-4 border-b flex-shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
             <HeaderIcon className="w-5 h-5 text-primary-foreground" />
@@ -115,8 +115,8 @@ export default function PageLayout({ children }: PageLayoutProps) {
         </div>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-1">
+      {/* Navigation - Scrollable */}
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location === item.path;
@@ -143,7 +143,7 @@ export default function PageLayout({ children }: PageLayoutProps) {
       </nav>
 
       {/* Sidebar Footer */}
-      <div className="p-4 border-t space-y-3">
+      <div className="p-4 border-t space-y-3 flex-shrink-0">
         {/* User Info */}
         <div className="flex items-center gap-3 px-3 py-2">
           <Avatar className="w-8 h-8">
@@ -187,13 +187,13 @@ export default function PageLayout({ children }: PageLayoutProps) {
           Logout
         </Button>
       </div>
-    </>
+    </div>
   );
 
   return (
-    <div className="min-h-screen flex">
+    <div className="h-screen flex overflow-hidden">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 border-r bg-background flex-col">
+      <aside className="hidden md:flex w-64 border-r bg-background flex-col overflow-hidden">
         <SidebarContent />
       </aside>
 

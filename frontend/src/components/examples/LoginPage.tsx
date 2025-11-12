@@ -2,8 +2,7 @@ import LoginPage from '../LoginPage'
 
 export default function LoginPageExample() {
   return (
-    <LoginPage
-      tenantName="Acme Corp"
+    <LoginPage 
       onLogin={(username, password) => console.log('Login:', { username, password })}
     />
   )

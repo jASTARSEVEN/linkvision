@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'EurostileExtendedBlack';
+  src: url('/EurostileExtendedBlack.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
@@ -13,71 +21,72 @@
   --elevate-1: rgba(0,0,0, .05);
   --elevate-2: rgba(0,0,0, .15);
 
-  --background: 0 0% 98%;
+  --background: 0 0% 96%;
 
-  --foreground: 222 12% 15%;
+  --foreground: 220 10% 30%;
 
-  --border: 220 13% 88%;
+  --border: 220 10% 85%;
 
   --card: 0 0% 100%;
 
-  --card-foreground: 222 12% 15%;
+  --card-foreground: 220 10% 30%;
 
-  --card-border: 220 13% 91%;
+  --card-border: 220 10% 88%;
 
-  --sidebar: 220 13% 96%;
+  --sidebar: 220 10% 94%;
 
-  --sidebar-foreground: 222 12% 15%;
+  --sidebar-foreground: 220 10% 30%;
 
-  --sidebar-border: 220 13% 88%;
+  --sidebar-border: 220 10% 85%;
 
-  --sidebar-primary: 217 91% 60%;
+  --sidebar-primary: 98 62% 72%;
 
   --sidebar-primary-foreground: 0 0% 100%;
 
-  --sidebar-accent: 220 13% 91%;
+  --sidebar-accent: 220 10% 88%;
 
-  --sidebar-accent-foreground: 222 12% 15%;
+  --sidebar-accent-foreground: 220 10% 30%;
 
-  --sidebar-ring: 217 91% 60%;
+  --sidebar-ring: 98 62% 72%;
 
   --popover: 0 0% 100%;
 
-  --popover-foreground: 222 12% 15%;
+  --popover-foreground: 220 10% 30%;
 
-  --popover-border: 220 13% 88%;
+  --popover-border: 220 10% 85%;
 
-  --primary: 217 91% 60%;
+  --primary: 98 62% 72%;
 
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 220 13% 91%;
+  --secondary: 220 10% 88%;
 
-  --secondary-foreground: 222 12% 15%;
+  --secondary-foreground: 220 10% 30%;
 
-  --muted: 220 13% 93%;
+  --muted: 220 10% 90%;
 
-  --muted-foreground: 0 0% 45%;
+  --muted-foreground: 220 10% 45%;
 
-  --accent: 220 10% 92%;
+  --accent: 220 10% 90%;
 
-  --accent-foreground: 222 12% 15%;
+  --accent-foreground: 220 10% 30%;
 
   --destructive: 0 84% 60%;
 
   --destructive-foreground: 0 0% 100%;
 
-  --input: 220 13% 80%;
-  --ring: 217 91% 60%;
-  --chart-1: 217 91% 60%;
+  --input: 220 10% 85%;
+  --ring: 98 62% 72%;
+  --chart-1: 98 62% 72%;
   --chart-2: 142 71% 45%;
   --chart-3: 38 92% 50%;
   --chart-4: 271 81% 56%;
   --chart-5: 0 84% 60%;
 
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-serif: Georgia, serif;
-  --font-mono: JetBrains Mono, Menlo, monospace;
+  --font-sans: 'EurostileExtendedBlack', sans-serif;
+  --font-serif: 'EurostileExtendedBlack', sans-serif;
+  --font-mono: 'EurostileExtendedBlack', sans-serif;
+  --font-eurostile: 'EurostileExtendedBlack', sans-serif;
   --radius: .5rem; /* 8px */
   --shadow-2xs: 0px 1px 2px 0px hsl(222 12% 9% / 0.05);
   --shadow-xs: 0px 1px 2px 0px hsl(222 12% 9% / 0.06);
@@ -131,63 +140,63 @@
   --elevate-1: rgba(255,255,255, .06);
   --elevate-2: rgba(255,255,255, .18);
 
-  --background: 222 12% 9%;
+  --background: 220 10% 8%;
 
-  --foreground: 0 0% 98%;
+  --foreground: 220 5% 85%;
 
-  --border: 222 10% 20%;
+  --border: 220 8% 18%;
 
-  --card: 222 12% 12%;
+  --card: 220 10% 10%;
 
-  --card-foreground: 0 0% 98%;
+  --card-foreground: 220 5% 85%;
 
-  --card-border: 222 10% 20%;
+  --card-border: 220 8% 18%;
 
-  --sidebar: 222 10% 15%;
+  --sidebar: 220 10% 12%;
 
-  --sidebar-foreground: 0 0% 98%;
+  --sidebar-foreground: 220 5% 85%;
 
-  --sidebar-border: 222 10% 22%;
+  --sidebar-border: 220 8% 20%;
 
-  --sidebar-primary: 217 91% 60%;
+  --sidebar-primary: 98 62% 72%;
 
-  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-primary-foreground: 220 10% 8%;
 
-  --sidebar-accent: 222 10% 20%;
+  --sidebar-accent: 220 8% 18%;
 
-  --sidebar-accent-foreground: 0 0% 98%;
+  --sidebar-accent-foreground: 220 5% 85%;
 
-  --sidebar-ring: 217 91% 60%;
+  --sidebar-ring: 98 62% 72%;
 
-  --popover: 222 12% 12%;
+  --popover: 220 10% 10%;
 
-  --popover-foreground: 0 0% 98%;
+  --popover-foreground: 220 5% 85%;
 
-  --popover-border: 222 10% 20%;
+  --popover-border: 220 8% 18%;
 
-  --primary: 217 91% 60%;
+  --primary: 98 62% 72%;
 
-  --primary-foreground: 0 0% 100%;
+  --primary-foreground: 220 10% 8%;
 
-  --secondary: 222 10% 20%;
+  --secondary: 220 8% 18%;
 
-  --secondary-foreground: 0 0% 98%;
+  --secondary-foreground: 220 5% 85%;
 
-  --muted: 222 10% 18%;
+  --muted: 220 8% 15%;
 
-  --muted-foreground: 0 0% 71%;
+  --muted-foreground: 220 5% 65%;
 
-  --accent: 222 8% 17%;
+  --accent: 220 8% 16%;
 
-  --accent-foreground: 0 0% 98%;
+  --accent-foreground: 220 5% 85%;
 
   --destructive: 0 84% 60%;
 
   --destructive-foreground: 0 0% 100%;
 
-  --input: 222 10% 30%;
-  --ring: 217 91% 60%;
-  --chart-1: 217 91% 65%;
+  --input: 220 8% 22%;
+  --ring: 98 62% 72%;
+  --chart-1: 98 62% 72%;
   --chart-2: 142 71% 55%;
   --chart-3: 38 92% 60%;
   --chart-4: 271 81% 66%;

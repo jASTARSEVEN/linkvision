@@ -87,5 +87,5 @@ export default function Login() {
     }
   };
 
-  return <LoginPage onLogin={handleLogin} tenantName="LIGStream" isLoading={isLoading} />;
+  return <LoginPage onLogin={handleLogin}  isLoading={isLoading} />;
 }

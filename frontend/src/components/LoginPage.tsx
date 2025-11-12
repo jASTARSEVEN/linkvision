@@ -2,46 +2,41 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Video } from "lucide-react";
-import { useState } from "react"; 
+import { useState, useEffect } from "react"; 
 
 interface LoginPageProps {
   onLogin?: (email: string, password: string) => void;
-  tenantName?: string;
   isLoading?: boolean;
 }
 
-export default function LoginPage({ onLogin, tenantName, isLoading }: LoginPageProps) {
+export default function LoginPage({ onLogin, isLoading }: LoginPageProps) {
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState(""); 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onLogin?.(email, password);
   };
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-6 md:mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 md:w-16 md:h-16 bg-primary rounded-lg mb-3 md:mb-4">
-            <Video className="w-6 h-6 md:w-8 md:h-8 text-primary-foreground" />
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold">
-            {tenantName ? `${tenantName}` : "LIGStream"}
-          </h1>
-          <p className="text-muted-foreground mt-2 text-sm md:text-base">Sign in to access your streams</p>
-        </div>
+  const logoSrc = "LinkVisionLogo trans_bg.png";
 
-        <Card>
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-500 p-4">
+      <div className="w-full max-w-md">
+        <Card className="bg-black border-gray-800">
           <CardHeader>
-            <CardTitle>Welcome back</CardTitle>
-            <CardDescription>Enter your credentials to continue</CardDescription>
+            <div className="text-center mb-4">
+              <div className="inline-flex items-center justify-center mb-3 md:mb-4">
+                <img src={logoSrc} alt="Logo" className="h-12 w-auto md:h-16" />
+              </div>  
+            </div>
+            <CardTitle className="text-white">Welcome back</CardTitle>
+            <CardDescription className="text-gray-400">Enter your credentials to continue</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email" className="text-white">Email</Label>
                 <Input
                   id="email"
                   type="email"
@@ -51,11 +46,12 @@ export default function LoginPage({ onLogin, tenantName, isLoading }: LoginPageP
                   required
                   disabled={isLoading}
                   data-testid="input-email"
+                  className="bg-gray-600 text-white border-gray-500 placeholder:text-gray-400"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password" className="text-white">Password</Label>
                 <Input
                   id="password"
                   type="password"
@@ -65,6 +61,7 @@ export default function LoginPage({ onLogin, tenantName, isLoading }: LoginPageP
                   required
                   disabled={isLoading}
                   data-testid="input-password"
+                  className="bg-gray-600 text-white border-gray-500 placeholder:text-gray-400"
                 />
               </div>
 

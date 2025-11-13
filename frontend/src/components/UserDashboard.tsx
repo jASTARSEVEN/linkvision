@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Play, Video, Loader2, LayoutGrid, Square, Grid3X3, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import StreamCard from "./StreamCard";
-import { api } from "@/lib/api";
+import { api, type UserResponse } from "@/lib/api";
 import { useWebSocket } from "@/hooks/useWebSocket";
 
 interface OutputStream {
@@ -31,7 +31,7 @@ export default function UserDashboard() {
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(9); // Default for nine view
-  const [user, setUser] = useState<any | null>(null);
+  const [user, setUser] = useState<UserResponse | null>(null);
   
   useEffect(() => {
     const getUser = async () => {
@@ -139,7 +139,7 @@ export default function UserDashboard() {
       try {
         await api.updateCurrentUser({ mode: modeValue });
         // Update local user state
-        setUser({ ...user, mode: modeValue });
+        setUser({ ...user, mode: modeValue } as UserResponse);
       } catch (err) {
         console.error("Failed to save layout mode:", err);
       }

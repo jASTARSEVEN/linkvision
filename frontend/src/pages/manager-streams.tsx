@@ -561,12 +561,12 @@ export default function GlobalManagerStreams() {
       // Update local state
       setInputs((prev) => {
         const prevMap = new Map(prev.map((input) => [input.id, input]));
-        return newInputs.map((input) => prevMap.get(input.id) || input);
+        return newInputs.map((input: Stream) => prevMap.get(input.id) || input);
       });
 
       // Update all affected output_streams with their new display_order
       try {
-        const updatePromises = newInputs.map(async (stream, index) => {
+        const updatePromises = newInputs.map(async (stream: Stream, index: number) => {
           if (stream.input_uid && stream.tenant_id) {
             try {
               // Get the output stream for this input_uid

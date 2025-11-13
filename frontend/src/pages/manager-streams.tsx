@@ -232,10 +232,10 @@ function SortableStreamCard({
 
                   {input.input_protocol === "WEBRTC" && (
                     <div className="space-y-4">
-                      <div className="bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50 rounded-lg p-4">
+                      <div className="rounded-lg p-4 border dark:[background-color:rgba(172,228,139,0.18)] dark:[border-color:rgba(172,228,139,0.45)]" style={{ backgroundColor: 'rgba(172, 228, 139, 0.12)', borderColor: 'rgba(172, 228, 139, 0.35)' }}>
                         <div className="flex items-center gap-2 mb-3">
-                          <Radio className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                          <Label className="text-sm font-semibold text-purple-900 dark:text-purple-300">WebRTC Input</Label>
+                          <Radio className="w-4 h-4" style={{ color: '#ace48b' }} />
+                          <Label className="text-sm font-semibold dark:[color:#ace48b]" style={{ color: '#5a7a42' }}>WebRTC Input</Label>
                         </div>
                         <div className="space-y-3 text-xs md:text-sm">
                           {FieldWithCopy({ label: " ", value: input.input_url_webRTC })}
@@ -251,23 +251,27 @@ function SortableStreamCard({
                         ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                         : input.input_protocol === "SRT"
                         ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                    }`}>
+                        : input.input_protocol === "WEBRTC"
+                        ? "border dark:[background-color:rgba(172,228,139,0.18)] dark:[border-color:rgba(172,228,139,0.45)]"
+                        : ""
+                    }`} style={input.input_protocol === "WEBRTC" ? { backgroundColor: 'rgba(172, 228, 139, 0.12)', borderColor: 'rgba(172, 228, 139, 0.35)' } : undefined}>
                       <div className="flex items-center gap-2 mb-3">
                         <Radio className={`w-4 h-4 ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-600 dark:text-orange-400" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-600 dark:text-blue-400"
-                            : "text-purple-600 dark:text-purple-400"
-                        }`} />
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#ace48b' } : undefined} />
                         <Label className={`text-sm font-semibold ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-900 dark:text-orange-300" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-900 dark:text-blue-300"
-                            : "text-purple-900 dark:text-purple-300"
-                        }`}>HLS Playback</Label>
+                            : input.input_protocol === "WEBRTC"
+                            ? "dark:[color:#ace48b]"
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#5a7a42' } : undefined}>HLS Playback</Label>
                       </div>
                       <div className="space-y-3 text-xs md:text-sm">
                         {FieldWithCopy({ label: "", value: input.hls_playback_url || "" })}
@@ -282,23 +286,27 @@ function SortableStreamCard({
                         ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                         : input.input_protocol === "SRT"
                         ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                    }`}>
+                        : input.input_protocol === "WEBRTC"
+                        ? "border dark:[background-color:rgba(172,228,139,0.18)] dark:[border-color:rgba(172,228,139,0.45)]"
+                        : ""
+                    }`} style={input.input_protocol === "WEBRTC" ? { backgroundColor: 'rgba(172, 228, 139, 0.12)', borderColor: 'rgba(172, 228, 139, 0.35)' } : undefined}>
                       <div className="flex items-center gap-2 mb-3">
                         <Radio className={`w-4 h-4 ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-600 dark:text-orange-400" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-600 dark:text-blue-400"
-                            : "text-purple-600 dark:text-purple-400"
-                        }`} />
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#ace48b' } : undefined} />
                         <Label className={`text-sm font-semibold ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-900 dark:text-orange-300" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-900 dark:text-blue-300"
-                            : "text-purple-900 dark:text-purple-300"
-                        }`}>DASH Playback</Label>
+                            : input.input_protocol === "WEBRTC"
+                            ? "dark:[color:#ace48b]"
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#5a7a42' } : undefined}>DASH Playback</Label>
                       </div>
                       <div className="space-y-3 text-xs md:text-sm">
                         {FieldWithCopy({ label: "", value: input.dash_playback_url || "" })}
@@ -313,23 +321,27 @@ function SortableStreamCard({
                         ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                         : input.input_protocol === "SRT"
                         ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                    }`}>
+                        : input.input_protocol === "WEBRTC"
+                        ? "border dark:[background-color:rgba(172,228,139,0.18)] dark:[border-color:rgba(172,228,139,0.45)]"
+                        : ""
+                    }`} style={input.input_protocol === "WEBRTC" ? { backgroundColor: 'rgba(172, 228, 139, 0.12)', borderColor: 'rgba(172, 228, 139, 0.35)' } : undefined}>
                       <div className="flex items-center gap-2 mb-3">
                         <Radio className={`w-4 h-4 ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-600 dark:text-orange-400" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-600 dark:text-blue-400"
-                            : "text-purple-600 dark:text-purple-400"
-                        }`} />
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#ace48b' } : undefined} />
                         <Label className={`text-sm font-semibold ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-900 dark:text-orange-300" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-900 dark:text-blue-300"
-                            : "text-purple-900 dark:text-purple-300"
-                        }`}>WebRTC Playback</Label>
+                            : input.input_protocol === "WEBRTC"
+                            ? "dark:[color:#ace48b]"
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#5a7a42' } : undefined}>WebRTC Playback</Label>
                       </div>
                       <div className="space-y-3 text-xs md:text-sm">
                         {FieldWithCopy({ label: "", value: input.webrtc_playback_url || "" })}
@@ -344,23 +356,27 @@ function SortableStreamCard({
                         ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                         : input.input_protocol === "SRT"
                         ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                    }`}>
+                        : input.input_protocol === "WEBRTC"
+                        ? "border dark:[background-color:rgba(172,228,139,0.18)] dark:[border-color:rgba(172,228,139,0.45)]"
+                        : ""
+                    }`} style={input.input_protocol === "WEBRTC" ? { backgroundColor: 'rgba(172, 228, 139, 0.12)', borderColor: 'rgba(172, 228, 139, 0.35)' } : undefined}>
                       <div className="flex items-center gap-2 mb-3">
                         <Radio className={`w-4 h-4 ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-600 dark:text-orange-400" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-600 dark:text-blue-400"
-                            : "text-purple-600 dark:text-purple-400"
-                        }`} />
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#ace48b' } : undefined} />
                         <Label className={`text-sm font-semibold ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-900 dark:text-orange-300" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-900 dark:text-blue-300"
-                            : "text-purple-900 dark:text-purple-300"
-                        }`}>RTMP Playback</Label>
+                            : input.input_protocol === "WEBRTC"
+                            ? "dark:[color:#ace48b]"
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#5a7a42' } : undefined}>RTMP Playback</Label>
                       </div>
                       <div className="space-y-3 text-xs md:text-sm">
                         {FieldWithCopy({ label: "", value: input.rtmp_playback_url || "" })}
@@ -375,23 +391,27 @@ function SortableStreamCard({
                         ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
                         : input.input_protocol === "SRT"
                         ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                    }`}>
+                        : input.input_protocol === "WEBRTC"
+                        ? "border dark:[background-color:rgba(172,228,139,0.18)] dark:[border-color:rgba(172,228,139,0.45)]"
+                        : ""
+                    }`} style={input.input_protocol === "WEBRTC" ? { backgroundColor: 'rgba(172, 228, 139, 0.12)', borderColor: 'rgba(172, 228, 139, 0.35)' } : undefined}>
                       <div className="flex items-center gap-2 mb-3">
                         <Radio className={`w-4 h-4 ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-600 dark:text-orange-400" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-600 dark:text-blue-400"
-                            : "text-purple-600 dark:text-purple-400"
-                        }`} />
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#ace48b' } : undefined} />
                         <Label className={`text-sm font-semibold ${
                           input.input_protocol === "RTMP" 
                             ? "text-orange-900 dark:text-orange-300" 
                             : input.input_protocol === "SRT"
                             ? "text-blue-900 dark:text-blue-300"
-                            : "text-purple-900 dark:text-purple-300"
-                        }`}>SRT Playback</Label>
+                            : input.input_protocol === "WEBRTC"
+                            ? "dark:[color:#ace48b]"
+                            : ""
+                        }`} style={input.input_protocol === "WEBRTC" ? { color: '#5a7a42' } : undefined}>SRT Playback</Label>
                       </div>
                       <div className="space-y-3 text-xs md:text-sm">
                         {FieldWithCopy({ label: "", value: input.srt_playback_url || "" })}

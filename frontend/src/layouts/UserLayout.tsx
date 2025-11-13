@@ -11,7 +11,7 @@ interface UserLayoutProps {
 
 export default function UserLayout({ children }: UserLayoutProps) {
   const [, setLocation] = useLocation();
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
   const isMobile = useIsMobile();
 
   useEffect(() => {

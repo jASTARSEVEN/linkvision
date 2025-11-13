@@ -35,7 +35,7 @@ export default function UserDashboard() {
   
   useEffect(() => {
     const getUser = async () => {
-      const user = await api.getCurrentUser();
+      const user: UserResponse = await api.getCurrentUser();
       setUser(user);
       
       // Load saved mode and set layout accordingly
@@ -137,7 +137,8 @@ export default function UserDashboard() {
     // Save mode to user model
     if (user) {
       try {
-        await api.updateCurrentUser({ mode: modeValue });
+        const updateData: Partial<UserResponse> = { mode: modeValue };
+        await api.updateCurrentUser(updateData);
         // Update local user state
         setUser({ ...user, mode: modeValue } as UserResponse);
       } catch (err) {

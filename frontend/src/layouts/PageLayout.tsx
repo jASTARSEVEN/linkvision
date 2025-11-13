@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState, useEffect } from "react";
 import { AuthManager } from "@/lib/auth";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/use-mobile";  
 
 interface PageLayoutProps {
   children: React.ReactNode;
@@ -106,7 +106,7 @@ export default function PageLayout({ children }: PageLayoutProps) {
       <div className="p-4 border-b">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-            <HeaderIcon className="w-5 h-5 text-primary-foreground" />
+            <img src="/HeaderIcon.png" alt="Logo" className="w-5 h-5" />
           </div>
           <div>
             <h1 className="font-semibold text-sm">{sidebarHeader.title}</h1>

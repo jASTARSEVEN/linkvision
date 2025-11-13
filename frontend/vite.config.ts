@@ -11,7 +11,7 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ['hls.js'],
+    include: ['hls.js', '@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
   },
   server: {
     fs: {

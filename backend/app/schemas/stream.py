@@ -57,6 +57,7 @@ class StreamResponse(StreamBase):
     # Output stream fields
     protocol: Optional[str] = None
     output_status: Optional[bool] = None
+    display_order: Optional[int] = None
     webrtc_playback_url: Optional[str] = None
     hls_playback_url: Optional[str] = None
     dash_playback_url: Optional[str] = None

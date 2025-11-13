@@ -12,7 +12,8 @@ import {
   Copy,
   Trash2,
   Edit,
-  MoreHorizontal
+  MoreHorizontal,
+  GripVertical
 } from "lucide-react";
 // import { Play, Square, Loader2 as LoaderIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -25,7 +26,24 @@ import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
 // import { useWHIPClient } from "@/hooks/useWHIPClient";
 import PlaySection from "@/components/PlaySection"; 
-import { useWebSocket } from "@/hooks/useWebSocket"; 
+import { useWebSocket } from "@/hooks/useWebSocket";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities"; 
 
 // Stream Interface
 interface Stream {
@@ -53,6 +71,7 @@ interface Stream {
   webrtc_playback_url?: string;
   rtmp_playback_url?: string;
   srt_playback_url?: string;
+  display_order?: number; // Display order for sorting
 }
 
 interface StreamForm extends Partial<Stream> {
@@ -69,6 +88,358 @@ interface TenantOption {
 interface ProtocolOption {
   value: string;
   label: string;
+}
+
+// Sortable Stream Card Component
+interface SortableStreamCardProps {
+  input: Stream;
+  isNarrow: boolean;
+  onEdit: (input: Stream) => void;
+  onDelete: (input: Stream) => void;
+  onStatusChange: (input: Stream, checked: boolean) => Promise<void>;
+  FieldWithCopy: ({ label, value }: { label: string; value: string }) => React.ReactElement;
+}
+
+function SortableStreamCard({ 
+  input, 
+  isNarrow, 
+  onEdit, 
+  onDelete, 
+  onStatusChange,
+  FieldWithCopy,
+}: SortableStreamCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: input.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      <Card className="shadow-sm hover:shadow-md transition-shadow duration-200">
+        <CardContent className="p-5 md:p-6">
+          {/* Stream Header */}
+          <div className="flex items-center justify-between mb-5 pb-1 border-b">
+            <div className="flex items-center gap-2 min-w-0 pr-2">
+              <button
+                {...attributes}
+                {...listeners}
+                className="cursor-grab active:cursor-grabbing touch-none p-1 hover:bg-muted rounded"
+                aria-label="Drag to reorder"
+              >
+                <GripVertical className="w-4 h-4 text-muted-foreground" />
+              </button>
+              <div style={{ fontWeight: '750' }}>
+                {input.name}
+              </div>
+            </div>
+            {isNarrow ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10">
+                    <MoreHorizontal className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem asChild>
+                    <div className="flex items-center gap-2 w-full">
+                      <Checkbox
+                        id={`show-stream-${input.id}`}
+                        checked={Boolean(input.status)}
+                        onCheckedChange={async (checked) => {
+                          await onStatusChange(input, Boolean(checked));
+                        }}
+                      />
+                      <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
+                    </div>
+                  </DropdownMenuItem> 
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => onEdit(input)} className="cursor-pointer">
+                    <Edit className="w-4 h-4" />
+                    Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onDelete(input)} className="cursor-pointer">
+                    <Trash2 className="w-4 h-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>                                                       
+            ) : (
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 mr-2">
+                  <Checkbox
+                    id={`show-stream-${input.id}`}
+                    checked={Boolean(input.status)}
+                    onCheckedChange={async (checked) => {
+                      await onStatusChange(input, Boolean(checked));
+                    }}
+                  />
+                  <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
+                </div> 
+                <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => onEdit(input)}>
+                  <Edit className="w-4 h-4" />
+                </Button>
+                <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => onDelete(input)}>
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-6">
+            {/* Input Configuration Section */}
+            <div className="space-y-4"> 
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                <div className="space-y-4 col-span-3">
+                  {input.input_protocol === "RTMP" && (
+                    <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50 rounded-lg p-4">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Radio className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                        <Label className="text-sm font-semibold text-orange-900 dark:text-orange-300">RTMP Input</Label>
+                      </div>
+                      <div className="space-y-3 text-xs md:text-sm">
+                        {FieldWithCopy({ label: "", value: input.input_url_rtmp })}
+                        {FieldWithCopy({ label: "Stream Key", value: input.input_url_rtmp_streamkey })}
+                        {FieldWithCopy({ label: "Full Input URL", value: `${input.input_url_rtmp}${input.input_url_rtmp_streamkey}` })}
+                      </div>
+                    </div>
+                  )}
+
+                  {input.input_protocol === "SRT" && (
+                    <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50 rounded-lg p-4">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Radio className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                        <Label className="text-sm font-semibold text-blue-900 dark:text-blue-300">SRT Input</Label>
+                      </div>
+                      <div className="space-y-3 text-xs md:text-sm">
+                        {FieldWithCopy({ label: "", value: input.input_url_srt })}
+                        {FieldWithCopy({
+                          label: "Full SRT Input URL",
+                          value: `${input.input_url_srt}?passphrase=${input.input_url_srt_passphrase}&streamid=${input.input_url_srt_streamid}`
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {input.input_protocol === "WEBRTC" && (
+                    <div className="space-y-4">
+                      <div className="bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50 rounded-lg p-4">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Radio className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                          <Label className="text-sm font-semibold text-purple-900 dark:text-purple-300">WebRTC Input</Label>
+                        </div>
+                        <div className="space-y-3 text-xs md:text-sm">
+                          {FieldWithCopy({ label: " ", value: input.input_url_webRTC })}
+                        </div>
+                      </div> 
+                    </div>
+                  )}
+
+                  {/* HLS Playback */}
+                  {input.protocol?.toUpperCase() === "HLS" && (
+                    <div className={`rounded-lg p-4 ${
+                      input.input_protocol === "RTMP" 
+                        ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
+                        : input.input_protocol === "SRT"
+                        ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
+                    }`}>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Radio className={`w-4 h-4 ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-600 dark:text-orange-400" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-600 dark:text-blue-400"
+                            : "text-purple-600 dark:text-purple-400"
+                        }`} />
+                        <Label className={`text-sm font-semibold ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-900 dark:text-orange-300" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-900 dark:text-blue-300"
+                            : "text-purple-900 dark:text-purple-300"
+                        }`}>HLS Playback</Label>
+                      </div>
+                      <div className="space-y-3 text-xs md:text-sm">
+                        {FieldWithCopy({ label: "", value: input.hls_playback_url || "" })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* DASH Playback */}
+                  {input.protocol?.toUpperCase() === "DASH" && (
+                    <div className={`rounded-lg p-4 ${
+                      input.input_protocol === "RTMP" 
+                        ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
+                        : input.input_protocol === "SRT"
+                        ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
+                    }`}>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Radio className={`w-4 h-4 ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-600 dark:text-orange-400" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-600 dark:text-blue-400"
+                            : "text-purple-600 dark:text-purple-400"
+                        }`} />
+                        <Label className={`text-sm font-semibold ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-900 dark:text-orange-300" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-900 dark:text-blue-300"
+                            : "text-purple-900 dark:text-purple-300"
+                        }`}>DASH Playback</Label>
+                      </div>
+                      <div className="space-y-3 text-xs md:text-sm">
+                        {FieldWithCopy({ label: "", value: input.dash_playback_url || "" })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* WebRTC Playback */}
+                  {input.protocol?.toUpperCase() === "WEBRTC" && (
+                    <div className={`rounded-lg p-4 ${
+                      input.input_protocol === "RTMP" 
+                        ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
+                        : input.input_protocol === "SRT"
+                        ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
+                    }`}>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Radio className={`w-4 h-4 ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-600 dark:text-orange-400" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-600 dark:text-blue-400"
+                            : "text-purple-600 dark:text-purple-400"
+                        }`} />
+                        <Label className={`text-sm font-semibold ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-900 dark:text-orange-300" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-900 dark:text-blue-300"
+                            : "text-purple-900 dark:text-purple-300"
+                        }`}>WebRTC Playback</Label>
+                      </div>
+                      <div className="space-y-3 text-xs md:text-sm">
+                        {FieldWithCopy({ label: "", value: input.webrtc_playback_url || "" })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* RTMP Playback */}
+                  {input.protocol?.toUpperCase() === "RTMP" && (
+                    <div className={`rounded-lg p-4 ${
+                      input.input_protocol === "RTMP" 
+                        ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
+                        : input.input_protocol === "SRT"
+                        ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
+                    }`}>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Radio className={`w-4 h-4 ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-600 dark:text-orange-400" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-600 dark:text-blue-400"
+                            : "text-purple-600 dark:text-purple-400"
+                        }`} />
+                        <Label className={`text-sm font-semibold ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-900 dark:text-orange-300" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-900 dark:text-blue-300"
+                            : "text-purple-900 dark:text-purple-300"
+                        }`}>RTMP Playback</Label>
+                      </div>
+                      <div className="space-y-3 text-xs md:text-sm">
+                        {FieldWithCopy({ label: "", value: input.rtmp_playback_url || "" })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* SRT Playback */}
+                  {input.protocol?.toUpperCase() === "SRT" && (
+                    <div className={`rounded-lg p-4 ${
+                      input.input_protocol === "RTMP" 
+                        ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
+                        : input.input_protocol === "SRT"
+                        ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
+                        : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
+                    }`}>
+                      <div className="flex items-center gap-2 mb-3">
+                        <Radio className={`w-4 h-4 ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-600 dark:text-orange-400" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-600 dark:text-blue-400"
+                            : "text-purple-600 dark:text-purple-400"
+                        }`} />
+                        <Label className={`text-sm font-semibold ${
+                          input.input_protocol === "RTMP" 
+                            ? "text-orange-900 dark:text-orange-300" 
+                            : input.input_protocol === "SRT"
+                            ? "text-blue-900 dark:text-blue-300"
+                            : "text-purple-900 dark:text-purple-300"
+                        }`}>SRT Playback</Label>
+                      </div>
+                      <div className="space-y-3 text-xs md:text-sm">
+                        {FieldWithCopy({ label: "", value: input.srt_playback_url || "" })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Status message when no playback URLs yet */}
+                  {!input.protocol && (input.input_protocol === "RTMP" || input.input_protocol === "SRT") && (
+                    <div className="bg-gray-50 dark:bg-gray-900/30 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                      <div className="flex items-center gap-2.5">
+                        <Radio className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                          Playback URLs will be available when streaming starts
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                </div>
+                <div className="col-span-1" style={{display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
+                  {input.input_protocol === "WEBRTC" && (
+                    <PlaySection
+                      thumbnailUrl={input.webrtc_playback_url}
+                      status={input.output_status} 
+                    />
+                  )}
+                  {/* HLS Player */}
+                  {input.protocol?.toUpperCase() === "HLS" && input.hls_playback_url && (
+                    <div className="overflow-hidden">
+                      <HlsPlay thumbnailUrl={input.hls_playback_url} />
+                    </div>
+                  )}
+
+                  {/* DASH Player */}
+                  {input.protocol?.toUpperCase() === "DASH" && input.dash_playback_url && (
+                    <div className="overflow-hidden">
+                      <DashPlay thumbnailUrl={input.dash_playback_url} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 export default function GlobalManagerStreams() {
@@ -125,8 +496,17 @@ export default function GlobalManagerStreams() {
   const loadStreams = useCallback(async () => {
     try {
       setIsLoadingInputs(true);
-      const data = await api.getStreams(); 
-      setInputs(data);
+      const data = await api.getStreams();
+      // Sort by display_order (from output_stream), then by id as fallback
+      const sortedData = [...data].sort((a, b) => {
+        const orderA = a.display_order ?? 999999;
+        const orderB = b.display_order ?? 999999;
+        if (orderA !== orderB) {
+          return orderA - orderB;
+        }
+        return a.id - b.id;
+      });
+      setInputs(sortedData);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -154,6 +534,79 @@ export default function GlobalManagerStreams() {
     }
     getUser();
   }, []);
+
+  // Drag and Drop sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  // Handle drag end event
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      const oldIndex = filteredInputs.findIndex((input) => input.id === active.id);
+      const newIndex = filteredInputs.findIndex((input) => input.id === over.id);
+
+      // Reorder the inputs array
+      const newInputs = arrayMove(filteredInputs, oldIndex, newIndex);
+      
+      // Update local state
+      setInputs((prev) => {
+        const prevMap = new Map(prev.map((input) => [input.id, input]));
+        return newInputs.map((input) => prevMap.get(input.id) || input);
+      });
+
+      // Update all affected output_streams with their new display_order
+      try {
+        const updatePromises = newInputs.map(async (stream, index) => {
+          if (stream.input_uid && stream.tenant_id) {
+            try {
+              // Get the output stream for this input_uid
+              const outputStream = await api.getOutputStreamByTenantInput(
+                stream.tenant_id,
+                stream.input_uid
+              );
+              
+              if (outputStream && outputStream.id) {
+                // Update the output stream with the new display_order
+                await api.updateOutputStream(outputStream.id, {
+                  display_order: index,
+                });
+              }
+            } catch (error: any) {
+              console.error(`Failed to update output stream for ${stream.name}:`, error);
+              throw error;
+            }
+          }
+        });
+
+        // Wait for all updates to complete
+        await Promise.all(updatePromises);
+        
+        // toast({
+        //   title: "Success",
+        //   description: "Stream order has been saved",
+        // });
+      } catch (error: any) {
+        console.error("Failed to update stream order:", error);
+        // toast({
+        //   title: "Error",
+        //   description: "Failed to save stream order. Please try again.",
+        //   variant: "destructive",
+        // });
+        // Reload streams to revert to original order
+        loadStreams();
+      }
+    }
+  };
 
   useWebSocket({
     userId: user?.id ?? null,
@@ -326,6 +779,16 @@ export default function GlobalManagerStreams() {
     setInputToDelete(null);
   };
 
+  // Handle status change
+  const handleStatusChange = async (input: Stream, checked: boolean) => {
+    try {
+      await api.updateStream(input.id, { status: Boolean(checked) });
+      setInputs((prev) => prev.map((s) => s.id === input.id ? { ...s, status: checked ? 1 : 0 } : s));
+    } catch (e: any) {
+      toast({ title: "Error", description: e?.message || "Failed to update status", variant: "destructive" });
+    }
+  };
+
   // Copy functionality for streaming URLs
   const handleCopyToClipboard = async (text: string) => {
     try {
@@ -421,323 +884,30 @@ export default function GlobalManagerStreams() {
               </p>
             </div>
           ) : (
-            <div className="space-y-6">
-              {filteredInputs.map((input) => (
-                <Card key={input.id} className="shadow-sm hover:shadow-md transition-shadow duration-200">
-                  <CardContent className="p-5 md:p-6">
-                    {/* Stream Header */}
-                    <div className="flex items-center justify-between mb-5 pb-1 border-b">
-                      <div className="min-w-0 pr-2" style={{ fontWeight: '750' }}>
-                        {input.name}
-                      </div>
-                      {isNarrow ? (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10">
-                              <MoreHorizontal className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-56">
-                            <DropdownMenuItem asChild>
-                              <div className="flex items-center gap-2 w-full">
-                                <Checkbox
-                                  id={`show-stream-${input.id}`}
-                                  checked={Boolean(input.status)}
-                                  onCheckedChange={async (checked) => {
-                                    try {
-                                      await api.updateStream(input.id, { status: Boolean(checked) });
-                                      setInputs((prev) => prev.map((s) => s.id === input.id ? { ...s, status: checked ? 1 : 0 } : s));
-                                    } catch (e: any) {
-                                      toast({ title: "Error", description: e?.message || "Failed to update status", variant: "destructive" });
-                                    }
-                                  }}
-                                />
-                                <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
-                              </div>
-                            </DropdownMenuItem> 
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => handleOpenInputDialog(input)} className="cursor-pointer">
-                              <Edit className="w-4 h-4" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleDeleteInput(input)} className="cursor-pointer">
-                              <Trash2 className="w-4 h-4" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>                                                       
-                      ) : (
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="flex items-center gap-2 mr-2">
-                            <Checkbox
-                              id={`show-stream-${input.id}`}
-                              checked={Boolean(input.status)}
-                              onCheckedChange={async (checked) => {
-                                try {
-                                  await api.updateStream(input.id, { status: Boolean(checked) });
-                                  setInputs((prev) => prev.map((s) => s.id === input.id ? { ...s, status: checked ? 1 : 0 } : s));
-                                } catch (e: any) {
-                                  toast({ title: "Error", description: e?.message || "Failed to update status", variant: "destructive" });
-                                }
-                              }}
-                            />
-                            <Label htmlFor={`show-stream-${input.id}`} className="text-xs md:text-sm">Show stream</Label>
-                          </div> 
-                          <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleOpenInputDialog(input)}>
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button size="icon" variant="secondary" className="h-9 w-9 md:h-10 md:w-10" onClick={() => handleDeleteInput(input)}>
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-6">
-                      {/* Input Configuration Section */}
-                      <div className="space-y-4"> 
-                        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-                          <div className="space-y-4 col-span-3">
-                            {input.input_protocol === "RTMP" && (
-                              <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50 rounded-lg p-4">
-                                <div className="flex items-center gap-2 mb-3">
-                                  <Radio className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                                  <Label className="text-sm font-semibold text-orange-900 dark:text-orange-300">RTMP Input</Label>
-                                </div>
-                                <div className="space-y-3 text-xs md:text-sm">
-                                  {FieldWithCopy({ label: "", value: input.input_url_rtmp })}
-                                  {FieldWithCopy({ label: "Stream Key", value: input.input_url_rtmp_streamkey })}
-                                  {FieldWithCopy({ label: "Full Input URL", value: `${input.input_url_rtmp}${input.input_url_rtmp_streamkey}` })}
-                                </div>
-                              </div>
-                            )}
-
-                            {input.input_protocol === "SRT" && (
-                              <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50 rounded-lg p-4">
-                                <div className="flex items-center gap-2 mb-3">
-                                  <Radio className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                                  <Label className="text-sm font-semibold text-blue-900 dark:text-blue-300">SRT Input</Label>
-                                </div>
-                                <div className="space-y-3 text-xs md:text-sm">
-                                  {FieldWithCopy({ label: "", value: input.input_url_srt })}
-                                  {FieldWithCopy({
-                                    label: "Full SRT Input URL",
-                                    value: `${input.input_url_srt}?passphrase=${input.input_url_srt_passphrase}&streamid=${input.input_url_srt_streamid}`
-                                  })}
-                                </div>
-                              </div>
-                            )}
-
-                            {input.input_protocol === "WEBRTC" && (
-                              <div className="space-y-4">
-                                <div className="bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50 rounded-lg p-4">
-                                  <div className="flex items-center gap-2 mb-3">
-                                    <Radio className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                                    <Label className="text-sm font-semibold text-purple-900 dark:text-purple-300">WebRTC Input</Label>
-                                  </div>
-                                  <div className="space-y-3 text-xs md:text-sm">
-                                    {FieldWithCopy({ label: " ", value: input.input_url_webRTC })}
-                                  </div>
-                                </div> 
-                              </div>
-                            )}
-
-                            {/* HLS Playback */}
-                            {input.protocol?.toUpperCase() === "HLS" && (
-                              <div className={`rounded-lg p-4 ${
-                                input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
-                                  : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                              }`}>
-                                <div className="flex items-center gap-2 mb-3">
-                                  <Radio className={`w-4 h-4 ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-600 dark:text-orange-400" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-600 dark:text-blue-400"
-                                      : "text-purple-600 dark:text-purple-400"
-                                  }`} />
-                                  <Label className={`text-sm font-semibold ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-900 dark:text-orange-300" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-900 dark:text-blue-300"
-                                      : "text-purple-900 dark:text-purple-300"
-                                  }`}>HLS Playback</Label>
-                                </div>
-                                <div className="space-y-3 text-xs md:text-sm">
-                                  {FieldWithCopy({ label: "", value: input.hls_playback_url || "" })}
-                                </div>
-                              </div>
-                            )}
-
-                            {/* DASH Playback */}
-                            {input.protocol?.toUpperCase() === "DASH" && (
-                              <div className={`rounded-lg p-4 ${
-                                input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
-                                  : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                              }`}>
-                                <div className="flex items-center gap-2 mb-3">
-                                  <Radio className={`w-4 h-4 ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-600 dark:text-orange-400" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-600 dark:text-blue-400"
-                                      : "text-purple-600 dark:text-purple-400"
-                                  }`} />
-                                  <Label className={`text-sm font-semibold ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-900 dark:text-orange-300" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-900 dark:text-blue-300"
-                                      : "text-purple-900 dark:text-purple-300"
-                                  }`}>DASH Playback</Label>
-                                </div>
-                                <div className="space-y-3 text-xs md:text-sm">
-                                  {FieldWithCopy({ label: "", value: input.dash_playback_url || "" })}
-                                </div>
-                              </div>
-                            )}
-
-                            {/* WebRTC Playback */}
-                            {input.protocol?.toUpperCase() === "WEBRTC" && (
-                              <div className={`rounded-lg p-4 ${
-                                input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
-                                  : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                              }`}>
-                                <div className="flex items-center gap-2 mb-3">
-                                  <Radio className={`w-4 h-4 ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-600 dark:text-orange-400" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-600 dark:text-blue-400"
-                                      : "text-purple-600 dark:text-purple-400"
-                                  }`} />
-                                  <Label className={`text-sm font-semibold ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-900 dark:text-orange-300" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-900 dark:text-blue-300"
-                                      : "text-purple-900 dark:text-purple-300"
-                                  }`}>WebRTC Playback</Label>
-                                </div>
-                                <div className="space-y-3 text-xs md:text-sm">
-                                  {FieldWithCopy({ label: "", value: input.webrtc_playback_url || "" })}
-                                </div>
-                              </div>
-                            )}
-
-                            {/* RTMP Playback */}
-                            {input.protocol?.toUpperCase() === "RTMP" && (
-                              <div className={`rounded-lg p-4 ${
-                                input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
-                                  : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                              }`}>
-                                <div className="flex items-center gap-2 mb-3">
-                                  <Radio className={`w-4 h-4 ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-600 dark:text-orange-400" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-600 dark:text-blue-400"
-                                      : "text-purple-600 dark:text-purple-400"
-                                  }`} />
-                                  <Label className={`text-sm font-semibold ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-900 dark:text-orange-300" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-900 dark:text-blue-300"
-                                      : "text-purple-900 dark:text-purple-300"
-                                  }`}>RTMP Playback</Label>
-                                </div>
-                                <div className="space-y-3 text-xs md:text-sm">
-                                  {FieldWithCopy({ label: "", value: input.rtmp_playback_url || "" })}
-                                </div>
-                              </div>
-                            )}
-
-                            {/* SRT Playback */}
-                            {input.protocol?.toUpperCase() === "SRT" && (
-                              <div className={`rounded-lg p-4 ${
-                                input.input_protocol === "RTMP" 
-                                  ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50" 
-                                  : input.input_protocol === "SRT"
-                                  ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/50"
-                                  : "bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800/50"
-                              }`}>
-                                <div className="flex items-center gap-2 mb-3">
-                                  <Radio className={`w-4 h-4 ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-600 dark:text-orange-400" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-600 dark:text-blue-400"
-                                      : "text-purple-600 dark:text-purple-400"
-                                  }`} />
-                                  <Label className={`text-sm font-semibold ${
-                                    input.input_protocol === "RTMP" 
-                                      ? "text-orange-900 dark:text-orange-300" 
-                                      : input.input_protocol === "SRT"
-                                      ? "text-blue-900 dark:text-blue-300"
-                                      : "text-purple-900 dark:text-purple-300"
-                                  }`}>SRT Playback</Label>
-                                </div>
-                                <div className="space-y-3 text-xs md:text-sm">
-                                  {FieldWithCopy({ label: "", value: input.srt_playback_url || "" })}
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Status message when no playback URLs yet */}
-                            {!input.protocol && (input.input_protocol === "RTMP" || input.input_protocol === "SRT") && (
-                              <div className="bg-gray-50 dark:bg-gray-900/30 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                                <div className="flex items-center gap-2.5">
-                                  <Radio className="w-4 h-4 text-gray-400 dark:text-gray-500" />
-                                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                                    Playback URLs will be available when streaming starts
-                                  </span>
-                                </div>
-                              </div>
-                            )}
-
-                          </div>
-                          <div className="col-span-1" style={{display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-                            {input.input_protocol === "WEBRTC" && (
-                              <PlaySection
-                                thumbnailUrl={input.webrtc_playback_url}
-                                status={input.output_status} 
-                              />
-                            )}
-                            {/* HLS Player */}
-                            {input.protocol?.toUpperCase() === "HLS" && input.hls_playback_url && (
-                              <div className="overflow-hidden">
-                                <HlsPlay thumbnailUrl={input.hls_playback_url} />
-                              </div>
-                            )}
-
-                            {/* DASH Player */}
-                            {input.protocol?.toUpperCase() === "DASH" && input.dash_playback_url && (
-                              <div className="overflow-hidden">
-                                <DashPlay thumbnailUrl={input.dash_playback_url} />
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext
+                items={filteredInputs.map((input) => input.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="space-y-6">
+                  {filteredInputs.map((input) => (
+                    <SortableStreamCard
+                      key={input.id}
+                      input={input}
+                      isNarrow={isNarrow}
+                      onEdit={handleOpenInputDialog}
+                      onDelete={handleDeleteInput}
+                      onStatusChange={handleStatusChange}
+                      FieldWithCopy={FieldWithCopy}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
           )}
         </CardContent>
       </Card>

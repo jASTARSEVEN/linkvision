@@ -58,6 +58,7 @@ class StreamService:
             if output_stream:
                 stream.protocol = output_stream.protocol.value if output_stream.protocol else None
                 stream.output_status = output_stream.status
+                stream.display_order = output_stream.display_order
                 stream.webrtc_playback_url = output_stream.webrtc_playback_url
                 stream.hls_playback_url = output_stream.hls_playback_url
                 stream.dash_playback_url = output_stream.dash_playback_url
@@ -246,8 +247,20 @@ class StreamService:
     @staticmethod
     def get_live_streams(db: Session, current_user: User, limit: int = 50) -> List[Stream]:
         """Get all live streams"""
+        from sqlalchemy import nullslast
+        
         if current_user.role == UserRole.SUPER_ADMIN:
-            streams = db.query(Stream).limit(limit).all()
+            # Join with output_streams to order by display_order
+            streams = (
+                db.query(Stream)
+                .outerjoin(OutputStream, Stream.input_uid == OutputStream.input_uid)
+                .order_by(
+                    nullslast(OutputStream.display_order.asc()),
+                    Stream.id.asc()
+                )
+                .limit(limit)
+                .all()
+            )
         elif current_user.role == UserRole.TENANT_ADMIN:
             # Resolve tenant_ids from AssignManager using current user's id
             assignments = db.query(AssignManager).filter(
@@ -259,9 +272,18 @@ class StreamService:
             if not tenant_ids:
                 streams = []
             else:
-                streams = db.query(Stream).filter( 
-                    Stream.tenant_id.in_(tenant_ids)
-                ).limit(limit).all()
+                # Join with output_streams to order by display_order
+                streams = (
+                    db.query(Stream)
+                    .filter(Stream.tenant_id.in_(tenant_ids))
+                    .outerjoin(OutputStream, Stream.input_uid == OutputStream.input_uid)
+                    .order_by(
+                        nullslast(OutputStream.display_order.asc()),
+                        Stream.id.asc()
+                    )
+                    .limit(limit)
+                    .all()
+                )
         
         # Enrich streams with tenant and output data
         enriched_streams = []

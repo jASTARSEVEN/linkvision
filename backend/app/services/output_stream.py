@@ -107,10 +107,14 @@ class OutputStreamService:
         output_data: OutputStreamUpdate
     ) -> OutputStream:
         """Update an output stream"""
+        from datetime import datetime
         update_data = output_data.model_dump(exclude_unset=True)
 
         for field, value in update_data.items():
             setattr(output_stream, field, value)
+
+        # Explicitly update the updated_at timestamp to ensure it's refreshed
+        output_stream.updated_at = datetime.now()
 
         db.commit()
         db.refresh(output_stream)

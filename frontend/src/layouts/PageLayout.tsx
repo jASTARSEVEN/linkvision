@@ -96,8 +96,7 @@ export default function PageLayout({ children }: PageLayoutProps) {
     };
   };
 
-  const sidebarHeader = getSidebarHeader();
-  const HeaderIcon = sidebarHeader.icon;
+  const sidebarHeader = getSidebarHeader(); 
 
   // Sidebar content component to avoid duplication
   const SidebarContent = () => (

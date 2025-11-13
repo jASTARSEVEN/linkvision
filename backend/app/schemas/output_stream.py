@@ -19,6 +19,7 @@ class OutputStreamBase(BaseModel):
     srt_playback_url: Optional[str] = None
     rtmp_playback_url: Optional[str] = None
     input_uid: Optional[str] = None
+    display_order: Optional[int] = 0
 
 
 class OutputStreamCreate(OutputStreamBase):
@@ -38,6 +39,7 @@ class OutputStreamUpdate(BaseModel):
     srt_playback_url: Optional[str] = None
     rtmp_playback_url: Optional[str] = None
     input_uid: Optional[str] = None
+    display_order: Optional[int] = None
 
 
 class OutputStreamResponse(OutputStreamBase):
@@ -51,6 +53,7 @@ class OutputStreamResponse(OutputStreamBase):
     tenant_id: Optional[int] = None
     tenant_name: Optional[str] = None
     stream_name: Optional[str] = None
+    display_order: Optional[int] = 0
     created_at: datetime
     updated_at: Optional[datetime] = None
 

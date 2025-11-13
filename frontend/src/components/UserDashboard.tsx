@@ -37,6 +37,30 @@ export default function UserDashboard() {
     const getUser = async () => {
       const user = await api.getCurrentUser();
       setUser(user);
+      
+      // Load saved mode and set layout accordingly
+      if (user.mode !== null && user.mode !== undefined) {
+        let layoutMode: 'single' | 'quad' | 'nine' = 'single';
+        let itemsPerPage = 1;
+        
+        switch (user.mode) {
+          case 1:
+            layoutMode = 'single';
+            itemsPerPage = 1;
+            break;
+          case 2:
+            layoutMode = 'quad';
+            itemsPerPage = 4;
+            break;
+          case 3:
+            layoutMode = 'nine';
+            itemsPerPage = 9;
+            break;
+        }
+        
+        setLayoutMode(layoutMode);
+        setItemsPerPage(itemsPerPage);
+      }
     }
     getUser();
   }, []);
@@ -89,21 +113,36 @@ export default function UserDashboard() {
   );
 
   // Handle layout mode change
-  const handleLayoutModeChange = (mode: 'single' | 'quad' | 'nine') => {
+  const handleLayoutModeChange = async (mode: 'single' | 'quad' | 'nine') => {
     setLayoutMode(mode);
     setCurrentPage(1); // Reset to first page when changing layout
     
     // Update items per page based on layout mode
+    let modeValue: number;
     switch (mode) {
       case 'single':
         setItemsPerPage(1);
+        modeValue = 1;
         break;
       case 'quad':
         setItemsPerPage(4);
+        modeValue = 2;
         break;
       case 'nine':
         setItemsPerPage(9);
+        modeValue = 3;
         break;
+    }
+    
+    // Save mode to user model
+    if (user) {
+      try {
+        await api.updateCurrentUser({ mode: modeValue });
+        // Update local user state
+        setUser({ ...user, mode: modeValue });
+      } catch (err) {
+        console.error("Failed to save layout mode:", err);
+      }
     }
   };
 

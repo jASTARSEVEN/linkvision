@@ -41,6 +41,9 @@ class User(Base):
     # Multi-tenancy
     tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=True)
     
+    # Mode
+    mode = Column(Integer, nullable=True)
+    
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())

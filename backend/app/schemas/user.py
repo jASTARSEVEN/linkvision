@@ -32,6 +32,7 @@ class UserUpdate(BaseModel):
     password: Optional[str] = Field(None, min_length=8)
     is_active: Optional[bool] = None
     role: Optional[UserRole] = None
+    mode: Optional[int] = None
 
 
 # Response schema
@@ -45,6 +46,7 @@ class UserResponse(UserBase):
     is_verified: bool
     mfa_enabled: bool
     tenant_id: Optional[int] = None
+    mode: Optional[int] = None
     created_at: datetime
     last_login: Optional[datetime] = None
 

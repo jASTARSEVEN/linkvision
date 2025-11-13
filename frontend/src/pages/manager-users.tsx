@@ -274,15 +274,15 @@ export default function GlobalManagerUsers() {
   };
 
   return (
-    <div className="p-8 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="min-w-[350px] p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold">All Managed Users</h2>
-          <p className="text-muted-foreground mt-1">
+          <h2 className="text-xl sm:text-2xl font-bold">All Managed Users</h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">
             Manage users across all your managed tenants and view as them
           </p>
         </div>
-        <Button onClick={handleCreateClick} className="flex items-center gap-2">
+        <Button onClick={handleCreateClick} className="flex items-center gap-2 w-full sm:w-auto">
           <Plus className="w-4 h-4" />
           Create User
         </Button>
@@ -296,54 +296,55 @@ export default function GlobalManagerUsers() {
               placeholder="Filter users by name, email, or username..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
+              className="pl-9 text-sm sm:text-base"
               disabled={isLoading}
             />
           </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              <span className="ml-3 text-muted-foreground">Loading managed users...</span>
+            <div className="flex flex-col sm:flex-row items-center justify-center py-8 sm:py-12 gap-3">
+              <Loader2 className="w-6 h-6 sm:w-8 sm:h-8 animate-spin text-muted-foreground" />
+              <span className="text-sm sm:text-base text-muted-foreground">Loading managed users...</span>
             </div>
           ) : filteredUsers.length === 0 && searchQuery ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <Search className="w-12 h-12 mx-auto mb-4 opacity-20" />
-              <p className="font-medium">No users found matching "{searchQuery}"</p>
-              <p className="text-sm mt-2">Try a different search term</p>
+            <div className="text-center py-8 sm:py-12 text-muted-foreground px-4">
+              <Search className="w-10 h-10 sm:w-12 sm:h-12 mx-auto mb-4 opacity-20" />
+              <p className="text-sm sm:text-base font-medium">No users found matching "{searchQuery}"</p>
+              <p className="text-xs sm:text-sm mt-2">Try a different search term</p>
             </div>
           ) : filteredUsers.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <p className="font-medium">No managed users found</p>
-              <p className="text-sm mt-2">Users will appear here once they are added to your managed tenants</p>
+            <div className="text-center py-8 sm:py-12 text-muted-foreground px-4">
+              <p className="text-sm sm:text-base font-medium">No managed users found</p>
+              <p className="text-xs sm:text-sm mt-2">Users will appear here once they are added to your managed tenants</p>
             </div>
           ) : (
             <div className="space-y-3">
               {filteredUsers.map((user) => (
                 <div
                   key={user.id}
-                  className="flex items-center justify-between p-4 rounded-lg border hover:bg-accent transition-colors"
+                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-lg border hover:bg-accent transition-colors"
                 >
-                  <div className="flex items-center gap-4">
-                    <Avatar>
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                    <Avatar className="flex-shrink-0">
                       <AvatarFallback>
                         {user.username.substring(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
-                    <div>
-                      <p className="font-medium">{user.username}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium truncate">{user.username}</p>
                       {user.full_name && (
-                        <p className="text-sm text-muted-foreground">{user.full_name}</p>
+                        <p className="text-sm text-muted-foreground truncate">{user.full_name}</p>
                       )}
-                      <p className="text-sm text-muted-foreground">{user.email}</p>
+                      <p className="text-sm text-muted-foreground truncate">{user.email}</p>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-3">
-                    <Badge variant="outline">{user.role}</Badge>
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 flex-shrink-0">
+                    <Badge variant="outline" className="text-xs">{user.role}</Badge>
                     <Badge
                       variant={user.is_active ? "default" : "secondary"}
+                      className="text-xs"
                     >
                       {user.is_active ? "active" : "inactive"}
                     </Badge>
@@ -351,17 +352,19 @@ export default function GlobalManagerUsers() {
                       size="sm"
                       variant="outline"
                       onClick={() => handleEditClick(user)}
+                      className="flex-1 sm:flex-initial"
                     >
-                      <Edit className="w-3 h-3 mr-2" />
-                      Edit
+                      <Edit className="w-3 h-3 sm:mr-2" />
+                      <span className="hidden sm:inline">Edit</span>
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => handleDeleteClick(user)}
+                      className="flex-1 sm:flex-initial"
                     >
-                      <Trash2 className="w-3 h-3 mr-2" />
-                      Delete
+                      <Trash2 className="w-3 h-3 sm:mr-2" />
+                      <span className="hidden sm:inline">Delete</span>
                     </Button> 
                   </div>
                    
@@ -374,7 +377,7 @@ export default function GlobalManagerUsers() {
 
       {/* Edit User Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md min-w-[350px]">
           <DialogHeader>
             <DialogTitle>Edit User</DialogTitle>
             <DialogDescription>
@@ -421,15 +424,16 @@ export default function GlobalManagerUsers() {
               <Label htmlFor="edit-active">Active Account</Label>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0">
             <Button
               variant="outline"
               onClick={() => setEditDialogOpen(false)}
               disabled={isSubmitting}
+              className="w-full sm:w-auto"
             >
               Cancel
             </Button>
-            <Button onClick={handleEditSubmit} disabled={isSubmitting}>
+            <Button onClick={handleEditSubmit} disabled={isSubmitting} className="w-full sm:w-auto">
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -445,21 +449,21 @@ export default function GlobalManagerUsers() {
 
       {/* Delete User Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md min-w-[350px]">
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className="break-words">
               This will permanently delete the user{" "}
               <span className="font-semibold">{deletingUser?.username}</span> (
               {deletingUser?.email}). This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0">
+            <AlertDialogCancel disabled={isDeleting} className="w-full sm:w-auto m-0">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteConfirm}
               disabled={isDeleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 w-full sm:w-auto"
             >
               {isDeleting ? (
                 <>
@@ -476,7 +480,7 @@ export default function GlobalManagerUsers() {
 
       {/* Create User Dialog */}
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md min-w-[350px]">
           <DialogHeader>
             <DialogTitle>Create New User</DialogTitle>
             <DialogDescription>
@@ -549,15 +553,16 @@ export default function GlobalManagerUsers() {
               </Select>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0">
             <Button
               variant="outline"
               onClick={() => setCreateDialogOpen(false)}
               disabled={isCreating}
+              className="w-full sm:w-auto"
             >
               Cancel
             </Button>
-            <Button onClick={handleCreateSubmit} disabled={isCreating || !createForm.tenant_id}>
+            <Button onClick={handleCreateSubmit} disabled={isCreating || !createForm.tenant_id} className="w-full sm:w-auto">
               {isCreating ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />

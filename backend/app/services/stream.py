@@ -448,7 +448,7 @@ class StreamService:
                 
                 if output_stream:
                     # Update OutputStream status based on Stream status value
-                    output_stream.status = stream.status
+                    output_stream.status = result.get("status")
                     db.commit()
                     db.refresh(output_stream)
                     

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch"; 
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { Shield, ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert"; 
@@ -126,11 +127,19 @@ export default function UserSettings() {
                 Add an extra layer of security to your account
               </div>
             </div>
-            <Switch
-              checked={mfaEnabled || showMfaSetup}
-              onCheckedChange={handleMfaToggle}
-              data-testid="switch-mfa-toggle"
-            />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Switch
+                  checked={mfaEnabled || showMfaSetup}
+                  onCheckedChange={handleMfaToggle}
+                  data-testid="switch-mfa-toggle"
+                  className="data-[state=checked]:bg-gradient-to-r data-[state=checked]:from-emerald-500 data-[state=checked]:via-green-500 data-[state=checked]:to-teal-500 data-[state=checked]:shadow-lg data-[state=checked]:shadow-emerald-500/50 dark:data-[state=checked]:from-emerald-400 dark:data-[state=checked]:via-green-400 dark:data-[state=checked]:to-teal-400 dark:data-[state=checked]:shadow-emerald-400/60 data-[state=unchecked]:bg-gradient-to-r data-[state=unchecked]:from-gray-400 data-[state=unchecked]:to-gray-500 dark:data-[state=unchecked]:from-gray-600 dark:data-[state=unchecked]:to-gray-700 hover:scale-105 transition-all duration-300"
+                />
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Set or Reset </p>
+              </TooltipContent>
+            </Tooltip>
           </div>
 
           {showMfaSetup && !mfaEnabled && (

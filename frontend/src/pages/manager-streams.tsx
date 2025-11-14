@@ -466,6 +466,13 @@ export default function GlobalManagerStreams() {
   const { toast } = useToast();
   const [isNarrow, setIsNarrow] = useState(false);
 
+
+  useEffect(() => {
+    api.getStreamsStatus().then((data) => {
+      console.log("@data-data", data);
+    });
+  }, []);
+
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 499px)');
     const onChange = () => setIsNarrow(mql.matches);

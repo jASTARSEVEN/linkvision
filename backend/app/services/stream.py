@@ -421,7 +421,53 @@ class StreamService:
             StreamService.watch_stream_and_manage_output(input_uid, tenant_id)
         )
  
-
+    @staticmethod
+    async def get_streams_status_by_Cloudflare(db: Session) -> List[Stream]:
+        """Get all streams status by Cloudflare"""
+        # Get all input_uid from Stream model
+        streams = db.query(Stream).filter(Stream.input_uid.isnot(None)).all()
+        
+        # Process each stream
+        for stream in streams:
+            if not stream.input_uid:
+                continue
+                
+            try:
+                # Call get_live_input_status for each input_uid
+                result = await get_live_input_status(stream.input_uid)
+                
+                # Handle case where API call fails and returns None
+                if result is None:
+                    print(f"❌ Failed to get status for input_uid: {stream.input_uid}")
+                    continue
+                
+                # Update status field of OutputStream model according to stream value
+                output_stream = db.query(OutputStream).filter(
+                    OutputStream.input_uid == stream.input_uid
+                ).first()
+                
+                if output_stream:
+                    # Update OutputStream status based on Stream status value
+                    output_stream.status = stream.status
+                    db.commit()
+                    db.refresh(output_stream)
+                    
+                    # Send websocket signal
+                    asyncio.create_task(manager.broadcast({
+                        "event": "stream_status_changed",
+                        "stream_id": output_stream.input_uid,
+                        "status": output_stream.status,
+                        "tenant_id": output_stream.tenant_id
+                    }))
+                    print(f"✅ Updated status for input_uid: {stream.input_uid}, status: {stream.status}")
+                else:
+                    print(f"⚠️ OutputStream not found for input_uid: {stream.input_uid}")
+                    
+            except Exception as e:
+                print(f"❌ Error processing input_uid {stream.input_uid}: {e}")
+                continue
+        
+        return db.query(Stream).all()
 
 async def get_live_input_status(input_uid: str):
     async with httpx.AsyncClient(timeout=HTTPX_TIMEOUT) as client:

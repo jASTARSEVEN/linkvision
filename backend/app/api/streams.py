@@ -55,6 +55,16 @@ def watch_stream(
     return {"message": "Watcher started for input", "input_uid": input_uid, "tenant_id": tenant_id}
 
 
+@router.get("/status", response_model=List[StreamResponse])
+async def get_streams_status(
+    db: Session = Depends(get_db)
+):
+    """
+    Get all streams status
+    """
+    return await StreamService.get_streams_status_by_Cloudflare(db)
+
+
 @router.get("/", response_model=List[StreamResponse])
 def list_streams(
     skip: int = 0,

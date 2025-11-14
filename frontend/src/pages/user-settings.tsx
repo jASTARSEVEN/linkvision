@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch"; 
-import { Shield } from "lucide-react";
+import { Shield, ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert"; 
 import { api } from "@/lib/api";
@@ -90,9 +90,20 @@ export default function UserSettings() {
 
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold">Account Settings</h2>
-        <p className="text-muted-foreground mt-1">Manage your account preferences and security</p>
+      <div className="flex items-center gap-4">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => window.history.back()}
+          className="h-9 w-9"
+          data-testid="button-back"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <div>
+          <h2 className="text-2xl font-bold">Account Settings</h2>
+          <p className="text-muted-foreground mt-1">Manage your account preferences and security</p>
+        </div>
       </div>
  
       <Card>

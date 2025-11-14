@@ -76,7 +76,7 @@ def mfa_setup(current_user: User = Depends(get_current_user), db: Session = Depe
     #     raise HTTPException(400, "MFA is already enabled")
     
     secret = pyotp.random_base32()
-    issuer = "LIGStream"
+    issuer = "LinkVision"
     otpauth_url = pyotp.TOTP(secret).provisioning_uri(name=current_user.email, issuer_name=issuer)
     
     # Save encrypted secret to User model for verification

@@ -446,9 +446,15 @@ class StreamService:
                     OutputStream.input_uid == stream.input_uid
                 ).first()
                 
+                print(f"🔍 OutputStream: status result {result.get("status")}")
+
                 if output_stream:
-                    # Update OutputStream status based on Stream status value
-                    output_stream.status = result.get("status")
+                    if result.get("status") is None:
+                        output_stream.status = False
+                    else:
+                        output_stream.status = result["status"]["current"]["state"] == True if result["status"]["current"]["state"] == "connected" else False
+
+                 
                     db.commit()
                     db.refresh(output_stream)
                     

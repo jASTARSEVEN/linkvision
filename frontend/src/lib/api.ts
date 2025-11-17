@@ -36,10 +36,11 @@ export interface UserResponse {
   is_verified: boolean;
   mfa_enabled: boolean;
   tenant_id: number | null;
+  mode?: number | null;
   created_at: string;
   last_login: string | null;
 }
-
+ 
 export interface ImpersonationTokenRequest {
   target_user_id: number;
 }
@@ -682,7 +683,16 @@ class ApiService {
       body: JSON.stringify({ user_id: userId, tenant_id: tenantId }),
     }, true);
   }
- 
+
+    /**
+   * Get status for all streams (uses backend /streams/status endpoint)
+   * This is a public endpoint that returns an array of stream objects with status information.
+   */
+    async getStreamsStatus(): Promise<any[]> {
+      return this.fetch('/streams/status', {
+        method: 'GET',
+      }, false); // Public endpoint
+    }
   // ============================================================================
   // INPUT STREAMS
   // ============================================================================

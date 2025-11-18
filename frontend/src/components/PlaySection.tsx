@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useRef, useEffect, useCallback } from 'react';
 import { useWHEPClient } from '@/hooks/useWHEPClient'; 
 
 interface PlaySectionProps {
@@ -7,44 +7,50 @@ interface PlaySectionProps {
 }
 
 const PlaySection: React.FC<PlaySectionProps> = ({ thumbnailUrl, status }) => {
-  const [playUrl] = useState<string>(thumbnailUrl || '');
   const videoRef = useRef<HTMLVideoElement>(null);
-  // const retryTimerRef = useRefHook<number | null>(null);
-  // const attemptsRef = useRefHook<number>(0);
   const { start, stop } = useWHEPClient();
   
-  const handleStartPlay = async (): Promise<void> => {
-    const url = playUrl.trim();
-    if (!url) {
+  const handleStartPlay = useCallback(async (url: string): Promise<void> => {
+    const trimmedUrl = url.trim();
+    if (!trimmedUrl) {
       return;
     }
 
     try {
-      await start(url, videoRef.current);
+      await start(trimmedUrl, videoRef.current);
     } catch (e: any) {
-      console.error(e); 
+      console.error('Failed to start playback:', e); 
     }
-  };
+  }, [start]);
 
   useEffect(() => { 
     const initPlayback = async () => {
+      if (!thumbnailUrl || !status) {
+        return;
+      }
+
       try {
         // Clean up any stale session from previous connection
         await stop(videoRef.current);
-        // Start fresh playback
-        await handleStartPlay();
+        // Start fresh playback with current URL
+        await handleStartPlay(thumbnailUrl);
       } catch (err) { 
         console.error('Init playback failed', err);
       }
     };
 
-    status && initPlayback();
-    
-    if(!status) {
+    if (status && thumbnailUrl) {
+      initPlayback();
+    } else if (!status) {
       stop(videoRef.current);
     }
+
+    // Cleanup function: stop playback when component unmounts or dependencies change
+    return () => {
+      stop(videoRef.current);
+    };
  
-  }, [status]);
+  }, [status, thumbnailUrl, handleStartPlay, stop]);
 
   return (
     <section className="flex flex-1 h-full">

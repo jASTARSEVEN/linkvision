@@ -106,8 +106,8 @@ export default function UserDashboard() {
   // Reset pagination when search query changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery]);
-  console.log("@streams#", streams);
+  }, [searchQuery]); 
+
   const filteredStreams = streams.filter(stream =>
     stream.stream_name.toLowerCase().includes(searchQuery.toLowerCase())
   );

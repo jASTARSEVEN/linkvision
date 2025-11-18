@@ -26,7 +26,7 @@ export default function StreamCard({
   onConfigure,
   tenantName, 
 }: StreamCardProps) {
-  console.log("tenantName", thumbnailUrl);
+  // console.log("tenantName", thumbnailUrl);
   return (
     <Card className="overflow-hidden group" data-testid={`card-stream-${id}`}>
       <div className="relative aspect-video bg-black">

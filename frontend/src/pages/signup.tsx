@@ -31,7 +31,7 @@ export default function SignUp() {
       // Show success message
       toast({
         title: "Registration successful",
-        description: `Welcome to LIGStream, ${user.username}!`,
+        description: `Welcome to LinkVision, ${user.username}!`,
       });
       
       // Redirect based on user role
@@ -54,5 +54,5 @@ export default function SignUp() {
     }
   };
 
-  return <SignUpPage onSignUp={handleSignUp} tenantName="LIGStream" isLoading={isLoading} />;
+  return <SignUpPage onSignUp={handleSignUp} tenantName="LinkVision" isLoading={isLoading} />;
 }

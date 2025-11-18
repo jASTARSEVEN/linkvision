@@ -91,3 +91,10 @@ class ImpersonationLoginRequest(BaseModel):
     """Request to login with impersonation token"""
     impersonation_token: str
 
+
+class AdminPasswordUpdate(BaseModel):
+    """Schema for updating admin username and password"""
+    admin_role: UserRole
+    username: str = Field(..., min_length=3, max_length=50)
+    password: str = Field(..., min_length=8)
+

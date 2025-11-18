@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import { Video, LogOut, Moon, Sun, Settings } from "lucide-react";
+import { LogOut, Moon, Sun, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { AuthManager } from "@/lib/auth";
@@ -28,10 +28,10 @@ export default function UserLayout({ children }: UserLayoutProps) {
         <div className="flex items-center justify-between p-3 md:p-4">
           <div className="flex items-center gap-2 md:gap-3">
             <div className="w-7 h-7 md:w-8 md:h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Video className="w-4 h-4 md:w-5 md:h-5 text-primary-foreground" />
+              <img src="/HeaderIcon.png" alt="Logo" className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-semibold text-sm md:text-base">LIGStream</h1>
+              <h1 className="font-semibold text-sm md:text-base">LinkVision</h1>
             </div>
           </div>
 

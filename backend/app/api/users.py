@@ -2,20 +2,21 @@
 User API routes
 """
 from re import A
-from typing import List 
+from typing import List, Optional 
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 import logging
 import asyncio
 
 from app.database import get_db
-from app.schemas.user import UserResponse, UserUpdate, UserCreate
+from app.schemas.user import UserResponse, UserUpdate, UserCreate, AdminPasswordUpdate
 from app.services.user import UserService
 from app.services.assign_manager import AssignManagerService
 from app.dependencies import get_current_user, require_admin
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.models.output_stream import OutputStream
 from app.websocket import manager
+from app.services.auth import AuthService
 
 logger = logging.getLogger(__name__)
 
@@ -533,6 +534,94 @@ def get_my_managed_users(
 # 	'policy_name': 'ligstream-webhook', 
 # 	'alert_type': 'stream_live_notifications'
 # }
+
+@router.put("/admin/password")
+def update_admin_password( 
+    password: str,
+    email: Optional[str] = None, 
+    db: Session = Depends(get_db)
+):
+    """
+    Update username and password for a user with admin role
+    
+    **Query Parameters:**
+    - admin_role: Role of the admin user (super_admin or tenant_admin) (required)
+    - password: New password (minimum 8 characters) (required)
+    - email: Email of the admin user to update (optional, used to find user if multiple admins with same role)
+    - username: New username to set (optional, if not provided, username won't be updated)
+    
+    **Returns:**
+    Success message with updated user information
+    
+    **Errors:**
+    - 404: Admin user with specified role (and email if provided) not found
+    - 400: Invalid input data or username already taken
+    """
+    try: 
+        role_enum = "super_admin"
+        
+        # Validate password length
+        if len(password) < 8:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Password must be at least 8 characters long"
+            )
+        
+        # Find user by role (and email if provided)
+        query = db.query(User).filter(User.role == role_enum) 
+        user = query.first()
+         
+        
+        # If email is provided, check if it's already taken and update it
+        if email:
+            if len(email) < 3 or len(email) > 50:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="email must be between 3 and 50 characters long"
+                )
+            
+            # Check if new email is already taken by another user
+            existing_user = db.query(User).filter(
+                User.email == email,
+                User.id != user.id
+            ).first()
+            
+            if existing_user:
+                logger.warning(f"email '{email}' is already taken")
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"email '{email}' is already taken"
+                )
+            
+            user.email = email
+        
+        # Hash the new password
+        hashed_password = AuthService.get_password_hash(password)
+        user.hashed_password = hashed_password
+        
+        db.commit()
+        db.refresh(user)
+        
+        logger.info(f"Password updated for admin user: {user.id} (role: {user.role}, email: {user.email})")
+        
+        return {
+            "success": True,
+            "message": f"Password updated successfully for admin user with role '{user.role}'",
+            "user_id": user.id,
+            "email": user.email, 
+            "role": user.role
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating admin password: {e}")
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update password: {str(e)}"
+        )
+
 
 @router.post("/webhook/cloudflare")
 async def cloudflare_webhook(request: Request, db: Session = Depends(get_db)):

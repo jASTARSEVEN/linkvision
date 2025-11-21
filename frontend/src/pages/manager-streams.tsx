@@ -25,7 +25,7 @@ import { api } from "@/lib/api";
 import HlsPlay from "@/components/HlsPlay";
 import DashPlay from "@/components/DashPlay";  
 // import { useWHIPClient } from "@/hooks/useWHIPClient";
-import PlaySection from "@/components/PlaySection"; 
+// import PlaySection from "@/components/PlaySection"; 
 import { useWebSocket } from "@/hooks/useWebSocket";
 import {
   DndContext,
@@ -433,12 +433,19 @@ function SortableStreamCard({
 
                 </div>
                 <div className="col-span-1" style={{display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-                  {input.input_protocol === "WEBRTC" && (
-                    <PlaySection
-                      thumbnailUrl={input.webrtc_playback_url}
-                      status={input.output_status} 
+                  {input.input_protocol === "WEBRTC" && input.input_uid ? ( 
+                    <iframe
+                      key={input.input_uid}
+                      src={`https://customer-xyd010j0907teykv.cloudflarestream.com/${input.input_uid}/iframe`}
+                      style={{ border: 'none', width: '100%', height: '100%', minHeight: '200px' }}
+                      allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+                      allowFullScreen={true}
                     />
-                  )}
+                  ) : input.input_protocol === "WEBRTC" ? (
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
+                      Waiting for stream...
+                    </div>
+                  ) : null}
                   {/* HLS Player */}
                   {input.protocol?.toUpperCase() === "HLS" && input.hls_playback_url && (
                     <div className="overflow-hidden">
@@ -467,11 +474,11 @@ export default function GlobalManagerStreams() {
   const [isNarrow, setIsNarrow] = useState(false);
 
 
-  useEffect(() => {
-    api.getStreamsStatus().then((data) => {
-      console.log("@data-data", data);
-    });
-  }, []);
+  // useEffect(() => {
+  //   api.getStreamsStatus().then((data) => {
+  //     console.log("@data-data", data);
+  //   });
+  // }, []);
 
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 499px)');
@@ -574,6 +581,7 @@ export default function GlobalManagerStreams() {
     })
   );
 
+  console.log("@inputs-inputs---@@@", inputs);
   // Handle drag end event
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
@@ -640,15 +648,16 @@ export default function GlobalManagerStreams() {
     enabled: user !== null && typeof user?.id === 'number',
     handlers: {
       onStreamStarted: () => {
+        // Reload streams when a stream starts
+        loadStreams();
       },
       onStreamStopped: () => {
+        // Reload streams when a stream stops
+        loadStreams();
       },
       onStreamStatusChanged: async () => {
-        // setStreamStatus((prev) => ({ ...prev, [data.stream_id || ""]: data.status || false }));
-        // console.log("@outputstreamstatus, data.input_uid ",data.stream_id , " data.output_status ", data.status);
-        const streamsData = await api.getStreams(); 
-        console.log("@streamsData-streamsData", streamsData);
-        setInputs(streamsData);   
+        // Reload streams with proper sorting when status changes
+        loadStreams();
       },
       onOutputStreamCreated: () => {
         // Reload streams to get new output stream data

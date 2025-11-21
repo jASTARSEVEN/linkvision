@@ -5,13 +5,13 @@ import { Search, Play, Video, Loader2, LayoutGrid, Square, Grid3X3, ChevronLeft,
 import { useState, useEffect, useCallback } from "react";
 import StreamCard from "./StreamCard";
 import { api, type UserResponse } from "@/lib/api";
-import { useWebSocket } from "@/hooks/useWebSocket";
 
 interface OutputStream {
   id: number;
   status: boolean;
   protocol: string;
   stream_name: string; 
+  input_uid: string;
   webrtc_playback_url: string;
   hls_playback_url: string;
   dash_playback_url: string;
@@ -85,24 +85,31 @@ export default function UserDashboard() {
     fetchStreams();
   }, [fetchStreams]);
   
+  useEffect(() => {
+    api.getStreamsStatus().then((data) => {
+      console.log("@data-data", data);
+    });
+  }, []);
+
   // WebSocket connection for real-time stream updates
   // Only connect after user is loaded (user !== null) and has an ID
-  useWebSocket({
-    userId: user?.id ?? null,
-    enabled: user !== null && typeof user?.id === 'number',
-    handlers: {
-      onStreamStatusChanged: async () => {
-        // Refresh streams list
-        try {
-          const streamsData = await api.getMyStreams();
-          setStreams(streamsData);  
-        } catch (err) {
-          console.error("Failed to refresh streams:", err);
-        }
-      },
-    },
-  });
- 
+  // useWebSocket({
+  //   userId: user?.id ?? null,
+  //   enabled: user !== null && typeof user?.id === 'number',
+  //   handlers: {
+  //     onStreamStatusChanged: async () => {
+  //       // Refresh streams list
+  //       try {
+  //         fetchStreams(); 
+  //       } catch (err) {
+  //         console.error("Failed to refresh streams:", err);
+  //       }
+  //     },
+  //   },
+  // });
+  
+
+  console.log("@streams-streams", streams);
   // Reset pagination when search query changes
   useEffect(() => {
     setCurrentPage(1);
@@ -253,6 +260,7 @@ export default function UserDashboard() {
                     <StreamCard
                       id={stream.id.toString()}
                       title={stream.stream_name}
+                      inputUid={stream.input_uid || ""}
                       thumbnailUrl={stream.protocol === "HLS" ? stream.hls_playback_url : (stream.protocol === "DASH" ? stream.dash_playback_url : stream.webrtc_playback_url)}
                       tenantName={stream.tenant_name}
                       status={stream.status}

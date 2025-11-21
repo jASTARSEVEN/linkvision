@@ -24,7 +24,7 @@ interface StreamCardProps {
 export default function StreamCard({
   id,
   title,
-  status,
+  status: _status,
   thumbnailUrl,
   onConfigure,
   tenantName, 

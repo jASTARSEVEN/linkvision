@@ -5,7 +5,7 @@ import { Search, Play, Video, Loader2, LayoutGrid, Square, Grid3X3, ChevronLeft,
 import { useState, useEffect, useCallback } from "react";
 import StreamCard from "./StreamCard";
 import { api, type UserResponse } from "@/lib/api";
-
+import { useWebSocket } from "@/hooks/useWebSocket";
 interface OutputStream {
   id: number;
   status: boolean;
@@ -93,20 +93,20 @@ export default function UserDashboard() {
 
   // WebSocket connection for real-time stream updates
   // Only connect after user is loaded (user !== null) and has an ID
-  // useWebSocket({
-  //   userId: user?.id ?? null,
-  //   enabled: user !== null && typeof user?.id === 'number',
-  //   handlers: {
-  //     onStreamStatusChanged: async () => {
-  //       // Refresh streams list
-  //       try {
-  //         fetchStreams(); 
-  //       } catch (err) {
-  //         console.error("Failed to refresh streams:", err);
-  //       }
-  //     },
-  //   },
-  // });
+  useWebSocket({
+    userId: user?.id ?? null,
+    enabled: user !== null && typeof user?.id === 'number',
+    handlers: {
+      onStreamStatusChanged: async () => {
+        // Refresh streams list
+        try {
+          fetchStreams(); 
+        } catch (err) {
+          console.error("Failed to refresh streams:", err);
+        }
+      },
+    },
+  });
   
 
   console.log("@streams-streams", streams);

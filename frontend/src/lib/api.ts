@@ -283,6 +283,7 @@ class ApiService {
     role?: string;
     is_active?: boolean;
     password?: string;
+    mfa_enabled?: boolean;
   }): Promise<UserResponse> {
     return this.fetch<UserResponse>(`/users/${userId}`, {
       method: 'PUT',

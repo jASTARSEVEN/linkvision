@@ -36,7 +36,7 @@ export default function StreamCard({
     <Card className="overflow-hidden group" data-testid={`card-stream-${id}`}>
       <div className="relative aspect-video bg-black">
         {thumbnailUrl?.includes("webRTC") && inputUid ? (
-            <StreamComponent controls src={inputUid || ""} className="w-full h-full" autoplay={true}/>
+            <StreamComponent controls src={inputUid || ""} className="w-full h-full" autoplay muted/>
           ) : (
             <iframe
             src={thumbnailUrl}

@@ -435,7 +435,7 @@ function SortableStreamCard({
                 </div>
                 <div className="col-span-1" style={{display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
                   {input.input_protocol === "WEBRTC" && ( 
-                    <StreamComponent controls src={input.input_uid || ""} className="w-full h-full" autoplay= {true}/>
+                    <StreamComponent controls src={input.input_uid || ""} className="w-full h-full" autoplay muted/>
                     // <PlaySection
                     //   thumbnailUrl={input.webrtc_playback_url}
                     //   status={input.output_status} 

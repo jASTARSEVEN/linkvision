@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback } from "react";
 import StreamCard from "./StreamCard";
 import { api, type UserResponse } from "@/lib/api";
 import { useWebSocket } from "@/hooks/useWebSocket";
+
 interface OutputStream {
   id: number;
   status: boolean;
@@ -97,10 +98,16 @@ export default function UserDashboard() {
     userId: user?.id ?? null,
     enabled: user !== null && typeof user?.id === 'number',
     handlers: {
-      onStreamStatusChanged: async () => {
+      onStreamStatusChanged: async (event: any) => {
+        console.log("@event-event", event);
         // Refresh streams list
         try {
-          fetchStreams(); 
+          if(event.status === true) {
+            fetchStreams();
+          } else {
+            const streamsData = await api.getMyStreams();
+            setStreams(streamsData);
+          } 
         } catch (err) {
           console.error("Failed to refresh streams:", err);
         }

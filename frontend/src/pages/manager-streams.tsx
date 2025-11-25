@@ -646,9 +646,23 @@ export default function GlobalManagerStreams() {
       },
       onStreamStopped: () => {
       },
-      onStreamStatusChanged: async () => {
+      onStreamStatusChanged: async (event: any) => {
         // Reload streams with proper sorting when status changes
-        loadStreams();
+        if(event.status === true) {
+          loadStreams();
+        } else {
+          const data = await api.getStreams();
+          // Sort by display_order (from output_stream), then by id as fallback
+          const sortedData = [...data].sort((a, b) => {
+            const orderA = a.display_order ?? 999999;
+            const orderB = b.display_order ?? 999999;
+            if (orderA !== orderB) {
+              return orderA - orderB;
+            }
+            return a.id - b.id;
+          });
+          setInputs(sortedData);
+        }
       },
       onOutputStreamCreated: () => {
         // Reload streams to get new output stream data

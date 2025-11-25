@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Plus, Search, Edit, Trash2, Shield, Loader2, UserCheck } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Shield, ShieldOff, Loader2, UserCheck } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import ImpersonationBanner from "./ImpersonationBanner";
@@ -508,6 +508,29 @@ export default function UserManagement() {
     }
   };
 
+  const handleDisableMFA = async (user: User) => {
+    try {
+      setIsSaving(true);
+      await api.updateUser(user.id, { mfa_enabled: false });
+
+      toast({
+        title: "Success",
+        description: "MFA reset successfully",
+      });
+
+      // Refresh users to show updated MFA status
+      await loadUsers();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to disable MFA",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-4 md:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -652,8 +675,20 @@ export default function UserManagement() {
                     size="icon"
                     variant="ghost"
                     className="h-9 w-9"
+                    onClick={() => handleDisableMFA(user)}
+                    data-testid={`button-disable-mfa-${user.id}`}
+                    disabled={isSaving || !user.mfa_enabled}
+                    title="Disable MFA"
+                  >
+                    <ShieldOff className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-9 w-9"
                     onClick={() => handleOpenEditDialog(user)}
                     data-testid={`button-edit-${user.id}`}
+                    title="Edit User"
                   >
                     <Edit className="w-4 h-4" />
                   </Button>
@@ -663,6 +698,7 @@ export default function UserManagement() {
                     className="h-9 w-9"
                     onClick={() => handleOpenDeleteDialog(user)}
                     data-testid={`button-delete-${user.id}`}
+                    title="Delete User"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>

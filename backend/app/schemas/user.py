@@ -33,6 +33,7 @@ class UserUpdate(BaseModel):
     is_active: Optional[bool] = None
     role: Optional[UserRole] = None
     mode: Optional[int] = None
+    mfa_enabled: Optional[bool] = None
 
 
 # Response schema

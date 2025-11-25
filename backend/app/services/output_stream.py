@@ -3,6 +3,7 @@ Output Stream service for managing output streams
 """
 from typing import List, Optional
 from sqlalchemy.orm import Session
+from sqlalchemy import nullslast
 
 from app.models.output_stream import OutputStream
 from app.schemas.output_stream import OutputStreamCreate, OutputStreamUpdate
@@ -81,6 +82,7 @@ class OutputStreamService:
                 OutputStream.tenant_id.in_(tenant_ids),
                 Stream.status.is_(True)
             )
+            .order_by(nullslast(OutputStream.display_order.asc()))
             .all()
         )
 

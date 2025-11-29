@@ -824,6 +824,44 @@ class ApiService {
       method: 'POST',
     }, true); // Use authentication
   }
+
+  // ============================================================================
+  // ADMIN SETTINGS
+  // ============================================================================
+
+  /**
+   * Update admin password
+   */
+  async updateAdminPassword(password: string, email?: string): Promise<any> {
+    const params = new URLSearchParams();
+    params.append('password', password);
+    if (email) {
+      params.append('email', email);
+    }
+    
+    return this.fetch(`/users/admin/password?${params.toString()}`, {
+      method: 'PUT',
+    }, true);
+  }
+
+  /**
+   * Get Cloudflare settings
+   */
+  async getCloudflareSettings(): Promise<any> {
+    return this.fetch('/users/admin/cloudflare-settings', {
+      method: 'GET',
+    }, true);
+  }
+
+  /**
+   * Update Cloudflare settings
+   */
+  async updateCloudflareSettings(data: { api_token?: string; account_id?: string }): Promise<any> {
+    return this.fetch('/users/admin/cloudflare-settings', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }, true);
+  }
 }
 
 export const api = new ApiService(API_BASE_URL);

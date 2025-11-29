@@ -6,7 +6,8 @@ import Login from "@/pages/login";
 // import SignUp from "@/pages/signup";
 import Dashboard from "@/pages/dashboard"; 
 import AdminTenants from "@/pages/admin-tenants";
-import AdminUsers from "@/pages/admin-users"; 
+import AdminUsers from "@/pages/admin-users";
+import AdminSettings from "@/pages/admin-settings"; 
 import MFASetupPage from "@/pages/mfa-setup";
 import MFAVerify from "@/pages/mfa-verify";
 import UserSettings from "@/pages/user-settings";
@@ -119,6 +120,14 @@ function Router() {
         <ProtectedRoute requireAdmin>
           <PageLayout>
             <GlobalManagerStreams />
+          </PageLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/admin/settings">
+        <ProtectedRoute requireAdmin>
+          <PageLayout>
+            <AdminSettings />
           </PageLayout>
         </ProtectedRoute>
       </Route>

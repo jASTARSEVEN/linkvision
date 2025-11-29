@@ -7,7 +7,8 @@ import {
   Users, 
   Video,
   Shield,
-  Menu
+  Menu,
+  Settings
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -61,6 +62,7 @@ export default function PageLayout({ children }: PageLayoutProps) {
         { title: "Tenants", path: "/admin/tenants", icon: Building2 },
         { title: "Streams", path: "/admin/streams", icon: Video },
         { title: "Users", path: "/admin/users", icon: Users },
+        { title: "Settings", path: "/admin/settings", icon: Settings },
       ];
     } else if (userRole === "tenant_admin") {
       return [

@@ -8,6 +8,7 @@ from passlib.context import CryptContext
 from app.database import SessionLocal
 from app.models.user import User, UserRole
 from app.models.tenant import Tenant
+from app.models.cloudflare_token import Cloudflare
 
 logger = logging.getLogger(__name__)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -240,6 +241,38 @@ def create_demo_user(
     return demo_user
 
 
+def create_cloudflare_config(db: Session) -> Cloudflare:
+    """
+    Create or get Cloudflare configuration (only 1 record)
+    
+    Args:
+        db: Database session
+    
+    Returns:
+        Cloudflare object
+    """
+    # Check if Cloudflare config already exists
+    existing_config = db.query(Cloudflare).first()
+    
+    if existing_config:
+        logger.info(f"✅ Cloudflare config already exists (ID: {existing_config.id})")
+        return existing_config
+    
+    # Create Cloudflare config with NULL values
+    cloudflare_config = Cloudflare(
+        api_token="NULL",
+        account_id="NULL"
+    )
+    
+    db.add(cloudflare_config)
+    db.commit()
+    db.refresh(cloudflare_config)
+    
+    logger.info(f"✅ Cloudflare config created with NULL values")
+    
+    return cloudflare_config
+
+
 def seed_database(
     create_admin: bool = True,
     create_demo_data: bool = False,
@@ -261,6 +294,10 @@ def seed_database(
     
     try:
         logger.info("🌱 Starting database seeding...")
+        
+        # Create Cloudflare config (always create, only 1 record)
+        logger.info("\n📌 Creating Cloudflare Config...")
+        cloudflare_config = create_cloudflare_config(db)
         
         # Create super admin
         if create_admin:
@@ -297,6 +334,11 @@ def seed_database(
         logger.info("\n" + "=" * 60)
         logger.info("📋 SEED DATA SUMMARY")
         logger.info("=" * 60)
+        
+        logger.info("\n☁️  Cloudflare Config:")
+        logger.info(f"   API Token:  NULL")
+        logger.info(f"   Account ID: NULL")
+        logger.info(f"   Note: Update these values via admin panel or database")
         
         if create_admin:
             logger.info("\n🔐 Super Admin Account:")

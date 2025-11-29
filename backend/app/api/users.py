@@ -10,11 +10,13 @@ import asyncio
 
 from app.database import get_db
 from app.schemas.user import UserResponse, UserUpdate, UserCreate, AdminPasswordUpdate
+from app.schemas.cloudflare import CloudflareSettingsUpdate, CloudflareSettingsResponse
 from app.services.user import UserService
 from app.services.assign_manager import AssignManagerService
 from app.dependencies import get_current_user, require_admin
 from app.models.user import User, UserRole
 from app.models.output_stream import OutputStream
+from app.models.cloudflare_token import Cloudflare
 from app.websocket import manager
 from app.services.auth import AuthService
 
@@ -620,6 +622,109 @@ def update_admin_password(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to update password: {str(e)}"
+        )
+
+
+@router.get("/admin/cloudflare-settings", response_model=CloudflareSettingsResponse)
+def get_cloudflare_settings(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin)
+):
+    """
+    Get Cloudflare API settings
+    
+    **Authentication Required:** Yes (Admin only)
+    
+    **Returns:**
+    Cloudflare settings with api_token and account_id
+    
+    **Errors:**
+    - 404: Cloudflare settings not found (should be auto-created during seeding)
+    - 401: Not authenticated
+    - 403: Not an admin
+    """
+    try:
+        cloudflare_settings = db.query(Cloudflare).first()
+        
+        if not cloudflare_settings:
+            # Auto-create if doesn't exist (shouldn't happen in normal operation)
+            logger.warning("Cloudflare settings not found, creating new record")
+            cloudflare_settings = Cloudflare(
+                api_token=None,
+                account_id=None
+            )
+            db.add(cloudflare_settings)
+            db.commit()
+            db.refresh(cloudflare_settings)
+        
+        logger.info(f"Cloudflare settings retrieved by admin user")
+        return cloudflare_settings
+        
+    except Exception as e:
+        logger.error(f"Error retrieving Cloudflare settings: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve Cloudflare settings: {str(e)}"
+        )
+
+
+@router.put("/admin/cloudflare-settings", response_model=CloudflareSettingsResponse)
+def update_cloudflare_settings(
+    settings_data: CloudflareSettingsUpdate,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin)
+):
+    """
+    Update Cloudflare API settings
+    
+    **Authentication Required:** Yes (Admin only)
+    
+    **Request Body:**
+    - api_token: Cloudflare API token (optional)
+    - account_id: Cloudflare account ID (optional)
+    
+    **Returns:**
+    Updated Cloudflare settings
+    
+    **Errors:**
+    - 404: Cloudflare settings not found
+    - 401: Not authenticated
+    - 403: Not an admin
+    - 400: Invalid input data
+    """
+    try:
+        cloudflare_settings = db.query(Cloudflare).first()
+        
+        if not cloudflare_settings:
+            # Auto-create if doesn't exist
+            logger.warning("Cloudflare settings not found, creating new record")
+            cloudflare_settings = Cloudflare(
+                api_token=settings_data.api_token,
+                account_id=settings_data.account_id
+            )
+            db.add(cloudflare_settings)
+        else:
+            # Update existing record
+            if settings_data.api_token is not None:
+                cloudflare_settings.api_token = settings_data.api_token
+            if settings_data.account_id is not None:
+                cloudflare_settings.account_id = settings_data.account_id
+        
+        db.commit()
+        db.refresh(cloudflare_settings)
+        
+        logger.info(f"Cloudflare settings updated by admin user")
+        
+        return cloudflare_settings
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error updating Cloudflare settings: {e}")
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update Cloudflare settings: {str(e)}"
         )
 
 

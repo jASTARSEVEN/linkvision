@@ -6,13 +6,14 @@ import requests
 import uuid
 import asyncio
 import httpx
-from typing import List, Optional
+from typing import List, Optional, Tuple
 from datetime import datetime
 from sqlalchemy.orm import Session
 
 from app.models.stream import Stream, StreamSession
 from app.models.user import User
 from app.models.tenant import Tenant
+from app.models.cloudflare_token import Cloudflare
 from app.schemas.stream import StreamCreate, StreamUpdate
 from app.config import settings
 from app.models.user import UserRole
@@ -20,10 +21,21 @@ from app.models.assign_manager import AssignManager
 from app.models.output_stream import OutputStream, OutputProtocol
 from app.websocket import manager
  
-CF_BASE_URL = f"https://api.cloudflare.com/client/v4/accounts/{settings.cloudflare_account_id}/stream/live_inputs"
-CLOUDFLARE_API_TOKEN = settings.cloudflare_api_token
 # Shared HTTP timeout for Cloudflare API calls to avoid blocking other actions
 HTTPX_TIMEOUT = httpx.Timeout(30.0, connect=15.0)
+
+def get_cloudflare_credentials(db: Session) -> Tuple[Optional[str], Optional[str]]:
+    """Get Cloudflare credentials from database. Returns (api_token, account_id)"""
+    cloudflare_config = db.query(Cloudflare).first()
+    if cloudflare_config:
+        return cloudflare_config.api_token, cloudflare_config.account_id
+    # Fallback to settings if not found in database
+    return settings.cloudflare_api_token, settings.cloudflare_account_id
+
+def get_cf_base_url(db: Session) -> str:
+    """Get Cloudflare base URL using credentials from database"""
+    _, account_id = get_cloudflare_credentials(db)
+    return f"https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/live_inputs"
 
 class StreamService:
     """Service for managing video streams"""
@@ -72,10 +84,12 @@ class StreamService:
         stream_data: StreamCreate
     ) -> Stream:
         """Create a new stream""" 
-        # Get Input Stream URL and Stream Key using Cloudflare API 
-        headers = {"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}", "Content-Type": "application/json"}
+        # Get Input Stream URL and Stream Key using Cloudflare API
+        api_token, _ = get_cloudflare_credentials(db)
+        cf_base_url = get_cf_base_url(db)
+        headers = {"Authorization": f"Bearer {api_token}", "Content-Type": "application/json"}
         data = {"meta": {"name": stream_data.name}, "recording": {"mode": "automatic"}}
-        res = requests.post(CF_BASE_URL, headers=headers, json=data, timeout=15)
+        res = requests.post(cf_base_url, headers=headers, json=data, timeout=15)
         result = res.json()["result"]
          
         # Create stream
@@ -168,9 +182,11 @@ class StreamService:
             for output_stream in output_streams_to_delete:
                 db.delete(output_stream)
  
+            api_token, _ = get_cloudflare_credentials(db)
+            cf_base_url = get_cf_base_url(db)
             res = requests.delete(
-                f"{CF_BASE_URL}/{stream.input_uid}",
-                headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"},
+                f"{cf_base_url}/{stream.input_uid}",
+                headers={"Authorization": f"Bearer {api_token}"},
                 timeout=15
             )
             res.raise_for_status() 
@@ -334,8 +350,11 @@ class StreamService:
             output_id: Optional[str] = None
             was_live = False
 
+            # Get Cloudflare credentials
+            api_token, account_id = get_cloudflare_credentials(db)
+
             while True:
-                result = await get_live_input_status(input_uid)
+                result = await get_live_input_status(input_uid, api_token, account_id)
                 # Handle case where API call fails and returns None
                 if result is None:
                     print(f"❌ Failed to get status for input_uid: {input_uid}, retrying...")
@@ -347,7 +366,7 @@ class StreamService:
                 # When stream starts
                 if status and not was_live:
                     print("✅ Stream is LIVE! Creating RTMP output...")
-                    output_result = await create_output(input_uid) 
+                    output_result = await create_output(input_uid, api_token, account_id) 
                     # Check if OutputStream record already exists
                     existing_output_stream = db.query(OutputStream).filter(
                         OutputStream.tenant_id == effective_tenant_id,
@@ -427,6 +446,9 @@ class StreamService:
         # Get all input_uid from Stream model
         streams = db.query(Stream).filter(Stream.input_uid.isnot(None)).all()
         
+        # Get Cloudflare credentials
+        api_token, account_id = get_cloudflare_credentials(db)
+        
         # Process each stream
         for stream in streams:
             if not stream.input_uid:
@@ -434,7 +456,7 @@ class StreamService:
                 
             try:
                 # Call get_live_input_status for each input_uid
-                result = await get_live_input_status(stream.input_uid)
+                result = await get_live_input_status(stream.input_uid, api_token, account_id)
                 
                 # Handle case where API call fails and returns None
                 if result is None:
@@ -475,12 +497,13 @@ class StreamService:
         
         return db.query(Stream).all()
 
-async def get_live_input_status(input_uid: str):
+async def get_live_input_status(input_uid: str, api_token: str, account_id: str):
+    cf_base_url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/live_inputs"
     async with httpx.AsyncClient(timeout=HTTPX_TIMEOUT) as client:
         try:
             res = await client.get(
-                f"{CF_BASE_URL}/{input_uid}",
-                headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
+                f"{cf_base_url}/{input_uid}",
+                headers={"Authorization": f"Bearer {api_token}"}
             )
             res.raise_for_status()
             return res.json()["result"]
@@ -493,12 +516,13 @@ async def get_live_input_status(input_uid: str):
             raise e
 
 
-async def create_output(input_uid: str):
+async def create_output(input_uid: str, api_token: str, account_id: str):
+    cf_base_url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/live_inputs"
     async with httpx.AsyncClient(timeout=HTTPX_TIMEOUT) as client:
         res = await client.get(
-            f"{CF_BASE_URL}/{input_uid}/videos",
+            f"{cf_base_url}/{input_uid}/videos",
             headers={
-                "Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}",
+                "Authorization": f"Bearer {api_token}",
                 "Content-Type": "application/json"
             } 
         )
@@ -507,11 +531,12 @@ async def create_output(input_uid: str):
         
 
 
-async def delete_output(input_uid: str, output_id: str):
+async def delete_output(input_uid: str, output_id: str, api_token: str, account_id: str):
+    cf_base_url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/live_inputs"
     async with httpx.AsyncClient(timeout=HTTPX_TIMEOUT) as client:
         res = await client.delete(
-            f"{CF_BASE_URL}/{input_uid}/outputs/{output_id}",
-            headers={"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
+            f"{cf_base_url}/{input_uid}/outputs/{output_id}",
+            headers={"Authorization": f"Bearer {api_token}"}
         )
         res.raise_for_status()
         return res.json()

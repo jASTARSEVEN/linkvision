@@ -48,18 +48,7 @@ ssh root@your-server-ip
 apt update && apt upgrade -y
 ```
 
-### 3. Create Application User
-
-```bash
-# Create a dedicated user for the application
-adduser linkvision
-usermod -aG sudo linkvision
-
-# Switch to the new user
-su - linkvision
-```
-
-### 4. Configure Firewall
+### 3. Configure Firewall
 
 ```bash
 # Install and configure UFW firewall
@@ -70,7 +59,7 @@ sudo ufw enable
 sudo ufw status
 ```
 
-### 5. Set Timezone (Optional)
+### 4. Set Timezone (Optional)
 
 ```bash
 sudo timedatectl set-timezone America/New_York  # Change to your timezone
@@ -98,33 +87,44 @@ sudo apt install -y \
 ```
 
 ### 2. Install Node.js 20.x
-
+1. Install NVM
+If you don’t have NVM installed yet, run:
 ```bash
-# Install Node.js using NodeSource repository
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-
-# Verify installation
-node --version  # Should show v20.x.x
-npm --version   # Should show 10.x.x
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+```
+Verify installation:
+```bash
+nvm --version
 ```
 
-### 3. Install Redis
-
+2. Install Node.js 22 
 ```bash
-# Install Redis server
-sudo apt install -y redis-server
-
-# Configure Redis to start on boot
-sudo systemctl enable redis-server
-sudo systemctl start redis-server
-
-# Verify Redis is running
-redis-cli ping
-# Should return: PONG
+nvm install 22
 ```
 
-### 4. Install Nginx
+3. Use Node.js 22 as default 
+```bash
+nvm alias default 22
+```
+Switch to Node 22 in the current shell:
+```bash
+nvm use 22
+```
+
+4. Verify installation
+Check Node & npm versions:
+```bash
+node -v
+npm -v
+```
+You should see something like:
+```bash
+v22.x.x
+10.x.x
+```
+
+### 3. Install Nginx
+
 
 ```bash
 # Install Nginx web server
@@ -174,22 +174,7 @@ psql
 CREATE DATABASE linkvision_db;
 
 -- Create user with password
-CREATE USER linkvision_user WITH PASSWORD 'YourSecurePassword123!';
-
--- Grant all privileges on database to user
-GRANT ALL PRIVILEGES ON DATABASE linkvision_db TO linkvision_user;
-
--- Connect to the database
-\c linkvision_db
-
--- Grant privileges on schema
-GRANT ALL ON SCHEMA public TO linkvision_user;
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO linkvision_user;
-GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO linkvision_user;
-
--- Set default privileges for future tables
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO linkvision_user;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO linkvision_user;
+CREATE USER postgres WITH PASSWORD 'root';
 
 -- Exit psql
 \q
@@ -260,25 +245,13 @@ git config --global user.email "your.email@example.com"
 cd ~
 
 # Clone repository (replace with your repo URL)
-git clone https://github.com/yourusername/linkvision-app.git
+git clone https://github.com/ligllc/ligstream-app.git
 
 # Or if using SSH
-git clone git@github.com:yourusername/linkvision-app.git
+git clone git@github.com:ligllc/ligstream-app.git
 
 # Navigate to project directory
-cd linkvision-app
-```
-
-If using a private repository, you may need to:
-
-```bash
-# Generate SSH key
-ssh-keygen -t ed25519 -C "your.email@example.com"
-
-# Display public key
-cat ~/.ssh/id_ed25519.pub
-
-# Add this key to your GitHub/GitLab account
+cd ligstream-app
 ```
 
 ---
@@ -288,7 +261,7 @@ cat ~/.ssh/id_ed25519.pub
 ### 1. Navigate to Backend Directory
 
 ```bash
-cd ~/linkvision-app/backend
+cd ~/ligstream-app/backend
 ```
 
 ### 2. Create Python Virtual Environment
@@ -331,66 +304,48 @@ Edit `.env` file with your production settings:
 
 ```bash
 # Application
-APP_NAME=LinkVision
+APP_NAME=LigStream
 APP_VERSION=1.0.0
-APP_ENV=production
-DEBUG=False
+APP_ENV=development
+DEBUG=True
 
 # Server
 HOST=0.0.0.0
 PORT=8000
 
 # Database
-DATABASE_URL=postgresql://linkvision_user:YourSecurePassword123!@localhost:5432/linkvision_db
+DATABASE_URL=postgresql://postgres:root@localhost:5432/ligstream_db
 DATABASE_ECHO=False
 
-# Redis
-REDIS_URL=redis://localhost:6379/0
-
-# Security (IMPORTANT: Generate a strong secret key)
-SECRET_KEY=generate-a-very-long-random-secret-key-here-at-least-32-characters
+# Security
+SECRET_KEY=your-secret-key-here-change-in-production
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 REFRESH_TOKEN_EXPIRE_DAYS=7
-
-# CORS (Update with your domain)
-ALLOWED_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
-
-# Cloudflare (Get these from Cloudflare dashboard)
-CLOUDFLARE_ACCOUNT_ID=your_cloudflare_account_id
-CLOUDFLARE_API_TOKEN=your_cloudflare_api_token
-
-# MFA Encryption Key (Generate with: python -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())")
-MFA_ENCRYPTION_KEY=your_base64_encoded_encryption_key
-
-# File Storage
-UPLOAD_DIR=/home/linkvision/linkvision-app/backend/uploads
-MAX_UPLOAD_SIZE=104857600
-
-# Logging
-LOG_LEVEL=INFO
-LOG_FILE=/home/linkvision/linkvision-app/backend/logs/app.log
+ 
+# CORS
+ALLOWED_ORIGINS=*
 
 # Streaming
 MAX_STREAMS_PER_USER=10
 STREAM_BUFFER_SIZE=1024
 RTMP_SERVER_URL=rtmp://localhost:1935
 HLS_OUTPUT_PATH=/var/www/streams
+
+# File Storage
+UPLOAD_DIR=./uploads
+MAX_UPLOAD_SIZE=104857600  # 100MB
+
+# Logging
+LOG_LEVEL=INFO
+LOG_FILE=./logs/app.log
+
+MFA_ENCRYPTION_KEY="8EDzF6YITqjOCbU3i2wT0D2gFfqlRWkJvdt0A7gElVg="
+
 ```
+ 
 
-### 6. Generate Secure Keys
-
-```bash
-# Generate SECRET_KEY
-python3 -c "import secrets; print(secrets.token_urlsafe(64))"
-
-# Generate MFA_ENCRYPTION_KEY
-python3 -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())"
-
-# Copy these values to your .env file
-```
-
-### 7. Create Required Directories
+### 6. Create Required Directories
 
 ```bash
 # Create logs directory
@@ -403,7 +358,7 @@ mkdir -p uploads
 chmod 755 logs uploads
 ```
 
-### 8. Test Backend
+### 7. Test Backend
 
 ```bash
 # Make sure virtual environment is activated
@@ -428,7 +383,7 @@ python -m app.main
 ### 1. Navigate to Frontend Directory
 
 ```bash
-cd ~/linkvision-app/frontend
+cd ~/ligstream-app/frontend
 ```
 
 ### 2. Install Dependencies
@@ -440,29 +395,7 @@ npm install
 # This may take several minutes
 ```
 
-### 3. Configure Frontend Environment
-
-Create a `.env` file in the frontend directory:
-
-```bash
-vim .env
-```
-
-Add:
-
-```bash
-# API URL (use your domain or server IP)
-VITE_API_URL=https://api.yourdomain.com
-# Or for testing:
-# VITE_API_URL=http://your-server-ip:8000
-
-# WebSocket URL
-VITE_WS_URL=wss://api.yourdomain.com/ws
-# Or for testing:
-# VITE_WS_URL=ws://your-server-ip:8000/ws
-```
-
-### 4. Build Frontend
+### 3. Build Frontend
 
 ```bash
 # Build for production
@@ -487,7 +420,7 @@ ls -la dist/
 ### 1. Navigate to Backend Directory
 
 ```bash
-cd ~/linkvision-app/backend
+cd ~/ligstream-app/backend
 ```
 
 ### 2. Activate Virtual Environment
@@ -577,7 +510,7 @@ upstream backend {
 server {
     listen 80;
     listen [::]:80;
-    server_name yourdomain.com www.yourdomain.com;
+    server_name yourdomain.com www.linkvision.io;
 
     # Frontend files
     root /home/linkvision/linkvision-app/frontend/dist;
@@ -732,7 +665,7 @@ WantedBy=multi-user.target
 Edit the gunicorn configuration file to use appropriate paths:
 
 ```bash
-vim ~/linkvision-app/backend/gunicorn_conf.py
+vim ~/ligstream-app/backend/gunicorn_conf.py
 ```
 
 Update to:
@@ -782,35 +715,35 @@ sudo chown -R linkvision:linkvision /home/linkvision/linkvision-app/backend/logs
 sudo systemctl daemon-reload
 
 # Enable service to start on boot
-sudo systemctl enable linkvision-backend
+sudo systemctl enable ligstream-backend
 
 # Start service
-sudo systemctl start linkvision-backend
+sudo systemctl start ligstream-backend
 
 # Check status
-sudo systemctl status linkvision-backend
+sudo systemctl status ligstream-backend
 ```
 
 ### 6. Service Management Commands
 
 ```bash
 # Start service
-sudo systemctl start linkvision-backend
+sudo systemctl start ligstream-backend
 
 # Stop service
-sudo systemctl stop linkvision-backend
+sudo systemctl stop ligstream-backend
 
 # Restart service
-sudo systemctl restart linkvision-backend
+sudo systemctl restart ligstream-backend
 
 # View logs
-sudo journalctl -u linkvision-backend -f
+sudo journalctl -u ligstream-backend -f
 
 # View recent logs
-sudo journalctl -u linkvision-backend -n 100
+sudo journalctl -u ligstream-backend -n 100
 
 # Check service status
-sudo systemctl status linkvision-backend
+sudo systemctl status ligstream-backend
 ```
 
 ---
@@ -902,18 +835,14 @@ SELECT email, username, role FROM users;
 curl http://localhost:8000/health
 
 # Should return: {"status":"healthy"}
-
-# Test API documentation
-curl http://localhost:8000/docs
+ 
 ```
 
 ### 4. Test Frontend Access
 
 Open your browser and visit:
 
-- `https://yourdomain.com` - Frontend application
-- `https://api.yourdomain.com/docs` - API documentation
-- `https://api.yourdomain.com/health` - Health check
+- `https://linkvision.io` - Frontend application 
 
 ### 5. Test Login
 
@@ -925,13 +854,13 @@ Open your browser and visit:
 
 ```bash
 # Backend application logs
-sudo journalctl -u linkvision-backend -f
+sudo journalctl -u ligstream-backend -f
 
 # Nginx access logs
-sudo tail -f /var/log/nginx/linkvision_access.log
+sudo tail -f /var/log/nginx/ligstream_access.log
 
 # Nginx error logs
-sudo tail -f /var/log/nginx/linkvision_error.log
+sudo tail -f /var/log/nginx/ligstream_error.log
 
 # PostgreSQL logs
 sudo tail -f /var/log/postgresql/postgresql-16-main.log
@@ -975,19 +904,6 @@ cat ~/linkvision-app/backend/.env | grep DATABASE_URL
 sudo tail -f /var/log/postgresql/postgresql-16-main.log
 ```
 
-### Redis Connection Issues
-
-```bash
-# Check Redis is running
-sudo systemctl status redis-server
-
-# Test Redis
-redis-cli ping
-
-# Restart Redis
-sudo systemctl restart redis-server
-```
-
 ### Nginx Issues
 
 ```bash
@@ -1009,14 +925,14 @@ sudo netstat -tlnp | grep :443
 
 ```bash
 # Fix backend permissions
-sudo chown -R linkvision:linkvision ~/linkvision-app
+sudo chown -R ligstream:ligstream ~/ligstream-app
 
 # Fix log directory permissions
-sudo chown -R linkvision:linkvision ~/linkvision-app/backend/logs
-sudo chown -R linkvision:linkvision ~/linkvision-app/backend/uploads
+sudo chown -R ligstream:ligstream ~/ligstream-app/backend/logs
+sudo chown -R ligstream:ligstream ~/ligstream-app/backend/uploads
 
 # Fix Nginx upload access
-sudo chmod 755 ~/linkvision-app/backend/uploads
+sudo chmod 755 ~/ligstream-app/backend/uploads
 ```
 
 ### SSL Certificate Issues
@@ -1037,10 +953,10 @@ sudo systemctl reload nginx
 
 ```bash
 # Check Nginx is serving files correctly
-ls -la ~/linkvision-app/frontend/dist/
+ls -la ~/ligstream-app/frontend/dist/
 
 # Rebuild frontend
-cd ~/linkvision-app/frontend
+cd ~/ligstream-app/frontend
 npm run build
 
 # Check Nginx logs
@@ -1051,7 +967,7 @@ sudo tail -f /var/log/nginx/linkvision_error.log
 
 ```bash
 # Check backend logs for WebSocket errors
-sudo journalctl -u linkvision-backend -f | grep -i websocket
+sudo journalctl -u ligstream-backend -f | grep -i websocket
 
 # Verify Nginx WebSocket configuration
 sudo nginx -t
@@ -1087,7 +1003,7 @@ curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" http://localhost:800
 
 ```bash
 # Pull latest changes
-cd ~/linkvision-app
+cd ~/ligstream-app
 git pull origin main  # or your branch name
 
 # Backend updates
@@ -1179,7 +1095,6 @@ For issues or questions:
 4. Contact the development team
 
 ---
-
-**Last Updated**: 2025-11-28   
+ 
 
 

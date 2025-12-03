@@ -468,7 +468,7 @@ python manage_db.py check
 
 ```bash
 # Connect to database
-psql -h localhost -U linkvision_user -d linkvision_db -W
+psql -h localhost -U postgres -d linkvision_db -W
 
 # List all tables
 \dt
@@ -715,35 +715,35 @@ sudo chown -R linkvision:linkvision /home/linkvision/linkvision-app/backend/logs
 sudo systemctl daemon-reload
 
 # Enable service to start on boot
-sudo systemctl enable ligstream-backend
+sudo systemctl enable linkvision-backend.service
 
 # Start service
-sudo systemctl start ligstream-backend
+sudo systemctl start linkvision-backend.service
 
 # Check status
-sudo systemctl status ligstream-backend
+sudo systemctl status linkvision-backend.service
 ```
 
 ### 6. Service Management Commands
 
 ```bash
 # Start service
-sudo systemctl start ligstream-backend
+sudo systemctl start linkvision-backend.service
 
 # Stop service
-sudo systemctl stop ligstream-backend
+sudo systemctl stop linkvision-backend.service
 
 # Restart service
-sudo systemctl restart ligstream-backend
+sudo systemctl restart linkvision-backend.service
 
 # View logs
-sudo journalctl -u ligstream-backend -f
+sudo journalctl -u linkvision-backend.service -f
 
 # View recent logs
-sudo journalctl -u ligstream-backend -n 100
+sudo journalctl -u linkvision-backend.service -n 100
 
 # Check service status
-sudo systemctl status ligstream-backend
+sudo systemctl status linkvision-backend.service
 ```
 
 ---
@@ -819,7 +819,7 @@ sudo systemctl status nginx
 
 ```bash
 # Connect to database
-psql -h localhost -U linkvision_user -d linkvision_db -W
+psql -h localhost -U postgres -d linkvision_db -W
 
 # List users
 SELECT email, username, role FROM users;
@@ -842,7 +842,7 @@ curl http://localhost:8000/health
 
 Open your browser and visit:
 
-- `https://linkvision.io` - Frontend application 
+- `https://linkvision.io` - Frontend application for example
 
 ### 5. Test Login
 
@@ -854,7 +854,7 @@ Open your browser and visit:
 
 ```bash
 # Backend application logs
-sudo journalctl -u ligstream-backend -f
+sudo journalctl -u linkvision-backend -f
 
 # Nginx access logs
 sudo tail -f /var/log/nginx/ligstream_access.log
@@ -895,7 +895,7 @@ python -m app.main
 sudo systemctl status postgresql
 
 # Test connection
-psql -h localhost -U linkvision_user -d linkvision_db -W
+psql -h localhost -U postgres -d linkvision_db -W
 
 # Check DATABASE_URL in .env
 cat ~/linkvision-app/backend/.env | grep DATABASE_URL

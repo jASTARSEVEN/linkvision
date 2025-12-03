@@ -214,7 +214,7 @@ sudo systemctl restart postgresql
 
 ```bash
 # Test connection from command line
-psql -h localhost -U linkvision_user -d linkvision_db -W
+psql -h localhost -U postgres -d linkvision_db -W
 
 # Enter your password when prompted
 # You should see the PostgreSQL prompt

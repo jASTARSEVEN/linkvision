@@ -314,7 +314,7 @@ HOST=0.0.0.0
 PORT=8000
 
 # Database
-DATABASE_URL=postgresql://postgres:root@localhost:5432/ligstream_db
+DATABASE_URL=postgresql://postgres:root@localhost:5432/linkvision_db
 DATABASE_ECHO=False
 
 # Security

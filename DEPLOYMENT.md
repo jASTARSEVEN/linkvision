@@ -49,6 +49,7 @@ sudo apt update && sudo apt upgrade -y
 ```
 
 ### 3. Configure Firewall
+### 3. Configure Firewall
 
 ```bash
 # Install and configure UFW firewall
@@ -59,6 +60,7 @@ sudo ufw enable
 sudo ufw status
 ```
 
+### 4. Set Timezone (Optional)
 ### 4. Set Timezone (Optional)
 
 ```bash
@@ -87,6 +89,8 @@ sudo apt install -y \
 ```
 
 ### 2. Install Node.js 20.x
+1. Install NVM
+If you don’t have NVM installed yet, run:
 1. Install NVM
 If you don’t have NVM installed yet, run:
 ```bash
@@ -125,7 +129,26 @@ You should see something like:
 ```bash
 v22.x.x
 10.x.x
+nvm alias default 22
 ```
+Switch to Node 22 in the current shell:
+```bash
+nvm use 22
+```
+
+4. Verify installation
+Check Node & npm versions:
+```bash
+node -v
+npm -v
+```
+You should see something like:
+```bash
+v22.x.x
+10.x.x
+```
+
+### 3. Install Nginx
 
 ### 3. Install Nginx
 
@@ -219,11 +242,14 @@ cd ~
 
 # Clone repository (replace with your repo URL)
 git clone https://github.com/ligllc/ligstream-app.git
+git clone https://github.com/ligllc/ligstream-app.git
 
 # Or if using SSH
 git clone git@github.com:ligllc/ligstream-app.git
+git clone git@github.com:ligllc/ligstream-app.git
 
 # Navigate to project directory
+cd ligstream-app
 cd ligstream-app
 ```
 
@@ -234,6 +260,7 @@ cd ligstream-app
 ### 1. Navigate to Backend Directory
 
 ```bash
+cd ~/ligstream-app/backend
 cd ~/ligstream-app/backend
 ```
 
@@ -331,6 +358,7 @@ python -m app.main
 
 ```bash
 cd ~/ligstream-app/frontend
+cd ~/ligstream-app/frontend
 ```
 
 ### 2. Install Dependencies
@@ -342,6 +370,7 @@ npm install
 # This may take several minutes
 ```
 
+### 3. Build Frontend
 ### 3. Build Frontend
 
 ```bash
@@ -367,6 +396,7 @@ ls -la dist/
 ### 1. Navigate to Backend Directory
 
 ```bash
+cd ~/ligstream-app/backend
 cd ~/ligstream-app/backend
 ```
 
@@ -613,6 +643,7 @@ sudo certbot certificates
 ```bash
 # Pull latest changes
 cd ~/ligstream-app
+cd ~/ligstream-app
 git pull origin main  # or your branch name
 
 # Backend updates
@@ -704,6 +735,7 @@ For issues or questions:
 4. Contact the development team
 
 ---
+ 
  
 
 

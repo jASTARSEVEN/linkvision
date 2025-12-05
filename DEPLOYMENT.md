@@ -14,11 +14,7 @@ Complete guide to deploy LinkVision application from scratch on a new Linode ser
 6. [Backend Setup](#backend-setup)
 7. [Frontend Setup](#frontend-setup)
 8. [Database Migrations & Seeding](#database-migrations--seeding)
-<<<<<<< HEAD
 9. [Nginx Configuration](#nginx-configuration)
-=======
-9. [Nginx Configuration](#nginx-configuration) 
->>>>>>> 855ae35 (doc file has changed)
 
 ---
 

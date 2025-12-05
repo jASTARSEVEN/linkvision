@@ -16,9 +16,7 @@ Complete guide to deploy LinkVision application from scratch on a new Linode ser
 8. [Database Migrations & Seeding](#database-migrations--seeding)
 9. [Nginx Configuration](#nginx-configuration)
 10. [Systemd Service Setup](#systemd-service-setup)
-11. [SSL/TLS Configuration](#ssltls-configuration)
-12. [Final Verification](#final-verification)
-13. [Troubleshooting](#troubleshooting)
+11. [SSL/TLS Configuration](#ssltls-configuration) 
 
 ---
 
@@ -47,26 +45,7 @@ ssh root@your-server-ip
 ```bash
 sudo apt update && sudo apt upgrade -y
 ```
-
-### 3. Configure Firewall
-### 3. Configure Firewall
-
-```bash
-# Install and configure UFW firewall
-sudo ufw allow OpenSSH
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
-sudo ufw enable
-sudo ufw status
-```
-
-### 4. Set Timezone (Optional)
-### 4. Set Timezone (Optional)
-
-```bash
-sudo timedatectl set-timezone America/New_York  # Change to your timezone
-timedatectl
-```
+ 
 
 ---
 

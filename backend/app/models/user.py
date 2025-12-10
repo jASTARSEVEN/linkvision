@@ -14,6 +14,7 @@ class UserRole(str, enum.Enum):
     SUPER_ADMIN = "super_admin"
     TENANT_ADMIN = "tenant_admin"
     USER = "user"
+    VIDEO_CONTRIBUTOR = "video_contributor"
 
 
 class User(Base):

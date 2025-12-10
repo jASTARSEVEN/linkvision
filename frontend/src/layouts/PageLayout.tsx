@@ -159,7 +159,7 @@ export default function PageLayout({ children }: PageLayoutProps) {
               {user?.full_name || user?.username || "User"}
             </p>
             <p className="text-xs text-muted-foreground capitalize">
-              {userRole === "super_admin" ? "Super Admin" : userRole === "tenant_admin" ? "Manager" : userRole}
+              {userRole === "super_admin" ? "Super Admin" : userRole === "tenant_admin" ? "Manager" : userRole === "video_contributor" ? "Video Contributor" : "User"}
             </p>
           </div>
         </div>

@@ -15,6 +15,7 @@ import GlobalManagerUsers from "@/pages/manager-users";
 // import GlobalManagerInvite from "@/pages/manager-invite";
 import GlobalManagerStreams from "@/pages/manager-streams";
 import GoLivePage from "@/pages/go-live";
+import StreamViewPage from "@/pages/stream-view";
 
 import PageLayout from "@/layouts/PageLayout"; 
 import UserLayout from "@/layouts/UserLayout"; 
@@ -134,14 +135,20 @@ function Router() {
       </Route>
 
       {/* Vidoe Contributor Routes - Protected */} 
+      <Route path="/video/streams/:encodedWhipUrl">
+        <ProtectedRoute>
+          <PageLayout>
+            <StreamViewPage />
+          </PageLayout>
+        </ProtectedRoute>
+      </Route>  
       <Route path="/video/streams">
         <ProtectedRoute>
           <PageLayout>
             <GoLivePage />
           </PageLayout>
         </ProtectedRoute>
-      </Route>
-      
+      </Route> 
       {/* <Route path="/admin/settings">
         <ProtectedRoute requireAdmin>
           <PageLayout>

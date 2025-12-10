@@ -1,8 +1,12 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+} from "@/components/ui/dialog";
 import {
   Radio,
   Search,
@@ -10,12 +14,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast"; 
 import { api } from "@/lib/api";
-import HlsPlay from "@/components/HlsPlay";
-import DashPlay from "@/components/DashPlay";  
-// import { useWHIPClient } from "@/hooks/useWHIPClient";
-// import PlaySection from "@/components/PlaySection"; 
-import { Stream as StreamComponent } from "@cloudflare/stream-react";
-import { useWebSocket } from "@/hooks/useWebSocket"; 
+import { BroadcastPanel, type BroadcastPanelRef } from "@/components/BroadcastPanel"; 
 // Stream Interface
 interface Stream {
   id: number;
@@ -54,6 +53,20 @@ function SortableStreamCard({
   input, 
   FieldWithCopy,
 }: SortableStreamCardProps) { 
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const broadcastPanelRef = useRef<BroadcastPanelRef>(null);
+
+  const handleButtonClick = async () => {
+    if (isStreaming) {
+      // Stop streaming
+      await broadcastPanelRef.current?.stopStreaming();
+      setIsStreaming(false);
+    } else {
+      // Open dialog to start streaming
+      setIsDialogOpen(true);
+    }
+  };
 
   return (
     <Card className="shadow-sm hover:shadow-md transition-shadow duration-200">
@@ -65,14 +78,18 @@ function SortableStreamCard({
               {input.name}
             </div>
           </div>
-          <Button className="w-full sm:w-auto">
-            Add Stream
+          <Button 
+            className="w-full sm:w-auto"
+            disabled={input.input_protocol !== "WEBRTC"}
+            onClick={handleButtonClick}
+          > 
+            Live Stream
           </Button>
         </div>
         <div className="grid grid-cols-1 gap-6">
           {/* Input Configuration Section */}
           <div className="space-y-4"> 
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-4 col-span-3">
                 {input.input_protocol === "RTMP" && (
                   <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800/50 rounded-lg p-4">
@@ -305,33 +322,29 @@ function SortableStreamCard({
                   </div>
                 )}
 
-              </div>
-              <div className="col-span-1" style={{display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-                {input.input_protocol === "WEBRTC" && ( 
-                  <StreamComponent controls src={input.input_uid || ""} className="w-full h-full" autoplay muted/>
-                  // <PlaySection
-                  //   thumbnailUrl={input.webrtc_playback_url}
-                  //   status={input.output_status} 
-                  // />
-                )}
-                {/* HLS Player */}
-                {input.protocol?.toUpperCase() === "HLS" && input.hls_playback_url && (
-                  <div className="overflow-hidden">
-                    <HlsPlay thumbnailUrl={input.hls_playback_url} />
-                  </div>
-                )}
-
-                {/* DASH Player */}
-                {input.protocol?.toUpperCase() === "DASH" && input.dash_playback_url && (
-                  <div className="overflow-hidden">
-                    <DashPlay thumbnailUrl={input.dash_playback_url} />
-                  </div>
-                )}
-              </div>
+              </div> 
             </div>
           </div>
         </div>
       </CardContent>
+      {/* Broadcast Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="border border-transparent"> 
+          <BroadcastPanel 
+            ref={broadcastPanelRef}
+            whipUrl={input.input_url_webRTC || ""}
+            onStreamStart={() => {
+              console.log("Stream started");
+              setIsStreaming(true);
+              setIsDialogOpen(false);
+            }}
+            onStreamEnd={() => {
+              console.log("Stream ended");
+              setIsStreaming(false);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
@@ -376,49 +389,6 @@ export default function GoLivePage() {
     loadStreams();
   }, [loadStreams]);
   
-  const [user, setUser] = useState<any | null>(null);
-  // const [outputstreamstatus, setOutputstreamstatus] = useState<boolean>(false);
-  
-  useEffect(() => {
-    const getUser = async () => {
-      const user = await api.getCurrentUser();
-      setUser(user);
-    }
-    getUser();
-  }, []); 
-
-  useWebSocket({
-    userId: user?.id ?? null,
-    enabled: user !== null && typeof user?.id === 'number',
-    handlers: {
-      onStreamStarted: () => {
-      },
-      onStreamStopped: () => {
-      },
-      onStreamStatusChanged: async (event: any) => {
-        // Reload streams with proper sorting when status changes
-        if(event.status === true) {
-          loadStreams();
-        } else {
-          const data = await api.getStreams();
-          // Sort by display_order (from output_stream), then by id as fallback
-          const sortedData = [...data].sort((a, b) => {
-            const orderA = a.display_order ?? 999999;
-            const orderB = b.display_order ?? 999999;
-            if (orderA !== orderB) {
-              return orderA - orderB;
-            }
-            return a.id - b.id;
-          });
-          setInputs(sortedData);
-        }
-      },
-      onOutputStreamCreated: () => {
-        // Reload streams to get new output stream data
-        loadStreams();
-      },
-    },
-  });  
   // Copy functionality for streaming URLs
   const handleCopyToClipboard = async (text: string) => {
     try {

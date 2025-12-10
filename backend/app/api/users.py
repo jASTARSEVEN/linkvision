@@ -236,7 +236,7 @@ def list_users(
                 detail=f"Invalid role: {role}. Must be one of: super_admin, tenant_admin, user"
             )
     else:
-        role_filter = [UserRole.USER, UserRole.TENANT_ADMIN]
+        role_filter = [UserRole.USER, UserRole.TENANT_ADMIN, UserRole.VIDEO_CONTRIBUTOR]
     
     users = UserService.get_users(db, skip=skip, limit=limit, role=role_filter)
     return users

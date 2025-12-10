@@ -14,6 +14,7 @@ import UserSettings from "@/pages/user-settings";
 import GlobalManagerUsers from "@/pages/manager-users";
 // import GlobalManagerInvite from "@/pages/manager-invite";
 import GlobalManagerStreams from "@/pages/manager-streams";
+import GoLivePage from "@/pages/go-live";
 
 import PageLayout from "@/layouts/PageLayout"; 
 import UserLayout from "@/layouts/UserLayout"; 
@@ -131,6 +132,23 @@ function Router() {
           </PageLayout>
         </ProtectedRoute>
       </Route>
+
+      {/* Vidoe Contributor Routes - Protected */} 
+      <Route path="/video/streams">
+        <ProtectedRoute>
+          <PageLayout>
+            <GoLivePage />
+          </PageLayout>
+        </ProtectedRoute>
+      </Route>
+      
+      {/* <Route path="/admin/settings">
+        <ProtectedRoute requireAdmin>
+          <PageLayout>
+            <AdminSettings />
+          </PageLayout>
+        </ProtectedRoute>
+      </Route> */}
       
       {/* tenant manager Routes - Protected */}
       <Route path="/manager/streams">

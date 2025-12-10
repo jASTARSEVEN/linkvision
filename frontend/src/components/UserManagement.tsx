@@ -154,6 +154,7 @@ export default function UserManagement() {
     const colors = { 
       tenant_admin: "bg-chart-3/20 text-chart-3",
       user: "bg-chart-1/20 text-chart-1",
+      video_contributor: "bg-chart-4/20 text-chart-4",
     };
     return colors[role as keyof typeof colors] || "";
   };
@@ -162,6 +163,7 @@ export default function UserManagement() {
     const displays = { 
       tenant_admin: "Tenant Manager",
       user: "User",
+      video_contributor: "Video Contributor",
     };
     return displays[role as keyof typeof displays] || role;
   };
@@ -581,6 +583,7 @@ export default function UserManagement() {
               <SelectContent>
                 <SelectItem value="all">All Roles</SelectItem> 
                 <SelectItem value="tenant_admin">Manager</SelectItem>
+                <SelectItem value="video_contributor">Video Contributor</SelectItem>
                 <SelectItem value="user">User</SelectItem>
               </SelectContent>
             </Select>
@@ -776,7 +779,7 @@ export default function UserManagement() {
               <Select
                 value={newUser.role}
                 onValueChange={(value: string) => 
-                  setNewUser({ ...newUser, role: value, tenant_id: value === "tenant_admin" ? -1 : newUser.tenant_id })
+                  setNewUser({ ...newUser, role: value, tenant_id: value === "tenant_admin" || value === "video_contributor" ? -1 : newUser.tenant_id })
                 }
               >
                 <SelectTrigger id="user-role">
@@ -785,6 +788,7 @@ export default function UserManagement() {
                 <SelectContent>
                   <SelectItem value="user">User</SelectItem>
                   <SelectItem value="tenant_admin">Tenant Admin</SelectItem> 
+                  <SelectItem value="video_contributor">Video Contributor</SelectItem> 
                 </SelectContent>
               </Select>
             </div>
@@ -796,9 +800,9 @@ export default function UserManagement() {
                 onValueChange={(value: string) =>
                   setNewUser({ ...newUser, tenant_id: value ? parseInt(value) : -1 })
                 }
-                disabled={newUser.role === "tenant_admin"}
+                disabled={newUser.role === "tenant_admin" || newUser.role === "video_contributor"}
               >
-                <SelectTrigger id="user-tenant" disabled={newUser.role === "tenant_admin"}>
+                <SelectTrigger id="user-tenant" disabled={newUser.role === "tenant_admin" || newUser.role === "video_contributor"}>
                   <SelectValue placeholder="Select tenant" />
                 </SelectTrigger>
                 <SelectContent>
@@ -822,7 +826,7 @@ export default function UserManagement() {
             </Button>
             <Button 
               onClick={handleAddUser}
-              disabled={isSaving || !newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim() || (newUser.role !== "tenant_admin" && newUser.tenant_id === -1)}
+              disabled={isSaving || !newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim() || (newUser.role !== "tenant_admin" && newUser.role !== "video_contributor" && newUser.tenant_id === -1)}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {isSaving ? "Creating..." : "Create User"}
@@ -906,6 +910,7 @@ export default function UserManagement() {
                 <SelectContent>
                   <SelectItem value="user">User</SelectItem>
                   <SelectItem value="tenant_admin">Tenant Admin</SelectItem> 
+                  <SelectItem value="video_contributor">Video Contributor</SelectItem> 
                 </SelectContent>
               </Select>
             </div>

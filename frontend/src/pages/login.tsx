@@ -55,6 +55,8 @@ export default function Login() {
         setLocation("/admin/tenants");
       } else if (user.role === 'tenant_admin') {
         setLocation("/manager/users");      
+      } else if (user.role === 'video_contributor') {
+        setLocation("/video/streams");      
       } else {
         console.log('🔀 Redirecting to dashboard...');
         if(user.mfa_enabled) { 

@@ -265,7 +265,7 @@ class StreamService:
         """Get all live streams"""
         from sqlalchemy import nullslast
         
-        if current_user.role == UserRole.SUPER_ADMIN:
+        if current_user.role == UserRole.SUPER_ADMIN or current_user.role == UserRole.VIDEO_CONTRIBUTOR:
             # Join with output_streams to order by display_order
             streams = (
                 db.query(Stream)

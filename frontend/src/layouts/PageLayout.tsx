@@ -64,6 +64,10 @@ export default function PageLayout({ children }: PageLayoutProps) {
         { title: "Users", path: "/admin/users", icon: Users },
         { title: "Settings", path: "/admin/settings", icon: Settings },
       ];
+    } else if(userRole === "video_contributor") {
+      return [
+        { title: "Streams", path: "/video/streams", icon: Video },
+      ];
     } else if (userRole === "tenant_admin") {
       return [
         { title: "Streams", path: "/manager/streams", icon: Video },

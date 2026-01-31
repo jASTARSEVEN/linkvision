@@ -70,6 +70,7 @@ export default function UserManagement() {
 
   // Form state for inviting user
   const [inviteData, setInviteData] = useState({
+    role: "",
     user_id: "",
     tenant_id: "",
   });
@@ -82,7 +83,6 @@ export default function UserManagement() {
   useEffect(() => {
     loadUsers();
     loadTenants();
-    loadAvailableUsers();
   }, []);
 
   const loadUsers = async () => {
@@ -128,9 +128,13 @@ export default function UserManagement() {
     }
   };
 
-  const loadAvailableUsers = async () => {
+  const loadAvailableUsers = async (role: string) => {
+    if (!role) {
+      setAvailableUsers([]);
+      return;
+    }
     try {
-      const data = await api.getUsers(0, 100, "user");
+      const data = await api.getUsers(0, 100, role);
       setAvailableUsers(data);
     } catch (error: any) {
       toast({
@@ -375,17 +379,19 @@ export default function UserManagement() {
 
   const handleOpenInviteDialog = () => {
     setInviteData({
+      role: "",
       user_id: "",
       tenant_id: "",
     });
+    setAvailableUsers([]);
     setIsInviteDialogOpen(true);
   };
 
   const handleInviteUser = async () => {
-    if (!inviteData.user_id || !inviteData.tenant_id) {
+    if (!inviteData.role || !inviteData.user_id || !inviteData.tenant_id) {
       toast({
         title: "Validation Error",
-        description: "Please select both a user and a tenant",
+        description: "Please select a role, user, and tenant",
         variant: "destructive",
       });
       return;
@@ -405,9 +411,11 @@ export default function UserManagement() {
 
       // Reset form and close dialog
       setInviteData({
+        role: "",
         user_id: "",
         tenant_id: "",
       });
+      setAvailableUsers([]);
       setIsInviteDialogOpen(false);
 
       // Refresh users to show updated assignments
@@ -425,9 +433,11 @@ export default function UserManagement() {
 
   const handleCancelInvite = () => {
     setInviteData({
+      role: "",
       user_id: "",
       tenant_id: "",
     });
+    setAvailableUsers([]);
     setIsInviteDialogOpen(false);
   };
 
@@ -779,7 +789,7 @@ export default function UserManagement() {
               <Select
                 value={newUser.role}
                 onValueChange={(value: string) => 
-                  setNewUser({ ...newUser, role: value, tenant_id: value === "tenant_admin" || value === "video_contributor" ? -1 : newUser.tenant_id })
+                  setNewUser({ ...newUser, role: value, tenant_id: value === "tenant_admin" ? -1 : newUser.tenant_id })
                 }
               >
                 <SelectTrigger id="user-role">
@@ -794,15 +804,17 @@ export default function UserManagement() {
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="user-tenant">Tenant</Label>
+              <Label htmlFor="user-tenant">
+                Tenant {newUser.role === "video_contributor" ? <span className="text-destructive">*</span> : ""}
+              </Label>
               <Select
                 value={newUser.tenant_id === -1 ? "" : newUser.tenant_id.toString()}
                 onValueChange={(value: string) =>
                   setNewUser({ ...newUser, tenant_id: value ? parseInt(value) : -1 })
                 }
-                disabled={newUser.role === "tenant_admin" || newUser.role === "video_contributor"}
+                disabled={newUser.role === "tenant_admin"}
               >
-                <SelectTrigger id="user-tenant" disabled={newUser.role === "tenant_admin" || newUser.role === "video_contributor"}>
+                <SelectTrigger id="user-tenant" disabled={newUser.role === "tenant_admin"}>
                   <SelectValue placeholder="Select tenant" />
                 </SelectTrigger>
                 <SelectContent>
@@ -826,7 +838,7 @@ export default function UserManagement() {
             </Button>
             <Button 
               onClick={handleAddUser}
-              disabled={isSaving || !newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim() || (newUser.role !== "tenant_admin" && newUser.role !== "video_contributor" && newUser.tenant_id === -1)}
+              disabled={isSaving || !newUser.username.trim() || !newUser.email.trim() || !newUser.password.trim() || (newUser.role !== "tenant_admin" && newUser.role == "video_contributor" && newUser.tenant_id === -1)}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {isSaving ? "Creating..." : "Create User"}
@@ -1008,6 +1020,27 @@ export default function UserManagement() {
 
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
+              <Label htmlFor="invite-role">
+                Role <span className="text-destructive">*</span>
+              </Label>
+              <Select
+                value={inviteData.role}
+                onValueChange={(value: string) => {
+                  setInviteData({ ...inviteData, role: value, user_id: "" });
+                  loadAvailableUsers(value);
+                }}
+              >
+                <SelectTrigger id="invite-role">
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="user">User</SelectItem>
+                  <SelectItem value="video_contributor">Video Contributor</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-2">
               <Label htmlFor="invite-user">
                 User <span className="text-destructive">*</span>
               </Label>
@@ -1064,7 +1097,7 @@ export default function UserManagement() {
             </Button>
             <Button
               onClick={handleInviteUser}
-              disabled={isSaving || !inviteData.user_id || !inviteData.tenant_id}
+              disabled={isSaving || !inviteData.role || !inviteData.user_id || !inviteData.tenant_id}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {isSaving ? "Inviting..." : "Invite User"}

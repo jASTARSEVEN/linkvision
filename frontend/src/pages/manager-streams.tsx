@@ -547,7 +547,6 @@ export default function GlobalManagerStreams() {
     }
   }, [toast]);
 
-  console.log("@inputs-inputs", inputs);
   // Load data on mount
   useEffect(() => {
     loadStreams();
@@ -575,8 +574,6 @@ export default function GlobalManagerStreams() {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
-
-  console.log("@inputs-inputs---@@@", inputs);
   // Handle drag end event
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;

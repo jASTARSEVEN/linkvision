@@ -67,9 +67,7 @@ sudo apt install -y \
     vim
 ```
 
-### 2. Install Node.js 20.x
-1. Install NVM
-If you don’t have NVM installed yet, run:
+### 2. Install Node.js 20.x 
 1. Install NVM
 If you don’t have NVM installed yet, run:
 ```bash

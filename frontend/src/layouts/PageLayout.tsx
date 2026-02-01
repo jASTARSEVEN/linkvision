@@ -8,7 +8,8 @@ import {
   Video,
   Shield,
   Menu,
-  Settings
+  Settings,
+  Radio
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -67,6 +68,7 @@ export default function PageLayout({ children }: PageLayoutProps) {
     } else if(userRole === "video_contributor") {
       return [
         { title: "Streams", path: "/video/streams", icon: Video },
+        { title: "Go Live", path: "/video/go-live", icon: Radio },
       ];
     } else if (userRole === "tenant_admin") {
       return [

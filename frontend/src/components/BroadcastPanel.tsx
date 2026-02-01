@@ -17,6 +17,7 @@ import {
 
 interface BroadcastPanelProps {
   whipUrl: string;
+  streamId?: number;
   onStreamStart?: () => void;
   onStreamEnd?: () => void;
 }
@@ -28,6 +29,7 @@ export interface BroadcastPanelRef {
 
 export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>(({
   whipUrl,
+  streamId,
   onStreamStart,
   onStreamEnd
 }, ref) => { 
@@ -85,9 +87,11 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
 
     try { 
       await start(whipUrl, config);
-      // Open new tab with encoded WHIP URL
+      // Open new tab with encoded WHIP URL and streamId
       const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
-      const viewerUrl = `/video/streams/${encodedWhipUrl}`;
+      const viewerUrl = streamId 
+        ? `/video/streams/${streamId}/${encodedWhipUrl}`
+        : `/video/streams/${encodedWhipUrl}`;
       window.open(viewerUrl, '_blank');
       onStreamStart?.();
     } catch (err) {

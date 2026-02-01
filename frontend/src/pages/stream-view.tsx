@@ -5,7 +5,13 @@ import { AlertCircle } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 
 export default function StreamViewPage() {
-  const [, params] = useRoute('/video/streams/:encodedWhipUrl');
+  // Try to match the route with streamId first, then fallback to without streamId
+  const [, paramsWithId] = useRoute('/video/streams/:streamId/:encodedWhipUrl');
+  const [, paramsWithoutId] = useRoute('/video/streams/:encodedWhipUrl');
+  
+  const params = paramsWithId || paramsWithoutId;
+  const streamId = paramsWithId?.streamId ? parseInt(paramsWithId.streamId, 10) : undefined;
+  
   const [whipUrl, setWhipUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +59,7 @@ export default function StreamViewPage() {
     );
   }
 
-  return <StreamViewer whipUrl={whipUrl} />;
+  return <StreamViewer whipUrl={whipUrl} streamId={streamId} />;
 }
 
 

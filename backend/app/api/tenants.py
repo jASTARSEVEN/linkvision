@@ -224,10 +224,10 @@ def get_my_tenants(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):  
-    if current_user.role == UserRole.SUPER_ADMIN:
+    if ((current_user.role == UserRole.SUPER_ADMIN) or current_user.role == UserRole.VIDEO_CONTRIBUTOR):
         tenants = TenantService.get_tenants_with_user_counts(db)
-    else:
-        tenants = TenantService.get_tenants_with_counts_for_manager(db, current_user.id)
+    elif current_user.role == UserRole.TENANT_ADMIN:
+        tenants = TenantService.get_tenants_with_counts_for_manager(db, current_user.id) 
 
     return [
         TenantResponse.from_tenant_individual(

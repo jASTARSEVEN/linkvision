@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
@@ -6,24 +6,23 @@ import {
   Square,
   Volume2,
   VolumeX,
-  Maximize,
-  Minimize,
   Radio
 } from 'lucide-react';
+import { api } from '@/lib/api';
 
 import { Stream as StreamComponent } from "@cloudflare/stream-react";
 interface StreamViewerProps {
   whipUrl: string;
-  streamId?: string; // Optional stream ID to identify which stream stopped
+  streamId?: number; // Optional stream ID to identify which stream to delete
 }
 
-export default function StreamViewer({ whipUrl }: StreamViewerProps) {
+export default function StreamViewer({ whipUrl, streamId }: StreamViewerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [volume, setVolume] = useState(100);
   const [isMuted, setIsMuted] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);   
+  const [previousVolume, setPreviousVolume] = useState(100);
   const stopViewing = () => {
     if (pcRef.current) {
       pcRef.current.close();
@@ -41,48 +40,81 @@ export default function StreamViewer({ whipUrl }: StreamViewerProps) {
     console.log('🛑 Stream viewing stopped');
   };
 
-  const handleStop = () => {
+  const handleStop = async () => {
     stopViewing();
+    
+    // Delete the stream if streamId is provided
+    if (streamId) {
+      try {
+        await api.deleteStream(streamId);
+        console.log('✅ Stream deleted successfully');
+      } catch (error) {
+        console.error('❌ Failed to delete stream:', error);
+      }
+    }
+    
     window.close(); // Close the tab
   };
 
   const handleVolumeChange = (value: number[]) => {
     const newVolume = value[0];
     setVolume(newVolume);
-    if (videoRef.current) {
-      videoRef.current.volume = newVolume / 100;
+    
+    // Try to find and control the video element within the StreamComponent
+    const videoElement = document.querySelector('video');
+    if (videoElement) {
+      videoElement.volume = newVolume / 100;
     }
+    
+    // If user increases volume from 0, unmute
     if (newVolume > 0 && isMuted) {
       setIsMuted(false);
+      setPreviousVolume(newVolume);
+      if (videoElement) {
+        videoElement.muted = false;
+      }
+    }
+    // If user sets volume to 0, mute
+    else if (newVolume === 0 && !isMuted) {
+      setIsMuted(true);
+      if (videoElement) {
+        videoElement.muted = true;
+      }
+    }
+    // Update previous volume if not muted
+    else if (!isMuted && newVolume > 0) {
+      setPreviousVolume(newVolume);
     }
   };
 
   const toggleMute = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
+    const newMutedState = !isMuted;
+    setIsMuted(newMutedState);
+    
+    // Try to find and control the video element within the StreamComponent
+    const videoElement = document.querySelector('video');
+    if (videoElement) {
+      videoElement.muted = newMutedState;
     }
-  };
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      videoRef.current?.requestFullscreen();
-      setIsFullscreen(true);
+    
+    if (newMutedState) {
+      // Muting: save current volume and set to 0
+      if (volume > 0) {
+        setPreviousVolume(volume);
+      }
+      setVolume(0);
+      if (videoElement) {
+        videoElement.volume = 0;
+      }
     } else {
-      document.exitFullscreen();
-      setIsFullscreen(false);
+      // Unmuting: restore previous volume
+      const restoreVolume = previousVolume > 0 ? previousVolume : 100;
+      setVolume(restoreVolume);
+      if (videoElement) {
+        videoElement.volume = restoreVolume / 100;
+      }
     }
-  };
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-    };
-  }, []);
+  };  
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center p-4">
@@ -109,7 +141,7 @@ export default function StreamViewer({ whipUrl }: StreamViewerProps) {
 
           {/* Video Container */}
           <div className="relative bg-black rounded-lg overflow-hidden" style={{ aspectRatio: '16/9' }}>
-            <StreamComponent controls src={whipUrl} className="w-full h-full" autoplay muted/> 
+            <StreamComponent controls src={whipUrl} className="w-full h-full" autoplay muted={isMuted}/> 
           </div> 
           {/* Controls */}
           <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
@@ -143,20 +175,7 @@ export default function StreamViewer({ whipUrl }: StreamViewerProps) {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-2 w-full sm:w-auto">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={toggleFullscreen}
-                className="h-10 w-10"
-                style={{ borderColor: 'rgba(158, 211, 131, 0.5)' }}
-              >
-                {isFullscreen ? (
-                  <Minimize className="w-5 h-5" />
-                ) : (
-                  <Maximize className="w-5 h-5" />
-                )}
-              </Button>
+            <div className="flex gap-2 w-full sm:w-auto"> 
               <Button
                 onClick={handleStop}
                 className="h-10 px-6 font-bold text-white flex-1 sm:flex-none"
@@ -169,14 +188,14 @@ export default function StreamViewer({ whipUrl }: StreamViewerProps) {
                 }}
               >
                 <Square className="w-4 h-4 mr-2 fill-current" />
-                Stop Viewing
+                Stop Live Stream
               </Button>
             </div>
           </div>
 
           {/* Help Text */}
           <p className="text-xs text-center text-muted-foreground pt-2">
-            You are viewing a live stream. Click "Stop Viewing" to close this window.
+            You are viewing a live stream. Click "Stop Live Stream" to close this window.
           </p>
         </div>
       </Card>

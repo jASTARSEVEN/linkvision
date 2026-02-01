@@ -146,7 +146,7 @@ def delete_stream(
         )
     
     # Optional: authorization based on tenant
-    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id and current_user.role != UserRole.SUPER_ADMIN and current_user.role != UserRole.TENANT_ADMIN:
+    if stream.tenant_id is not None and current_user.tenant_id != stream.tenant_id and current_user.role != UserRole.SUPER_ADMIN and current_user.role != UserRole.TENANT_ADMIN and current_user.role != UserRole.VIDEO_CONTRIBUTOR:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized for this tenant")
     
     StreamService.delete_stream(db, stream)

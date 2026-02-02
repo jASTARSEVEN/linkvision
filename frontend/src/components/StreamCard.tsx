@@ -37,6 +37,10 @@ export default function StreamCard({
       <div className="relative aspect-video bg-black">
         {thumbnailUrl?.includes("webRTC") && inputUid ? (
             <StreamComponent controls src={inputUid || ""} className="w-full h-full" autoplay muted/>
+          ) : thumbnailUrl === 'xxx' ? (
+            <div className="flex items-center justify-center h-full w-full text-white">
+              Not preview
+            </div>
           ) : (
             <iframe
             src={thumbnailUrl}

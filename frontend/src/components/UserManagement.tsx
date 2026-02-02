@@ -466,6 +466,8 @@ export default function UserManagement() {
       // Refresh the page to update the auth context
       if(user.role === 'tenant_admin') {
         window.location.href = "/manager/users";
+      } else if(user.role === 'video_contributor') {
+        window.location.href = "/video/streams";
       } else {
         window.location.href = "/dashboard";
       }

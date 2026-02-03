@@ -174,6 +174,10 @@ class StreamService:
     @staticmethod
     def delete_stream(db: Session, stream: Stream) -> None:
         """Delete a stream and related output streams"""
+        # Store info before deletion for WebSocket broadcast
+        input_uid = stream.input_uid
+        tenant_id = stream.tenant_id
+        
         # First, delete output streams that reference this stream's input_uid
         if stream.input_uid:
             output_streams_to_delete = db.query(OutputStream).filter(
@@ -196,6 +200,15 @@ class StreamService:
         # Then delete the stream itself
         db.delete(stream)
         db.commit()
+        
+        # Broadcast stream deletion via WebSocket
+        manager.broadcast_sync({
+            "event": "stream_stopped",
+            "input_uid": input_uid,
+            "tenant_id": tenant_id,
+            "status": False
+        })
+        print(f"📡 Broadcasted stream deletion via WebSocket for input_uid: {input_uid}")
     
     @staticmethod
     def start_stream(db: Session, stream: Stream) -> StreamSession:

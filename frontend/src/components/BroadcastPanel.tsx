@@ -118,20 +118,27 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
 
     setIsLoading(true);
     
+    // Open window immediately while in user-gesture context to avoid popup blocker
+    const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
+    const viewerUrl = streamId 
+      ? `/video/streams/${streamId}/${encodedWhipUrl}`
+      : `/video/streams/${encodedWhipUrl}`;
+    const newWindow = window.open('about:blank', '_blank');
+    
     try {
-      // Wait for broadcast to actually start before opening viewer
+      // Wait for broadcast to actually start
       await start(whipUrl, config);
       
-      // Only open viewer AFTER streaming has successfully started
-      const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
-      const viewerUrl = streamId 
-        ? `/video/streams/${streamId}/${encodedWhipUrl}`
-        : `/video/streams/${encodedWhipUrl}`;
-      window.open(viewerUrl, '_blank');
+      // Redirect the already-opened window to the viewer URL
+      if (newWindow) {
+        newWindow.location.href = viewerUrl;
+      }
       onStreamStart?.();
       
     } catch (err) {
       console.error('Failed to start broadcast:', err);
+      // Close the blank window if broadcast failed
+      newWindow?.close();
       // Error is already handled and displayed by useWHIPClient hook
     } finally {
       setIsLoading(false);

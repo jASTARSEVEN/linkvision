@@ -116,21 +116,25 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
       audioDeviceId: selectedAudioDevice
     };
 
-    try { 
-      setIsLoading(true);
-      await start(whipUrl, config);
-      // Open new tab with encoded WHIP URL and streamId
-      const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
-      const viewerUrl = streamId 
-        ? `/video/streams/${streamId}/${encodedWhipUrl}`
-        : `/video/streams/${encodedWhipUrl}`;
-      window.open(viewerUrl, '_blank');
-      onStreamStart?.();
-    } catch (err) {
+    setIsLoading(true);
+    
+    // Start broadcast without waiting for full connection
+    // This allows immediate UI feedback while WebRTC establishes in background
+    start(whipUrl, config).catch(err => {
       console.error('Failed to start broadcast:', err);
-    } finally {
       setIsLoading(false);
-    }
+    });
+    
+    // Immediately open viewer tab and notify parent
+    const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
+    const viewerUrl = streamId 
+      ? `/video/streams/${streamId}/${encodedWhipUrl}`
+      : `/video/streams/${encodedWhipUrl}`;
+    window.open(viewerUrl, '_blank');
+    onStreamStart?.();
+    
+    // Keep loading state briefly for user feedback
+    setTimeout(() => setIsLoading(false), 1000);
   };
 
   const handleStopBroadcast = async () => {

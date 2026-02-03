@@ -174,14 +174,14 @@ function Router() {
       
       {/* tenant manager Routes - Protected */}
       <Route path="/manager/streams">
-        <ProtectedRoute>
+        <ProtectedRoute excludeVideoContributor>
           <PageLayout>
             <GlobalManagerStreams />
           </PageLayout>
         </ProtectedRoute>
       </Route>
       <Route path="/manager/users">
-        <ProtectedRoute>
+        <ProtectedRoute excludeVideoContributor>
           <PageLayout>
             <GlobalManagerUsers />
           </PageLayout>
@@ -197,21 +197,21 @@ function Router() {
 
       {/* User Routes - Protected */}
       <Route path="/dashboard">
-        <ProtectedRoute>
+        <ProtectedRoute excludeVideoContributor>
           <UserLayout>
             <Dashboard />
           </UserLayout>
         </ProtectedRoute>
       </Route> 
       <Route path="/settings">
-        <ProtectedRoute>
+        <ProtectedRoute excludeVideoContributor>
           <UserLayout>
             <UserSettings />
           </UserLayout>
         </ProtectedRoute>
       </Route>
       <Route path="/mfa-setup">
-        <ProtectedRoute>
+        <ProtectedRoute excludeVideoContributor>
           <UserLayout>
             <MFASetupPage />
           </UserLayout>

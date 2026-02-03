@@ -12,12 +12,14 @@ interface ProtectedRouteProps {
   children: React.ReactNode;
   requireAdmin?: boolean;
   requireSuperAdmin?: boolean;
+  excludeVideoContributor?: boolean;
 }
 
 export default function ProtectedRoute({ 
   children, 
   requireAdmin = false,
-  requireSuperAdmin = false 
+  requireSuperAdmin = false,
+  excludeVideoContributor = false
 }: ProtectedRouteProps) {
   const [, setLocation] = useLocation();
 
@@ -26,6 +28,13 @@ export default function ProtectedRoute({
     if (!AuthManager.isAuthenticated()) {
       console.log('❌ Not authenticated, redirecting to login');
       setLocation('/');
+      return;
+    }
+
+    // Check if video contributor is excluded
+    if (excludeVideoContributor && AuthManager.isVideoContributor()) {
+      console.log('❌ Video contributors not allowed, redirecting to video streams');
+      setLocation('/video/streams');
       return;
     }
 
@@ -44,10 +53,15 @@ export default function ProtectedRoute({
     }
 
     console.log('✅ Access granted to protected route');
-  }, [setLocation, requireAdmin, requireSuperAdmin]);
+  }, [setLocation, requireAdmin, requireSuperAdmin, excludeVideoContributor]);
 
   // If not authenticated, don't render anything (will redirect)
   if (!AuthManager.isAuthenticated()) {
+    return null;
+  }
+
+  // If video contributor is excluded and user is video contributor, don't render
+  if (excludeVideoContributor && AuthManager.isVideoContributor()) {
     return null;
   }
 

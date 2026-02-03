@@ -25,6 +25,9 @@ export default function GuestRoute({ children }: GuestRouteProps) {
       } else if (user?.role === 'tenant_admin') {
         console.log('✅ Already authenticated as tenant_admin (tenant manager), redirecting to manager panel');
         setLocation('/manager/users');
+      } else if (user?.role === 'video_contributor') {
+        console.log('✅ Already authenticated as video_contributor, redirecting to video streams');
+        setLocation('/video/streams');
       } else {
         console.log('✅ Already authenticated as user, redirecting to dashboard');
         setLocation('/dashboard');

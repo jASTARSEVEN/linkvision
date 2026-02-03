@@ -79,6 +79,14 @@ export class AuthManager {
   }
 
   /**
+   * Check if user is video contributor
+   */
+  static isVideoContributor(): boolean {
+    const user = this.getUser();
+    return user?.role === 'video_contributor';
+  }
+
+  /**
    * Clear all auth data (logout)
    */
   static clearAuth() {

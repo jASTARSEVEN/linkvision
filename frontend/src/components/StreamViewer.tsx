@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
@@ -23,6 +23,32 @@ export default function StreamViewer({ whipUrl, streamId }: StreamViewerProps) {
   const [volume, setVolume] = useState(100);
   const [isMuted, setIsMuted] = useState(false);
   const [previousVolume, setPreviousVolume] = useState(100);
+
+  // Handle tab close - delete stream when user closes the tab
+  useEffect(() => {
+    const handleBeforeUnload = async () => {
+      if (streamId) {
+        try {
+          // Use keepalive flag to ensure the request is sent even as the page unloads
+          await api.deleteStream(streamId);
+          console.log('✅ Stream deleted on tab close');
+        } catch (error) {
+          console.error('❌ Failed to delete stream on tab close:', error);
+        }
+      }
+      
+      // Reload the original page if it exists (to turn off camera)
+      if (window.opener && !window.opener.closed) {
+        window.opener.location.reload();
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [streamId]);
   const stopViewing = () => {
     if (pcRef.current) {
       pcRef.current.close();

@@ -40,6 +40,9 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
   const [selectedVideoDevice, setSelectedVideoDevice] = useState<string>('');
   const [selectedAudioDevice, setSelectedAudioDevice] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isRequestingPermission, setIsRequestingPermission] = useState(false);
+  const [permissionGranted, setPermissionGranted] = useState(false);
+  const [permissionError, setPermissionError] = useState<string>('');
 
   // Expose stop method and streaming state via ref
   useImperativeHandle(ref, () => ({
@@ -49,26 +52,54 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
     isStreaming
   }));
 
-  // Get available devices
+  // Automatically request device access when camera mode is active
   useEffect(() => {
-    const getDevices = async () => {
-      try {
-        // Need to request permission first
-        await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        const deviceList = await navigator.mediaDevices.enumerateDevices();
-        setDevices(deviceList);
-        
-        const videoDevices = deviceList.filter(d => d.kind === 'videoinput');
-        const audioDevices = deviceList.filter(d => d.kind === 'audioinput');
-        
-        if (videoDevices.length) setSelectedVideoDevice(videoDevices[0].deviceId);
-        if (audioDevices.length) setSelectedAudioDevice(audioDevices[0].deviceId);
-      } catch (err) {
-        console.error('Failed to get devices:', err);
+    if (sourceType === 'camera' && !permissionGranted && !isStreaming) {
+      requestDeviceAccess();
+    }
+  }, [sourceType]);
+
+  // Request device access and enumerate devices
+  const requestDeviceAccess = async () => {
+    setPermissionError('');
+    setIsRequestingPermission(true);
+    
+    try {
+      // Request permission and get a stream
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: true, 
+        audio: true 
+      });
+      
+      // Now enumerate devices - labels will be populated after permission
+      const deviceList = await navigator.mediaDevices.enumerateDevices();
+      setDevices(deviceList);
+      
+      const videoDevices = deviceList.filter(d => d.kind === 'videoinput');
+      const audioDevices = deviceList.filter(d => d.kind === 'audioinput');
+      
+      if (videoDevices.length) setSelectedVideoDevice(videoDevices[0].deviceId);
+      if (audioDevices.length) setSelectedAudioDevice(audioDevices[0].deviceId);
+      
+      setPermissionGranted(true);
+      
+      // Stop the temporary stream (we'll get a new one when actually streaming)
+      stream.getTracks().forEach(track => track.stop());
+    } catch (err: any) {
+      console.error('Failed to get device access:', err);
+      setPermissionGranted(false);
+      
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setPermissionError('Camera and microphone access was denied. Please grant permission to continue.');
+      } else if (err.name === 'NotFoundError') {
+        setPermissionError('No camera or microphone found on this device.');
+      } else {
+        setPermissionError('Failed to access camera and microphone. Please try again.');
       }
-    };
-    getDevices();
-  }, []); 
+    } finally {
+      setIsRequestingPermission(false);
+    }
+  };
 
   const extractStreamId = (url: string): string | null => {
     // Extract the last hex-like block before /webRTC/publish
@@ -207,67 +238,101 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
             backgroundColor: 'rgba(158, 211, 131, 0.05)',
             borderColor: 'rgba(158, 211, 131, 0.3)'
           }}>
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold flex items-center gap-2">
-                <Camera className="w-4 h-4" style={{ color: '#9ed383' }} />
-                Camera Device
-              </Label>
-              <div className="relative">
-                <select
-                  className="w-full p-3 pl-10 border-2 rounded-lg bg-background transition-all cursor-pointer font-medium"
-                  value={selectedVideoDevice}
-                  onChange={(e) => setSelectedVideoDevice(e.target.value)}
-                  disabled={isStreaming || isLoading}
-                  style={{ borderColor: 'rgba(158, 211, 131, 0.5)' }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor = '#9ed383';
-                    e.currentTarget.style.boxShadow = '0 0 0 3px rgba(158, 211, 131, 0.2)';
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor = 'rgba(158, 211, 131, 0.5)';
-                    e.currentTarget.style.boxShadow = 'none';
-                  }}
-                >
-                  {videoDevices.map(device => (
-                    <option key={device.deviceId} value={device.deviceId}>
-                      {device.label || `Camera ${videoDevices.indexOf(device) + 1}`}
-                    </option>
-                  ))}
-                </select>
-                <Camera className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            {/* Loading State */}
+            {isRequestingPermission && !permissionGranted && (
+              <div className="flex items-center justify-center gap-3 py-8">
+                <Loader2 className="w-6 h-6 animate-spin" style={{ color: '#9ed383' }} />
+                <p className="text-sm font-medium" style={{ color: '#9ed383' }}>
+                  Requesting camera and microphone access...
+                </p>
               </div>
-            </div>
-            
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold flex items-center gap-2">
-                <Mic className="w-4 h-4" style={{ color: '#9ed383' }} />
-                Microphone
-              </Label>
-              <div className="relative">
-                <select
-                  className="w-full p-3 pl-10 border-2 rounded-lg bg-background transition-all cursor-pointer font-medium"
-                  value={selectedAudioDevice}
-                  onChange={(e) => setSelectedAudioDevice(e.target.value)}
-                  disabled={isStreaming || isLoading}
-                  style={{ borderColor: 'rgba(158, 211, 131, 0.5)' }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor = '#9ed383';
-                    e.currentTarget.style.boxShadow = '0 0 0 3px rgba(158, 211, 131, 0.2)';
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor = 'rgba(158, 211, 131, 0.5)';
-                    e.currentTarget.style.boxShadow = 'none';
-                  }}
-                >
-                  {audioDevices.map(device => (
-                    <option key={device.deviceId} value={device.deviceId}>
-                      {device.label || `Microphone ${audioDevices.indexOf(device) + 1}`}
-                    </option>
-                  ))}
-                </select>
-                <Mic className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            )}
+
+            {/* Error State */}
+            {permissionError && !permissionGranted && !isRequestingPermission && (
+              <div className="flex items-start gap-3 p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
+                <AlertCircle className="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" />
+                <div className="space-y-2 flex-1">
+                  <p className="text-sm font-semibold text-red-500">Permission Required</p>
+                  <p className="text-xs text-red-500">{permissionError}</p>
+                  <Button 
+                    onClick={requestDeviceAccess}
+                    variant="outline"
+                    size="sm"
+                    className="mt-2 border-red-500/50 text-red-500 hover:bg-red-500/10"
+                  >
+                    Retry
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Device Selection - Only show when permission granted */}
+            {permissionGranted && (
+              <>
+                <div className="space-y-3">
+                  <Label className="text-sm font-semibold flex items-center gap-2">
+                    <Camera className="w-4 h-4" style={{ color: '#9ed383' }} />
+                    Camera Device
+                  </Label>
+                  <div className="relative">
+                    <select
+                      className="w-full p-3 pl-10 border-2 rounded-lg bg-background transition-all cursor-pointer font-medium"
+                      value={selectedVideoDevice}
+                      onChange={(e) => setSelectedVideoDevice(e.target.value)}
+                      disabled={isStreaming}
+                      style={{ borderColor: 'rgba(158, 211, 131, 0.5)' }}
+                      onFocus={(e) => {
+                        e.currentTarget.style.borderColor = '#9ed383';
+                        e.currentTarget.style.boxShadow = '0 0 0 3px rgba(158, 211, 131, 0.2)';
+                      }}
+                      onBlur={(e) => {
+                        e.currentTarget.style.borderColor = 'rgba(158, 211, 131, 0.5)';
+                        e.currentTarget.style.boxShadow = 'none';
+                      }}
+                    >
+                      {videoDevices.map(device => (
+                        <option key={device.deviceId} value={device.deviceId}>
+                          {device.label || `Camera ${videoDevices.indexOf(device) + 1}`}
+                        </option>
+                      ))}
+                    </select>
+                    <Camera className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                  </div>
+                </div>
+                
+                <div className="space-y-3">
+                  <Label className="text-sm font-semibold flex items-center gap-2">
+                    <Mic className="w-4 h-4" style={{ color: '#9ed383' }} />
+                    Microphone
+                  </Label>
+                  <div className="relative">
+                    <select
+                      className="w-full p-3 pl-10 border-2 rounded-lg bg-background transition-all cursor-pointer font-medium"
+                      value={selectedAudioDevice}
+                      onChange={(e) => setSelectedAudioDevice(e.target.value)}
+                      disabled={isStreaming}
+                      style={{ borderColor: 'rgba(158, 211, 131, 0.5)' }}
+                      onFocus={(e) => {
+                        e.currentTarget.style.borderColor = '#9ed383';
+                        e.currentTarget.style.boxShadow = '0 0 0 3px rgba(158, 211, 131, 0.2)';
+                      }}
+                      onBlur={(e) => {
+                        e.currentTarget.style.borderColor = 'rgba(158, 211, 131, 0.5)';
+                        e.currentTarget.style.boxShadow = 'none';
+                      }}
+                    >
+                      {audioDevices.map(device => (
+                        <option key={device.deviceId} value={device.deviceId}>
+                          {device.label || `Microphone ${audioDevices.indexOf(device) + 1}`}
+                        </option>
+                      ))}
+                    </select>
+                    <Mic className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -300,17 +365,17 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
           {!isStreaming ? (
             <Button
               onClick={handleStartBroadcast}
-              disabled={isLoading}
+              disabled={isLoading || isRequestingPermission || (sourceType === 'camera' && !permissionGranted)}
               className="flex-1 h-14 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 text-base font-bold text-white"
               size="lg"
               style={{ backgroundColor: '#9ed383' }}
               onMouseEnter={(e) => {
-                if (!isLoading) {
+                if (!isLoading && !isRequestingPermission && !(sourceType === 'camera' && !permissionGranted)) {
                   e.currentTarget.style.backgroundColor = '#8bc973';
                 }
               }}
               onMouseLeave={(e) => {
-                if (!isLoading) {
+                if (!isLoading && !isRequestingPermission && !(sourceType === 'camera' && !permissionGranted)) {
                   e.currentTarget.style.backgroundColor = '#9ed383';
                 }
               }}
@@ -318,7 +383,7 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
               {isLoading ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Starting...
+                  Starting Stream...
                 </>
               ) : (
                 <>

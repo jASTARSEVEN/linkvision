@@ -26,20 +26,23 @@ export default function StreamViewer({ whipUrl, streamId }: StreamViewerProps) {
 
   // Handle tab close - delete stream when user closes the tab
   useEffect(() => {
-    const handleBeforeUnload = async () => {
-      if (streamId) {
-        try {
-          // Use keepalive flag to ensure the request is sent even as the page unloads
-          await api.deleteStream(streamId);
-          console.log('✅ Stream deleted on tab close');
-        } catch (error) {
-          console.error('❌ Failed to delete stream on tab close:', error);
-        }
-      }
-      
+    const handleBeforeUnload = () => {
       // Reload the original page if it exists (to turn off camera)
+      // This must happen synchronously before the page unloads
       if (window.opener && !window.opener.closed) {
         window.opener.location.reload();
+      }
+      
+      // Delete stream using synchronous beacon API for reliable cleanup
+      if (streamId) {
+        try {
+          // Use sendBeacon for reliable async request during page unload
+          const apiUrl = `/api/streams/${streamId}`;
+          navigator.sendBeacon(apiUrl, JSON.stringify({ _method: 'DELETE' }));
+          console.log('✅ Stream deletion beacon sent');
+        } catch (error) {
+          console.error('❌ Failed to send deletion beacon:', error);
+        }
       }
     };
 

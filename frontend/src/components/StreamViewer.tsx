@@ -53,6 +53,11 @@ export default function StreamViewer({ whipUrl, streamId }: StreamViewerProps) {
       }
     }
     
+    // Reload the original page if it exists (to turn off camera)
+    if (window.opener && !window.opener.closed) {
+      window.opener.location.reload();
+    }
+    
     window.close(); // Close the tab
   };
 

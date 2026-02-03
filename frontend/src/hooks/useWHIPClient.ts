@@ -88,18 +88,8 @@ export const useWHIPClient = () => {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
-      // Wait for ICE gathering
-      await new Promise<void>((resolve) => {
-        if (pc!.iceGatheringState === 'complete') {
-          resolve();
-        } else {
-          pc!.onicegatheringstatechange = () => {
-            if (pc!.iceGatheringState === 'complete') resolve();
-          };
-        }
-      });
-
-      // Send offer to WHIP endpoint
+      // Send offer to WHIP endpoint immediately (trickle ICE)
+      // No need to wait for ICE gathering to complete
       const response = await fetch(whipUrl, {
         method: 'POST',
         headers: {

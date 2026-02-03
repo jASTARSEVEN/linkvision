@@ -39,7 +39,7 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedVideoDevice, setSelectedVideoDevice] = useState<string>('');
   const [selectedAudioDevice, setSelectedAudioDevice] = useState<string>('');
-  const [isLoading, _] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Expose stop method and streaming state via ref
   useImperativeHandle(ref, () => ({
@@ -86,6 +86,7 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
     };
 
     try { 
+      setIsLoading(true);
       await start(whipUrl, config);
       // Open new tab with encoded WHIP URL and streamId
       const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
@@ -96,6 +97,8 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
       onStreamStart?.();
     } catch (err) {
       console.error('Failed to start broadcast:', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 

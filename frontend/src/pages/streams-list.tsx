@@ -425,10 +425,7 @@ export default function StreamsListPage() {
             </div>
           ) : filteredInputs.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              <p className="text-lg font-medium">No streams found</p>
-              <p className="text-sm mt-1">
-                {searchQuery ? "Try adjusting your search" : "Click 'Add Stream' to create one"}
-              </p>
+              <p className="text-lg font-medium">No streams found</p> 
             </div>
           ) : (
             <div className="space-y-6">

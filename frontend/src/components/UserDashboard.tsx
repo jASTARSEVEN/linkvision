@@ -112,6 +112,15 @@ export default function UserDashboard() {
           console.error("Failed to refresh streams:", err);
         }
       },
+      onStreamStopped: async (event: any) => {
+        console.log("🛑 Stream stopped:", event);
+        // Refresh the streams list when a stream is deleted
+        try {
+          await fetchStreams();
+        } catch (err) {
+          console.error("Failed to refresh streams after stop:", err);
+        }
+      },
     },
   });
   

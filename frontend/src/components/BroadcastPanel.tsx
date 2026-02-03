@@ -118,23 +118,24 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
 
     setIsLoading(true);
     
-    // Start broadcast without waiting for full connection
-    // This allows immediate UI feedback while WebRTC establishes in background
-    start(whipUrl, config).catch(err => {
+    try {
+      // Wait for broadcast to actually start before opening viewer
+      await start(whipUrl, config);
+      
+      // Only open viewer AFTER streaming has successfully started
+      const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
+      const viewerUrl = streamId 
+        ? `/video/streams/${streamId}/${encodedWhipUrl}`
+        : `/video/streams/${encodedWhipUrl}`;
+      window.open(viewerUrl, '_blank');
+      onStreamStart?.();
+      
+    } catch (err) {
       console.error('Failed to start broadcast:', err);
+      // Error is already handled and displayed by useWHIPClient hook
+    } finally {
       setIsLoading(false);
-    });
-    
-    // Immediately open viewer tab and notify parent
-    const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
-    const viewerUrl = streamId 
-      ? `/video/streams/${streamId}/${encodedWhipUrl}`
-      : `/video/streams/${encodedWhipUrl}`;
-    window.open(viewerUrl, '_blank');
-    onStreamStart?.();
-    
-    // Keep loading state briefly for user feedback
-    setTimeout(() => setIsLoading(false), 1000);
+    }
   };
 
   const handleStopBroadcast = async () => {

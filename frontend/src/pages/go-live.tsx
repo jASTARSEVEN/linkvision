@@ -177,7 +177,7 @@ export default function GoLivePage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 md:p-6 lg:p-8"> 
       {/* Add Stream Form (without Dialog wrapper) */}
-      <Card className="shadow-sm w-full max-w-4xl">
+      <Card className="shadow-sm w-full max-w-xl">
           <CardContent className="p-5 md:p-6">
             <div className="mb-4 pb-4 border-b">
               <h3 className="text-lg md:text-xl font-semibold">Add New Live Stream</h3>

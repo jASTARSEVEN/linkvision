@@ -18,6 +18,8 @@ export class AuthManager {
     localStorage.setItem(TOKEN_KEY, tokens.access_token);
     localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh_token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    // Notify same-tab listeners of auth change
+    window.dispatchEvent(new Event('auth:updated'));
   }
 
   /**
@@ -93,6 +95,8 @@ export class AuthManager {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    // Notify same-tab listeners of auth change
+    window.dispatchEvent(new Event('auth:updated'));
   }
 
   /**
@@ -100,6 +104,8 @@ export class AuthManager {
    */
   static updateUser(user: UserResponse) {
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    // Notify same-tab listeners of auth change
+    window.dispatchEvent(new Event('auth:updated'));
   }
 
   /**

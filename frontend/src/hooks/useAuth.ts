@@ -32,6 +32,9 @@ export function useAuth() {
     // Listen for storage events (cross-tab sync)
     window.addEventListener('storage', checkAuth);
 
+    // Listen for same-tab auth updates
+    window.addEventListener('auth:updated', checkAuth);
+
     // Listen for auth error events from API service
     const handleAuthError = (event: CustomEvent) => {
       console.warn('🔒 Auth error detected:', event.detail);
@@ -42,6 +45,7 @@ export function useAuth() {
 
     return () => {
       window.removeEventListener('storage', checkAuth);
+      window.removeEventListener('auth:updated', checkAuth);
       window.removeEventListener('auth:error', handleAuthError as EventListener);
     };
   }, []);

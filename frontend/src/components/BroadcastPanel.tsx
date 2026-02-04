@@ -13,6 +13,7 @@ import {
   Camera,
   AlertCircle,
   Loader2,
+  ExternalLink,
 } from 'lucide-react';
 
 interface BroadcastPanelProps {
@@ -43,6 +44,8 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
   const [permissionGranted, setPermissionGranted] = useState(false);
   const [permissionError, setPermissionError] = useState<string>('');
+  const [viewerUrl, setViewerUrl] = useState<string>('');
+  const [viewerWindow, setViewerWindow] = useState<Window | null>(null);
 
   // Expose stop method and streaming state via ref
   useImperativeHandle(ref, () => ({
@@ -118,37 +121,45 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
 
     setIsLoading(true);
     
-    // Open window immediately while in user-gesture context to avoid popup blocker
-    const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
-    const viewerUrl = streamId 
-      ? `/video/streams/${streamId}/${encodedWhipUrl}`
-      : `/video/streams/${encodedWhipUrl}`;
-    const newWindow = window.open('about:blank', '_blank');
-    
     try {
-      // Wait for broadcast to actually start
+      // Start broadcast - shows getDisplayMedia() dialog for screen share
       await start(whipUrl, config);
-      // Wait 3 seconds before proceeding to avoid race condition
+      // Wait before proceeding to avoid race condition
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      // Redirect the already-opened window to the viewer URL
-      if (newWindow) {
-        newWindow.location.href = viewerUrl;
-      }
+      // Prepare the viewer URL (user will open it with a button click)
+      const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
+      const url = streamId 
+        ? `/video/streams/${streamId}/${encodedWhipUrl}`
+        : `/video/streams/${encodedWhipUrl}`;
+      
+      setViewerUrl(url);
       onStreamStart?.();
       
     } catch (err) {
       console.error('Failed to start broadcast:', err);
-      // Close the blank window if broadcast failed
-      newWindow?.close();
       // Error is already handled and displayed by useWHIPClient hook
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Separate function called by button click (fresh user gesture = no popup blocker)
+  const handleOpenViewer = () => {
+    if (viewerUrl) {
+      const newWindow = window.open(viewerUrl, '_blank');
+      setViewerWindow(newWindow);
+    }
+  };
+
   const handleStopBroadcast = async () => {
     await stop();
+    setViewerUrl('');
+    // Close the viewer tab if it was opened
+    if (viewerWindow && !viewerWindow.closed) {
+      viewerWindow.close();
+    }
+    setViewerWindow(null);
     onStreamEnd?.();
   };
   
@@ -407,21 +418,49 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
               )}
             </Button>
           ) : (
-            <Button
-              onClick={handleStopBroadcast}
-              className="w-full h-14 shadow-lg hover:shadow-xl transition-all duration-200 text-base font-bold text-white"
-              size="lg"
-              style={{ backgroundColor: '#9ed383' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#8bc973';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#9ed383';
-              }}
-            >
-              <Square className="w-5 h-5 mr-2 fill-current" />
-              Stop Streaming
-            </Button>
+            <div className="flex flex-col gap-3 w-full">
+              {/* Open Viewer Button - Fresh user gesture = no popup blocker */}
+              {viewerUrl && (
+                <Button
+                  onClick={handleOpenViewer}
+                  disabled={viewerWindow !== null}
+                  className="w-full h-12 shadow-lg hover:shadow-xl transition-all duration-200 text-base font-bold"
+                  size="lg"
+                  variant="outline"
+                  style={{ 
+                    borderColor: viewerWindow ? 'rgba(158, 211, 131, 0.5)' : '#9ed383', 
+                    color: viewerWindow ? 'rgba(158, 211, 131, 0.5)' : '#9ed383' 
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!viewerWindow) {
+                      e.currentTarget.style.backgroundColor = 'rgba(158, 211, 131, 0.1)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }}
+                >
+                  <ExternalLink className="w-5 h-5 mr-2" />
+                  {viewerWindow ? 'Viewer Opened' : 'Open Viewer in New Tab'}
+                </Button>
+              )}
+              
+              <Button
+                onClick={handleStopBroadcast}
+                className="w-full h-14 shadow-lg hover:shadow-xl transition-all duration-200 text-base font-bold text-white"
+                size="lg"
+                style={{ backgroundColor: '#9ed383' }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#8bc973';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#9ed383';
+                }}
+              >
+                <Square className="w-5 h-5 mr-2 fill-current" />
+                Stop Streaming
+              </Button>
+            </div>
           )}
         </div>
         

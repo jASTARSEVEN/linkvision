@@ -138,6 +138,33 @@ export default function GoLivePage() {
     }
   }, [inputForm.tenant_id, currentUsername, tenants, generateStreamName]);
 
+  // Handle page refresh/close when broadcast dialog is open - delete the stream
+  useEffect(() => {
+    if (!isBroadcastDialogOpen || !newlyCreatedStream) {
+      return;
+    }
+
+    const handleBeforeUnload = () => {
+      // Use fetch with keepalive to ensure the request completes even after page unload
+      const token = localStorage.getItem('ligstream_access_token');
+      // fetch(`http://localhost:8000/api/v1/streams/${newlyCreatedStream.id}`, {
+      fetch(`https://${window.location.host}/api/v1/streams/${newlyCreatedStream.id}`, {
+        method: 'DELETE',
+        keepalive: true,
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [isBroadcastDialogOpen, newlyCreatedStream]);
+
   const handleSaveInput = async () => {
     if (!inputForm.name || !inputForm.input_protocol || !inputForm.output_protocol || !inputForm.tenant_id) {
       toast({
@@ -256,10 +283,11 @@ export default function GoLivePage() {
               streamId={newlyCreatedStream.id}
               onStreamStart={() => {
                 console.log("Stream started");
-                setIsBroadcastDialogOpen(false);
+                // setIsBroadcastDialogOpen(false);
               }}
               onStreamEnd={() => {
                 console.log("Stream ended");
+                setIsBroadcastDialogOpen(false);
               }}
             />
           )}

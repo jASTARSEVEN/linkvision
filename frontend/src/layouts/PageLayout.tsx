@@ -16,7 +16,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useState, useEffect } from "react";
 import { AuthManager } from "@/lib/auth";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { useIsMobile } from "@/hooks/use-mobile";  
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useAuth } from "@/hooks/useAuth";  
 
 interface PageLayoutProps {
   children: React.ReactNode;
@@ -27,7 +28,7 @@ export default function PageLayout({ children }: PageLayoutProps) {
   const [isDark, setIsDark] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isMobile = useIsMobile();
-  const user = AuthManager.getUser();
+  const { user } = useAuth();
   const userRole = user?.role || "user";
 
   useEffect(() => {

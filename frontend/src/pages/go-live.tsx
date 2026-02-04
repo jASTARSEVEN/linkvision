@@ -51,24 +51,10 @@ interface StreamForm extends Partial<Stream> {
 interface TenantOption {
   id: number;
   name: string;
-}
-
-interface ProtocolOption {
-  value: string;
-  label: string;
-}
+} 
 
 export default function GoLivePage() {
-  const { toast } = useToast(); 
-  
-  // Protocol options
-  const inputProtocolOptions: ProtocolOption[] = [
-    { value: "WEBRTC", label: "WebRTC" } 
-  ];
-
-  const outputProtocolOptions: ProtocolOption[] = [
-    { value: "WEBRTC", label: "WebRTC" } 
-  ];
+  const { toast } = useToast();  
   
   const [inputForm, setInputForm] = useState<StreamForm>({
     name: "",
@@ -101,30 +87,14 @@ export default function GoLivePage() {
   // Load data on mount
   useEffect(() => {
     loadStreams();
-  }, [loadStreams]);
-
-  // Get filtered output protocol options based on input protocol
-  const getFilteredOutputOptions = () => {
-    if (!inputForm.input_protocol) return outputProtocolOptions;
-
-    if (inputForm.input_protocol === "WEBRTC") {
-      return outputProtocolOptions.filter(option => option.value === "WEBRTC");
-    } else if (inputForm.input_protocol === "RTMP" ) {
-      return outputProtocolOptions.filter(option => option.value === "HLS" || option.value === "DASH" || option.value === "RTMP");
-    } else if (inputForm.input_protocol === "SRT") {
-      return outputProtocolOptions.filter(option => option.value === "HLS" || option.value === "DASH" || option.value === "SRT");
-    }
-    
-    // Default fallback
-    return outputProtocolOptions;
-  };
+  }, [loadStreams]); 
 
   // Function to generate stream name
   const generateStreamName = useCallback((tenantId?: number, username?: string) => {
     const tenantName = tenants.find(t => t.id === tenantId)?.name || "";
     const user = username || currentUsername || "";
     const date = new Date().toISOString().split('T')[0]; // Format: YYYY-MM-DD
-    return `${tenantName}${user}${date}`;
+    return `${tenantName}-${user}-${date}`;
   }, [tenants, currentUsername]);
 
   // Load current user
@@ -245,66 +215,7 @@ export default function GoLivePage() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="input-protocol-select" className="text-sm md:text-base text-foreground">
-                      Input Protocol  
-                    </Label>
-                    <Select
-                      value={inputForm.input_protocol}
-                      onValueChange={(value: string) => {
-                        const newInputProtocol = value;
-                        let newOutputProtocol = inputForm.output_protocol;
-
-                        // Auto-adjust output protocol based on input protocol
-                        if (newInputProtocol === "WEBRTC") {
-                          newOutputProtocol = "WEBRTC";
-                        } else if (newInputProtocol === "RTMP" || newInputProtocol === "SRT") {
-                          // If current output protocol is not compatible, switch to HLS
-                          if (newOutputProtocol === "WEBRTC") {
-                            newOutputProtocol = "HLS";
-                          }
-                        }
-
-                        setInputForm({
-                          ...inputForm,
-                          input_protocol: newInputProtocol,
-                          output_protocol: newOutputProtocol
-                        });
-                      }}
-                    >
-                      <SelectTrigger id="input-protocol-select" className="text-sm md:text-base">
-                        <SelectValue placeholder="Select input protocol" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {inputProtocolOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="output-protocol-select" className="text-sm md:text-base text-foreground">
-                      Output Protocol  
-                    </Label>
-                    <Select
-                      value={inputForm.output_protocol}
-                      onValueChange={(value: string) => setInputForm({ ...inputForm, output_protocol: value })}
-                    >
-                      <SelectTrigger id="output-protocol-select" className="text-sm md:text-base">
-                        <SelectValue placeholder="Select output protocol" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getFilteredOutputOptions().map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  </div>  
                 </div>
               </div>
             </div>

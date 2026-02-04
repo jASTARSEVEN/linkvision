@@ -19,10 +19,10 @@ interface StreamViewerProps {
 export default function StreamViewer({ whipUrl, streamId }: StreamViewerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [volume, setVolume] = useState(100);
-  const [isMuted, setIsMuted] = useState(false);
-  const [previousVolume, setPreviousVolume] = useState(100);
+  const [isStreaming, setIsStreaming] = useState(true); // Stream is active when this component mounts
+  const [volume, setVolume] = useState(0); // Start at 0 to match muted state
+  const [isMuted, setIsMuted] = useState(true); // Start muted to allow autoplay on network
+  const [previousVolume, setPreviousVolume] = useState(100); // Remember previous volume for unmute
 
   // Handle tab close - delete stream when user closes the tab
   useEffect(() => {

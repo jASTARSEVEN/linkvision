@@ -26,30 +26,56 @@ export default function StreamViewer({ whipUrl, streamId }: StreamViewerProps) {
 
   // Handle tab close - delete stream when user closes the tab
   useEffect(() => {
+    const deleteStreamOnClose = () => {
+      if (!streamId) return;
+      
+      // Get auth token for the DELETE request
+      const token = localStorage.getItem('ligstream_access_token') || 
+                    localStorage.getItem('ligstream_impersonation_token');
+      
+      // Use fetch with keepalive to ensure request completes even after page unload
+      const apiUrl = `http://localhost:8000/api/v1/streams/${streamId}`;
+      
+      try {
+        fetch(apiUrl, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+          },
+          keepalive: true, // Allows request to outlive the page
+        }).catch(() => {
+          // Silently ignore errors during page unload
+        });
+        console.log('✅ Stream deletion request sent');
+      } catch (error) {
+        console.error('❌ Failed to send deletion request:', error);
+      }
+    };
+
     const handleBeforeUnload = () => {
       // Reload the original page if it exists (to turn off camera)
-      // This must happen synchronously before the page unloads
       if (window.opener && !window.opener.closed) {
         window.opener.location.reload();
       }
       
-      // Delete stream using synchronous beacon API for reliable cleanup
-      if (streamId) {
-        try {
-          // Use sendBeacon for reliable async request during page unload
-          const apiUrl = `/api/streams/${streamId}`;
-          navigator.sendBeacon(apiUrl, JSON.stringify({ _method: 'DELETE' }));
-          console.log('✅ Stream deletion beacon sent');
-        } catch (error) {
-          console.error('❌ Failed to send deletion beacon:', error);
-        }
-      }
+      deleteStreamOnClose();
+    };
+
+    const handlePageHide = (event: PageTransitionEvent) => {
+      // pagehide fires more reliably than beforeunload on mobile/modern browsers
+      if (event.persisted) return; // Page is being cached, not closed
+      deleteStreamOnClose();
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handlePageHide);
 
+    // Also delete stream on component unmount (e.g., navigation within app)
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handlePageHide);
+      deleteStreamOnClose();
     };
   }, [streamId]);
   const stopViewing = () => {

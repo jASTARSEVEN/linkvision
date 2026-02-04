@@ -34,7 +34,8 @@ export default function StreamViewer({ whipUrl, streamId }: StreamViewerProps) {
                     localStorage.getItem('ligstream_impersonation_token');
       
       // Use fetch with keepalive to ensure request completes even after page unload
-      const apiUrl = `http://localhost:8000/api/v1/streams/${streamId}`;
+      // const apiUrl = `http://localhost:8000/api/v1/streams/${streamId}`;
+      const apiUrl = `https://${window.location.host}/api/v1/streams/${streamId}`;
       
       try {
         fetch(apiUrl, {

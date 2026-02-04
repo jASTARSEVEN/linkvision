@@ -15,8 +15,8 @@ import GlobalManagerUsers from "@/pages/manager-users";
 // import GlobalManagerInvite from "@/pages/manager-invite";
 import GlobalManagerStreams from "@/pages/manager-streams";
 import GoLivePage from "@/pages/go-live";
-import StreamsListPage from "@/pages/streams-list";
 import StreamViewPage from "@/pages/stream-view";
+import VideoStreamsPage from "@/pages/video-streams";
 
 import PageLayout from "@/layouts/PageLayout"; 
 import UserLayout from "@/layouts/UserLayout"; 
@@ -153,7 +153,7 @@ function Router() {
       <Route path="/video/streams">
         <ProtectedRoute>
           <PageLayout>
-            <StreamsListPage />
+            <VideoStreamsPage />
           </PageLayout>
         </ProtectedRoute>
       </Route> 

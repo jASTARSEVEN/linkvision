@@ -129,7 +129,7 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
       // Wait for broadcast to actually start
       await start(whipUrl, config);
       // Wait 3 seconds before proceeding to avoid race condition
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      await new Promise(resolve => setTimeout(resolve, 1500));
       
       // Redirect the already-opened window to the viewer URL
       if (newWindow) {

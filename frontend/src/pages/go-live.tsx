@@ -147,8 +147,8 @@ export default function GoLivePage() {
     const handleBeforeUnload = () => {
       // Use fetch with keepalive to ensure the request completes even after page unload
       const token = localStorage.getItem('ligstream_access_token');
-      // fetch(`http://localhost:8000/api/v1/streams/${newlyCreatedStream.id}`, {
-      fetch(`https://${window.location.host}/api/v1/streams/${newlyCreatedStream.id}`, {
+      fetch(`http://localhost:8000/api/v1/streams/${newlyCreatedStream.id}`, {
+      // fetch(`https://${window.location.host}/api/v1/streams/${newlyCreatedStream.id}`, {
         method: 'DELETE',
         keepalive: true,
         headers: {
@@ -258,24 +258,36 @@ export default function GoLivePage() {
 
       {/* Broadcast Dialog for newly created streams */}
       <Dialog open={isBroadcastDialogOpen} onOpenChange={async (open) => {
-        setIsBroadcastDialogOpen(open);
-        // When dialog is closed, delete the stream
+        // When dialog is closing, stop broadcast first (turns off camera/mic)
         if (!open && newlyCreatedStream) {
-          try {
-            await api.deleteStream(newlyCreatedStream.id);
-            console.log("Stream deleted");
-            setNewlyCreatedStream(null);
-            loadStreams(); // Refresh the streams list
-          } catch (error: any) {
-            toast({
-              title: "Error",
-              description: error.message || "Failed to delete stream",
-              variant: "destructive",
-            });
+          // Check if streaming before stopping (stopStreaming will set it to false)
+          const wasStreaming = broadcastPanelRef.current?.isStreaming;
+          
+          // Stop streaming - this turns off camera/mic
+          if (broadcastPanelRef.current) {
+            await broadcastPanelRef.current.stopStreaming();
           }
+          
+          // If wasn't streaming, stopStreaming didn't delete the stream, so delete manually
+          if (!wasStreaming) {
+            try {
+              await api.deleteStream(newlyCreatedStream.id);
+              console.log("Stream deleted");
+            } catch (error: any) {
+              toast({
+                title: "Error",
+                description: error.message || "Failed to delete stream",
+                variant: "destructive",
+              });
+            }
+          }
+          
+          setNewlyCreatedStream(null);
+          loadStreams(); // Refresh the streams list
         }
+        setIsBroadcastDialogOpen(open);
       }}>
-        <DialogContent className="border border-transparent max-w-2xl"> 
+        <DialogContent className="border border-transparent max-w-2xl [&>button]:hidden"> 
           {newlyCreatedStream && (
             <BroadcastPanel 
               ref={broadcastPanelRef}
@@ -287,7 +299,7 @@ export default function GoLivePage() {
               }}
               onStreamEnd={() => {
                 console.log("Stream ended");
-                setIsBroadcastDialogOpen(false);
+                setIsBroadcastDialogOpen(false); 
               }}
             />
           )}

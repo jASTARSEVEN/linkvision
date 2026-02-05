@@ -4,6 +4,7 @@ import type { BroadcastConfig } from '@/hooks/useWHIPClient';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Slider } from '@/components/ui/slider';
 import { 
   Video, 
   Monitor, 
@@ -13,8 +14,11 @@ import {
   Camera,
   AlertCircle,
   Loader2,
-  ExternalLink,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import { Stream as StreamComponent } from "@cloudflare/stream-react";
+import { api } from '@/lib/api';
 
 interface BroadcastPanelProps {
   whipUrl: string;
@@ -44,8 +48,11 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
   const [permissionGranted, setPermissionGranted] = useState(false);
   const [permissionError, setPermissionError] = useState<string>('');
-  const [viewerUrl, setViewerUrl] = useState<string>('');
-  const [viewerWindow, setViewerWindow] = useState<Window | null>(null);
+  const [streamPlaybackId, setStreamPlaybackId] = useState<string>('');
+  // Volume controls for embedded viewer
+  const [volume, setVolume] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
+  const [previousVolume, setPreviousVolume] = useState(100);
 
   // Expose stop method and streaming state via ref
   useImperativeHandle(ref, () => ({
@@ -127,13 +134,9 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
       // Wait before proceeding to avoid race condition
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      // Prepare the viewer URL (user will open it with a button click)
-      const encodedWhipUrl = btoa(extractStreamId(whipUrl) || "");
-      const url = streamId 
-        ? `/video/streams/${streamId}/${encodedWhipUrl}`
-        : `/video/streams/${encodedWhipUrl}`;
-      
-      setViewerUrl(url);
+      // Extract the stream ID for embedded playback
+      const playbackId = extractStreamId(whipUrl) || "";
+      setStreamPlaybackId(playbackId);
       onStreamStart?.();
       
     } catch (err) {
@@ -144,23 +147,73 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
     }
   };
 
-  // Separate function called by button click (fresh user gesture = no popup blocker)
-  const handleOpenViewer = () => {
-    if (viewerUrl) {
-      const newWindow = window.open(viewerUrl, '_blank');
-      setViewerWindow(newWindow);
+  const handleStopBroadcast = async () => {
+    await stop();
+    setStreamPlaybackId('');
+    
+    // Delete the stream when stopping
+    if (streamId) {
+      try {
+        await api.deleteStream(streamId);
+        console.log('✅ Stream deleted successfully');
+      } catch (error) {
+        console.error('❌ Failed to delete stream:', error);
+      }
+    }
+    
+    onStreamEnd?.();
+  };
+
+  // Volume controls for embedded viewer
+  const handleVolumeChange = (value: number[]) => {
+    const newVolume = value[0];
+    setVolume(newVolume);
+    
+    const videoElement = document.querySelector('video');
+    if (videoElement) {
+      videoElement.volume = newVolume / 100;
+    }
+    
+    if (newVolume > 0 && isMuted) {
+      setIsMuted(false);
+      setPreviousVolume(newVolume);
+      if (videoElement) {
+        videoElement.muted = false;
+      }
+    } else if (newVolume === 0 && !isMuted) {
+      setIsMuted(true);
+      if (videoElement) {
+        videoElement.muted = true;
+      }
+    } else if (!isMuted && newVolume > 0) {
+      setPreviousVolume(newVolume);
     }
   };
 
-  const handleStopBroadcast = async () => {
-    await stop();
-    setViewerUrl('');
-    // Close the viewer tab if it was opened
-    if (viewerWindow && !viewerWindow.closed) {
-      viewerWindow.close();
+  const toggleMute = () => {
+    const newMutedState = !isMuted;
+    setIsMuted(newMutedState);
+    
+    const videoElement = document.querySelector('video');
+    if (videoElement) {
+      videoElement.muted = newMutedState;
     }
-    setViewerWindow(null);
-    onStreamEnd?.();
+    
+    if (newMutedState) {
+      if (volume > 0) {
+        setPreviousVolume(volume);
+      }
+      setVolume(0);
+      if (videoElement) {
+        videoElement.volume = 0;
+      }
+    } else {
+      const restoreVolume = previousVolume > 0 ? previousVolume : 100;
+      setVolume(restoreVolume);
+      if (videoElement) {
+        videoElement.volume = restoreVolume / 100;
+      }
+    }
   };
   
   const videoDevices = devices.filter(d => d.kind === 'videoinput');
@@ -419,30 +472,51 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
             </Button>
           ) : (
             <div className="flex flex-col gap-3 w-full">
-              {/* Open Viewer Button - Fresh user gesture = no popup blocker */}
-              {viewerUrl && (
-                <Button
-                  onClick={handleOpenViewer}
-                  disabled={viewerWindow !== null}
-                  className="w-full h-12 shadow-lg hover:shadow-xl transition-all duration-200 text-base font-bold"
-                  size="lg"
-                  variant="outline"
-                  style={{ 
-                    borderColor: viewerWindow ? 'rgba(158, 211, 131, 0.5)' : '#9ed383', 
-                    color: viewerWindow ? 'rgba(158, 211, 131, 0.5)' : '#9ed383' 
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!viewerWindow) {
-                      e.currentTarget.style.backgroundColor = 'rgba(158, 211, 131, 0.1)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }}
-                >
-                  <ExternalLink className="w-5 h-5 mr-2" />
-                  {viewerWindow ? 'Viewer Opened' : 'Open Viewer in New Tab'}
-                </Button>
+              {/* Embedded Stream Viewer */}
+              {streamPlaybackId && (
+                <div className="space-y-3">
+                  <div className="relative bg-black rounded-lg overflow-hidden" style={{ aspectRatio: '16/9' }}>
+                    <StreamComponent 
+                      controls 
+                      src={streamPlaybackId} 
+                      className="w-full h-full" 
+                      autoplay 
+                      muted={isMuted}
+                    /> 
+                  </div>
+                  
+                  {/* Volume Control */}
+                  <div className="flex items-center gap-3 p-3 rounded-lg border" style={{ 
+                    backgroundColor: 'rgba(158, 211, 131, 0.05)',
+                    borderColor: 'rgba(158, 211, 131, 0.3)'
+                  }}>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={toggleMute}
+                      className="h-9 w-9 shrink-0"
+                      style={{ borderColor: 'rgba(158, 211, 131, 0.5)' }}
+                    >
+                      {isMuted || volume === 0 ? (
+                        <VolumeX className="w-4 h-4" />
+                      ) : (
+                        <Volume2 className="w-4 h-4" />
+                      )}
+                    </Button>
+                    <div className="flex-1 min-w-[100px]">
+                      <Slider
+                        value={[volume]}
+                        onValueChange={handleVolumeChange}
+                        max={100}
+                        step={1}
+                        className="w-full"
+                      />
+                    </div>
+                    <span className="text-sm text-muted-foreground w-10 text-right">
+                      {volume}%
+                    </span>
+                  </div>
+                </div>
               )}
               
               <Button

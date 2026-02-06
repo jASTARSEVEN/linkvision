@@ -14,8 +14,12 @@ Complete guide to deploy LinkVision application from scratch on a new Linode ser
 6. [Backend Setup](#backend-setup)
 7. [Frontend Setup](#frontend-setup)
 8. [Database Migrations & Seeding](#database-migrations--seeding)
+<<<<<<< HEAD
 9. [Nginx Configuration](#nginx-configuration)
 
+=======
+9. [Nginx Configuration](#nginx-configuration) 
+>>>>>>> 1e1f37a (deploy document has changed)
 ---
 
 ## Prerequisites
@@ -42,11 +46,7 @@ ssh root@your-server-ip
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-```
-<<<<<<< HEAD
- 
-=======
->>>>>>> e61781f (deploy document has changed)
+``` 
 
 ---
 

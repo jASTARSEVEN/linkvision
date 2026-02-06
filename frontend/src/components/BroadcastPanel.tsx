@@ -311,21 +311,11 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
         </div>
 
         {/* Device Selection (for camera mode) */}
-        {sourceType === 'camera' && (
+        {sourceType === 'camera' && permissionError && (
           <div className="space-y-4 p-4 rounded-xl border" style={{ 
             backgroundColor: 'rgba(158, 211, 131, 0.05)',
             borderColor: 'rgba(158, 211, 131, 0.3)'
           }}>
-            {/* Loading State */}
-            {isRequestingPermission && !permissionGranted && (
-              <div className="flex items-center justify-center gap-3 py-8">
-                <Loader2 className="w-6 h-6 animate-spin" style={{ color: '#9ed383' }} />
-                <p className="text-sm font-medium" style={{ color: '#9ed383' }}>
-                  Requesting camera and microphone access...
-                </p>
-              </div>
-            )}
-
             {/* Error State */}
             {permissionError && !permissionGranted && !isRequestingPermission && (
               <div className="flex items-start gap-3 p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
@@ -343,73 +333,6 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
                   </Button>
                 </div>
               </div>
-            )}
-
-            {/* Device Selection - Only show when permission granted */}
-            {permissionGranted && (
-              <>
-                <div className="space-y-3">
-                  <Label className="text-sm font-semibold flex items-center gap-2">
-                    <Camera className="w-4 h-4" style={{ color: '#9ed383' }} />
-                    Camera Device
-                  </Label>
-                  <div className="relative">
-                    <select
-                      className="w-full p-3 pl-10 border-2 rounded-lg bg-background transition-all cursor-pointer font-medium"
-                      value={selectedVideoDevice}
-                      onChange={(e) => setSelectedVideoDevice(e.target.value)}
-                      disabled={isStreaming}
-                      style={{ borderColor: 'rgba(158, 211, 131, 0.5)' }}
-                      onFocus={(e) => {
-                        e.currentTarget.style.borderColor = '#9ed383';
-                        e.currentTarget.style.boxShadow = '0 0 0 3px rgba(158, 211, 131, 0.2)';
-                      }}
-                      onBlur={(e) => {
-                        e.currentTarget.style.borderColor = 'rgba(158, 211, 131, 0.5)';
-                        e.currentTarget.style.boxShadow = 'none';
-                      }}
-                    >
-                      {videoDevices.map(device => (
-                        <option key={device.deviceId} value={device.deviceId}>
-                          {device.label || `Camera ${videoDevices.indexOf(device) + 1}`}
-                        </option>
-                      ))}
-                    </select>
-                    <Camera className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                  </div>
-                </div>
-                
-                <div className="space-y-3">
-                  <Label className="text-sm font-semibold flex items-center gap-2">
-                    <Mic className="w-4 h-4" style={{ color: '#9ed383' }} />
-                    Microphone
-                  </Label>
-                  <div className="relative">
-                    <select
-                      className="w-full p-3 pl-10 border-2 rounded-lg bg-background transition-all cursor-pointer font-medium"
-                      value={selectedAudioDevice}
-                      onChange={(e) => setSelectedAudioDevice(e.target.value)}
-                      disabled={isStreaming}
-                      style={{ borderColor: 'rgba(158, 211, 131, 0.5)' }}
-                      onFocus={(e) => {
-                        e.currentTarget.style.borderColor = '#9ed383';
-                        e.currentTarget.style.boxShadow = '0 0 0 3px rgba(158, 211, 131, 0.2)';
-                      }}
-                      onBlur={(e) => {
-                        e.currentTarget.style.borderColor = 'rgba(158, 211, 131, 0.5)';
-                        e.currentTarget.style.boxShadow = 'none';
-                      }}
-                    >
-                      {audioDevices.map(device => (
-                        <option key={device.deviceId} value={device.deviceId}>
-                          {device.label || `Microphone ${audioDevices.indexOf(device) + 1}`}
-                        </option>
-                      ))}
-                    </select>
-                    <Mic className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                  </div>
-                </div>
-              </>
             )}
           </div>
         )}

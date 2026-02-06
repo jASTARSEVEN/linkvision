@@ -260,26 +260,9 @@ export default function GoLivePage() {
       <Dialog open={isBroadcastDialogOpen} onOpenChange={async (open) => {
         // When dialog is closing, stop broadcast first (turns off camera/mic)
         if (!open && newlyCreatedStream) {
-          // Check if streaming before stopping (stopStreaming will set it to false)
-          const wasStreaming = broadcastPanelRef.current?.isStreaming;
-          
-          // Stop streaming - this turns off camera/mic
+          // Stop streaming - this turns off camera/mic AND deletes the stream
           if (broadcastPanelRef.current) {
             await broadcastPanelRef.current.stopStreaming();
-          }
-          
-          // If wasn't streaming, stopStreaming didn't delete the stream, so delete manually
-          if (!wasStreaming) {
-            try {
-              await api.deleteStream(newlyCreatedStream.id);
-              console.log("Stream deleted");
-            } catch (error: any) {
-              toast({
-                title: "Error",
-                description: error.message || "Failed to delete stream",
-                variant: "destructive",
-              });
-            }
           }
           
           setNewlyCreatedStream(null);

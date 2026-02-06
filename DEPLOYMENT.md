@@ -15,11 +15,6 @@ Complete guide to deploy LinkVision application from scratch on a new Linode ser
 7. [Frontend Setup](#frontend-setup)
 8. [Database Migrations & Seeding](#database-migrations--seeding)
 9. [Nginx Configuration](#nginx-configuration)
-<<<<<<< HEAD
-=======
-10. [Systemd Service Setup](#systemd-service-setup)
-11. [SSL/TLS Configuration](#ssltls-configuration) 
->>>>>>> e61781f (deploy document has changed)
 
 ---
 

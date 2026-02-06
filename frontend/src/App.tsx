@@ -134,15 +134,6 @@ function Router() {
           </PageLayout>
         </ProtectedRoute>
       </Route>
-
-      {/* Vidoe Contributor Routes - Protected */} 
-      <Route path="/video/streams/:streamId/:encodedWhipUrl">
-        <ProtectedRoute>
-          <PageLayout>
-            <StreamViewPage />
-          </PageLayout>
-        </ProtectedRoute>
-      </Route>
       <Route path="/video/streams/:encodedWhipUrl">
         <ProtectedRoute>
           <PageLayout>

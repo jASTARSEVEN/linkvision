@@ -15,8 +15,7 @@ Complete guide to deploy LinkVision application from scratch on a new Linode ser
 7. [Frontend Setup](#frontend-setup)
 8. [Database Migrations & Seeding](#database-migrations--seeding)
 9. [Nginx Configuration](#nginx-configuration)
-10. [Systemd Service Setup](#systemd-service-setup)
-11. [SSL/TLS Configuration](#ssltls-configuration) 
+10. [Systemd Service Setup](#systemd-service-setup
 
 ---
 
@@ -105,27 +104,8 @@ npm -v
 You should see something like:
 ```bash
 v22.x.x
-10.x.x
-nvm alias default 22
+10.x.x 
 ```
-Switch to Node 22 in the current shell:
-```bash
-nvm use 22
-```
-
-4. Verify installation
-Check Node & npm versions:
-```bash
-node -v
-npm -v
-```
-You should see something like:
-```bash
-v22.x.x
-10.x.x
-```
-
-### 3. Install Nginx
 
 ### 3. Install Nginx
 
@@ -348,7 +328,6 @@ npm install
 ```
 
 ### 3. Build Frontend
-### 3. Build Frontend
 
 ```bash
 # Build for production
@@ -491,7 +470,6 @@ sudo nginx -t
 sudo nginx -t
 
 # Should show: nginx: configuration file /etc/nginx/nginx.conf test is successful
-```
 
 Reload:
 ```bash
@@ -634,6 +612,7 @@ sudo systemctl restart linkvision-backend
 cd ../frontend
 npm install
 npm run build
+sudo cp -r dist/* /var/www/linkvision
 sudo systemctl reload nginx
 ```
 
@@ -674,45 +653,3 @@ ps aux | grep linkvision
 ```
 
 ---
-
-## Security Best Practices
-
-1. **Change Default Passwords**: Always use strong, unique passwords in production
-2. **Enable Firewall**: Use UFW or similar firewall
-3. **Keep System Updated**: Regularly run `apt update && apt upgrade`
-4. **Use SSH Keys**: Disable password authentication for SSH
-5. **Regular Backups**: Set up automated database backups
-6. **Monitor Logs**: Regularly check application and system logs
-7. **Limit Access**: Use fail2ban to prevent brute-force attacks
-8. **Enable MFA**: Enable multi-factor authentication for admin accounts
-9. **Secure Environment Variables**: Never commit .env files to git
-10. **Update Dependencies**: Regularly update Python and npm packages
-
----
-
-## Additional Resources
-
-- **Backend Documentation**: See `backend/README.md`
-- **Database Documentation**: See `backend/DATABASE_DOCS.md`
-- **Migration Guide**: See `backend/MIGRATIONS_GUIDE.md`
-- **Seeding Guide**: See `backend/SEEDING_GUIDE.md`
-- **FastAPI Documentation**: https://fastapi.tiangolo.com/
-- **PostgreSQL Documentation**: https://www.postgresql.org/docs/
-- **Nginx Documentation**: https://nginx.org/en/docs/
-
----
-
-## Support
-
-For issues or questions:
-
-1. Check the logs first
-2. Review this documentation
-3. Check existing issues in the repository
-4. Contact the development team
-
----
- 
- 
-
-

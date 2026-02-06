@@ -127,7 +127,7 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
     try {
       // Start broadcast - shows getDisplayMedia() dialog for screen share
       await start(whipUrl, config);
-      // Wait before proceeding to avoid race condition
+      // Wait 3 seconds before proceeding to avoid race condition
       await new Promise(resolve => setTimeout(resolve, 1500));
       
       // Extract the stream ID for embedded playback

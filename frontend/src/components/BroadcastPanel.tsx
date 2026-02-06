@@ -9,9 +9,7 @@ import {
   Video, 
   Monitor, 
   Radio,
-  Square,
-  Mic,
-  Camera,
+  Square, 
   AlertCircle,
   Loader2,
   Volume2,
@@ -41,7 +39,6 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
   const { start, stop, isStreaming, error } = useWHIPClient();
   
   const [sourceType, setSourceType] = useState<'camera' | 'screen' | 'camera+screen'>('camera');
-  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedVideoDevice, setSelectedVideoDevice] = useState<string>('');
   const [selectedAudioDevice, setSelectedAudioDevice] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
@@ -82,8 +79,7 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
       });
       
       // Now enumerate devices - labels will be populated after permission
-      const deviceList = await navigator.mediaDevices.enumerateDevices();
-      setDevices(deviceList);
+      const deviceList = await navigator.mediaDevices.enumerateDevices(); 
       
       const videoDevices = deviceList.filter(d => d.kind === 'videoinput');
       const audioDevices = deviceList.filter(d => d.kind === 'audioinput');
@@ -215,9 +211,6 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
       }
     }
   };
-  
-  const videoDevices = devices.filter(d => d.kind === 'videoinput');
-  const audioDevices = devices.filter(d => d.kind === 'audioinput');
 
   return (
     <Card className="w-full max-w-2xl mx-auto shadow-xl border-2 transition-all duration-300 hover:shadow-2xl" style={{ borderColor: '#9ed383' }}>

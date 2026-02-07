@@ -216,6 +216,9 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
     }
   };
   
+  // Check if screen sharing is supported (not available on mobile browsers)
+  const isScreenShareSupported = typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+
   const videoDevices = devices.filter(d => d.kind === 'videoinput');
   const audioDevices = devices.filter(d => d.kind === 'audioinput');
 
@@ -248,7 +251,7 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
             <Monitor className="w-4 h-4" style={{ color: '#9ed383' }} />
             Select Source
           </Label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className={`grid ${isScreenShareSupported ? 'grid-cols-2' : 'grid-cols-1'} gap-3`}>
             <Button
               variant={sourceType === 'camera' ? 'default' : 'outline'}
               onClick={() => setSourceType('camera')}
@@ -278,6 +281,7 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
               <Video className="w-6 h-6" />
               <span className="font-semibold">Camera</span>
             </Button>
+            {isScreenShareSupported && (
             <Button
               variant={sourceType === 'screen' ? 'default' : 'outline'}
               onClick={() => setSourceType('screen')}
@@ -306,7 +310,8 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
             >
               <Monitor className="w-6 h-6" />
               <span className="font-semibold">Screen</span>
-            </Button> 
+            </Button>
+            )}
           </div>
         </div>
 
@@ -482,6 +487,7 @@ export const BroadcastPanel = forwardRef<BroadcastPanelRef, BroadcastPanelProps>
                       className="w-full h-full" 
                       autoplay 
                       muted={isMuted}
+                      preload="metadata"
                     /> 
                   </div>
                   

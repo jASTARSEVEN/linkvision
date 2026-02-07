@@ -202,7 +202,7 @@ export default function StreamViewer({ whipUrl, streamId }: StreamViewerProps) {
 
           {/* Video Container */}
           <div className="relative bg-black rounded-lg overflow-hidden" style={{ aspectRatio: '16/9' }}>
-            <StreamComponent controls src={whipUrl} className="w-full h-full" autoplay muted={isMuted}/> 
+            <StreamComponent controls src={whipUrl} className="w-full h-full" autoplay muted={isMuted} preload="metadata"/> 
           </div> 
           {/* Controls */}
           <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">

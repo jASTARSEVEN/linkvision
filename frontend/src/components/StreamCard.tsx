@@ -38,7 +38,7 @@ export default function StreamCard({
     <Card className="overflow-hidden group" data-testid={`card-stream-${id}`}>
       <div className="relative aspect-video bg-black">
         {protocol?.toUpperCase() === "WEBRTC" && inputUid ? (
-            <StreamComponent controls src={inputUid || ""} className="w-full h-full" autoplay muted/>
+            <StreamComponent controls src={inputUid || ""} className="w-full h-full" autoplay muted preload="metadata"/>
           ) : thumbnailUrl === 'xxx' ? (
             <div className="flex items-center justify-center h-full w-full text-white">
               Not preview

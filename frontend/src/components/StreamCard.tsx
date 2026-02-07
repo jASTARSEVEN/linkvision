@@ -19,6 +19,7 @@ interface StreamCardProps {
   showControls?: boolean;
   tenantName?: string;
   inputUid?: string;
+  protocol?: string;
   }
 
 export default function StreamCard({
@@ -29,13 +30,14 @@ export default function StreamCard({
   onConfigure,
   tenantName, 
   inputUid,
+  protocol,
 }: StreamCardProps) {
   // console.log("tenantName", thumbnailUrl);
   console.log("@inputUid-inputUid", inputUid);
   return (
     <Card className="overflow-hidden group" data-testid={`card-stream-${id}`}>
       <div className="relative aspect-video bg-black">
-        {thumbnailUrl?.includes("webRTC") && inputUid ? (
+        {protocol?.toUpperCase() === "WEBRTC" && inputUid ? (
             <StreamComponent controls src={inputUid || ""} className="w-full h-full" autoplay muted/>
           ) : thumbnailUrl === 'xxx' ? (
             <div className="flex items-center justify-center h-full w-full text-white">

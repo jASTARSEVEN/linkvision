@@ -280,6 +280,7 @@ export default function UserDashboard() {
                       thumbnailUrl={stream.protocol === "HLS" ? stream.hls_playback_url : (stream.protocol === "DASH" ? stream.dash_playback_url : stream.webrtc_playback_url)}
                       tenantName={stream.tenant_name}
                       status={stream.status}
+                      protocol={stream.protocol}
                     /> 
                   </div>
                 ))}

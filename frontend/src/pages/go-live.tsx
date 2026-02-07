@@ -147,8 +147,8 @@ export default function GoLivePage() {
     const handleBeforeUnload = () => {
       // Use fetch with keepalive to ensure the request completes even after page unload
       const token = localStorage.getItem('ligstream_access_token');
-      fetch(`http://localhost:8000/api/v1/streams/${newlyCreatedStream.id}`, {
-      // fetch(`https://${window.location.host}/api/v1/streams/${newlyCreatedStream.id}`, {
+      // fetch(`http://localhost:8000/api/v1/streams/${newlyCreatedStream.id}`, {
+      fetch(`https://${window.location.host}/api/v1/streams/${newlyCreatedStream.id}`, {
         method: 'DELETE',
         keepalive: true,
         headers: {
